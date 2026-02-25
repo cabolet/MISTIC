@@ -1,0 +1,107 @@
+/* Date/Time: 30 January 2026
+    File: Layout.css  
+    Purpose: Herstelde horizontale navigatie voor Kaballa via Shared Library
+*/
+
+/* Reset */
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: Tahoma, sans-serif;
+    background-color: #ffffff;
+    color: #222;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header (TOP_NAV / site-header) */
+header.TOP_NAV, .site-header {
+    flex: 0 0 auto;
+    background: #ffffff;
+    border-bottom: 1px solid #ccc;
+    display: flex;
+    align-items: center;
+    padding: 5px 20px; /* lets meer ruimte voor de buttons */
+}
+
+    /* Fix voor de lijst: forceer horizontaal */
+    header.TOP_NAV ul, .kaballa-menulist {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex !important; /* Dwingt horizontale weergave */
+        flex-direction: row !important;
+        align-items: center;
+        gap: 5px; /* ruimte tussen buttons */
+    }
+
+/* List items */
+li.spaced_li {
+    display: block;
+    margin: 0;
+}
+
+/* De Knoppen (Anchors) */
+a.kaballa-menu {
+    display: block; /* Maakt het hele plaatje klikbaar */
+    padding: 5px;
+    text-decoration: none;
+    transition: transform 0.1s ease;
+}
+
+    /* De Plaatjes in de knoppen */
+    a.kaballa-menu img {
+        height: 35px; /* Vaste hoogte voor uniformiteit */
+        width: auto;
+        display: block;
+        border: none;
+    }
+
+    /* Hover effect */
+    a.kaballa-menu:hover img {
+        filter: brightness(1.1);
+        transform: scale(1.05); /* Kleine vergroting bij hover */
+    }
+
+/* Main Layout Structure */
+.page-layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden; /* voorkom dubbele scrollbars */
+}
+
+/* Linker Navigatie */
+.LEFT_NAV {
+    flex: 0 0 250px;
+    background: #ffffff;
+    border-right: 1px solid #ccc;
+    overflow-y: auto;
+}
+
+/* Rechter Kolom (Content + Footer) */
+.right-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Content Area */
+.CONTENT_NAV {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    color: #1064d1;
+}
+
+/* Footer (FOOTER_NAV) */
+.FOOTER_NAV, footer.site-footer {
+    flex: 0 0 45px;
+    background: #1064d1;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}

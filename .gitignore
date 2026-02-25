@@ -1,0 +1,28 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build output
+bin/
+obj/
+Debug/
+Release/
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.cache
+*.db
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Ignore external webroot folders outside the project
+../../WWWROOT/

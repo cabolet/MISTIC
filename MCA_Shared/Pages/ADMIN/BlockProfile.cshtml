@@ -1,0 +1,32 @@
+@page "{id:int}"
+@model MCA_Shared.Pages.ASTRO.AdminModel.BlockProfileModel
+@{
+    ViewData["Title"] = "Block / Unblock Profile";
+}
+
+<h2>Block / Unblock Profile</h2>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-warning">
+        @Model.Message
+    </div>
+}
+
+@if (Model.Profile != null)
+{
+    <div class="mb-3">
+        <strong>ID:</strong> @Model.Profile.KBP_ID <br />
+        <strong>Email:</strong> @Model.Profile.Email <br />
+        <strong>Block Status:</strong> @(Model.Profile.KBP_EmailCheckForAccess == 1 ? "Blocked" : "Active")
+    </div>
+}
+
+<form method="post">
+    <input type="hidden" asp-for="Id" />
+
+    <button type="submit" name="blocking" value="1" class="ProfileBlock" id="btn_ProfileBlock">Block Profile</button>
+    <button type="submit" name="blocking" value="2" class="ProfileBlock" id="btn_ProfileUnblock">Unblock Profile</button>
+    <a href="/Admin/ProfileList" class="ProfileEdit" id="btn_ProfileEdit">Cancel</a>
+</form>
+

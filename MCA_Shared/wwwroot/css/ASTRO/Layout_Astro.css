@@ -1,0 +1,94 @@
+File: wwwroot/css/ASTRO/Astro.css
+
+CSS
+/* DTEP-01: Container for the specific Astro module */
+.astro-container {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.astro-card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    padding: 25px;
+    margin-bottom: 30px;
+}
+
+/* Form Styling */
+.astro-form label {
+    font-weight: 600;
+    color: #444;
+}
+
+.astro-form .btn-calculate {
+    background-color: #5c3c92;
+    color: white;
+    padding: 10px 25px;
+    border-radius: 30px;
+    border: none;
+    transition: background 0.3s;
+}
+
+    .astro-form .btn-calculate:hover {
+        background-color: #3b2363;
+    }
+
+/* Aspect Table */
+.aspect-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 8px;
+}
+
+    .aspect-table th {
+        text-align: left;
+        padding: 12px;
+        background-color: #2c3e50;
+        color: white;
+        border-radius: 5px;
+    }
+
+    .aspect-table td {
+        padding: 12px;
+        background-color: #f8f9fa;
+        border-top: 1px solid #eee;
+        border-bottom: 1px solid #eee;
+    }
+
+/* Aspect Color Coding */
+.aspect-row-square, .aspect-row-opposition {
+    border-left: 5px solid #ff4d4d;
+    background-color: #fff5f5 !important;
+}
+
+    .aspect-row-square .symbol, .aspect-row-opposition .symbol {
+        color: #cc0000;
+    }
+
+.aspect-row-trine, .aspect-row-sextile {
+    border-left: 5px solid #2ecc71;
+    background-color: #f0fcf4 !important;
+}
+
+    .aspect-row-trine .symbol, .aspect-row-sextile .symbol {
+        color: #27ae60;
+    }
+
+.aspect-row-conjunction {
+    border-left: 5px solid #f1c40f;
+    background-color: #fef9e7 !important;
+}
+
+    .aspect-row-conjunction .symbol {
+        color: #d4ac0d;
+    }
+
+.reading-text {
+    font-style: italic;
+    color: #666;
+    font-size: 0.9em;
+    padding: 5px 0 10px 0;
+}

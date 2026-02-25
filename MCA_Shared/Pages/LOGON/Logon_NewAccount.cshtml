@@ -1,0 +1,30 @@
+﻿@page
+@model MCA_Shared.Pages.Logon.Logon_NewAccountModel
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "Create Account";
+    ViewData["Section"] = "LOGON";
+}
+
+<section class="logon-container">
+    <div class="logon-box">
+        <h2>Nieuw Account</h2>
+
+        <form method="post" novalidate autocomplete="off">
+            <div class="form-group">
+                <label>Email Adres</label>
+                @* De mca-input class zorgt voor de bold letters *@
+                <input type="email" asp-for="Email" class="mca-input" style="width: 100%;" required />
+            </div>
+
+            <div class="form-group">
+                <label>Wachtwoord</label>
+                <input type="password" asp-for="Password" class="mca-input" style="width: 100%;" required />
+            </div>
+
+            <button type="submit" class="btn-calculate" style="width: 100%;">
+                Create Account
+            </button>
+        </form>
+    </div>
+</section>

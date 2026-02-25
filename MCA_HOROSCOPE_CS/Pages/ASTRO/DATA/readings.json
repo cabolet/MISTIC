@@ -1,0 +1,176 @@
+[
+  {
+    "PlanetA": "Sun",
+    "Aspect": "Conjunction",
+    "PlanetB": "Moon",
+    "Text": "You were born near a New Moon. Your will (Sun) and your instincts (Moon) are aligned. You are focused and self-contained, but may lack perspective on how others see you."
+  },
+  {
+    "PlanetA": "Sun",
+    "Aspect": "Opposition",
+    "PlanetB": "Moon",
+    "Text": "You were born near a Full Moon. You often feel pulled in two directions: your outer career goals vs. your inner emotional needs. Relationships are your learning ground."
+  },
+  {
+    "PlanetA": "Sun",
+    "Aspect": "Trine",
+    "PlanetB": "Moon",
+    "Text": "You have a natural inner harmony. You are comfortable with yourself and generally handle stress well. Things tend to flow smoothly for you."
+  },
+  {
+    "PlanetA": "Sun",
+    "Aspect": "Square",
+    "PlanetB": "Moon",
+    "Text": "There is a tension between your ego and your emotions. You may feel like you are constantly fighting an internal battle, but this drives you to achieve great things."
+  },
+  {
+    "PlanetA": "Mercury",
+    "Aspect": "Conjunction",
+    "PlanetB": "Sun",
+    "Text": "You have a sharp, quick mind. You identify strongly with your opinions and may have a hard time separating your ego from your ideas."
+  },
+  {
+    "PlanetA": "Mars",
+    "Aspect": "Conjunction",
+    "PlanetB": "Sun",
+    "Text": "You are a powerhouse of energy. You are competitive, courageous, and direct. You need physical outlets for your abundant vitality."
+  },
+  {
+    "PlanetA": "Mars",
+    "Aspect": "Square",
+    "PlanetB": "Sun",
+    "Text": "You have a 'fighter' spirit. You may face many obstacles, but you have the grit to overcome them. Watch out for a quick temper."
+  },
+  {
+    "PlanetA": "Jupiter",
+    "Aspect": "Trine",
+    "PlanetB": "Sun",
+    "Text": "You are naturally optimistic and generous. Luck often seems to find you, and you have a commanding, charismatic presence."
+  },
+  {
+    "PlanetA": "Mercury",
+    "Aspect": "Square",
+    "PlanetB": "Mars",
+    "Text": "You have a very fast mind and a sharp tongue. You love a debate, but you might speak before you think and accidentally offend others."
+  },
+  {
+    "PlanetA": "Mercury",
+    "Aspect": "Trine",
+    "PlanetB": "Saturn",
+    "Text": "You have a disciplined mind. You are good at planning, organization, and detailed work. You prefer realistic thinking over fantasy."
+  },
+  {
+    "PlanetA": "Mars",
+    "Aspect": "Conjunction",
+    "PlanetB": "Venus",
+    "Text": "You are incredibly passionate. In relationships, you are ardent and affectionate. You have a strong creative drive."
+  },
+  {
+    "PlanetA": "Saturn",
+    "Aspect": "Square",
+    "PlanetB": "Venus",
+    "Text": "You may be cautious in love, perhaps fearing rejection. You take relationships very seriously and may delay marriage until you feel secure."
+  },
+  {
+    "PlanetA": "Jupiter",
+    "Aspect": "Conjunction",
+    "PlanetB": "Venus",
+    "Text": "You have a love for the good life. You are generous, social, and likely enjoy art, parties, and travel. Be careful of overindulgence!"
+  },
+  {
+    "PlanetA": "Pluto",
+    "Aspect": "Opposition",
+    "PlanetB": "Venus",
+    "Text": "Your relationships are intense and transformative. You may experience power struggles or possessiveness, but also deep, soul-level bonding."
+  },
+  {
+    "PlanetA": "Mars",
+    "Aspect": "Trine",
+    "PlanetB": "Jupiter",
+    "Text": "You have excellent energy levels and confidence. You are good at taking calculated risks and have a 'can-do' attitude toward life."
+  },
+  {
+    "PlanetA": "Mars",
+    "Aspect": "Square",
+    "PlanetB": "Saturn",
+    "Text": "You often feel like driving with the brakes on. You have great endurance, but you may feel blocked by circumstances until you learn patience."
+  },
+  {
+    "PlanetA": "Moon",
+    "Aspect": "Conjunction",
+    "PlanetB": "Venus",
+    "Text": "You are gentle, kind, and diplomatic. You have a need for peace in your domestic environment and dislike conflict."
+  },
+  {
+    "PlanetA": "Moon",
+    "Aspect": "Square",
+    "PlanetB": "Mars",
+    "Text": "You have volatile emotions. You react instantly to situations and are very protective, but you may be prone to emotional outbursts."
+  },
+  {
+    "PlanetA": "Moon",
+    "Aspect": "Trine",
+    "PlanetB": "Pluto",
+    "Text": "You have powerful intuition. You can sense what others are feeling and have a natural ability to heal or transform emotions."
+  },
+  {
+    "PlanetA": "Uranus",
+    "Aspect": "Opposition",
+    "PlanetB": "Mars",
+    "Text": "You have an explosive, rebellious energy. You hate being restricted and will fight for your freedom. You act on sudden impulses."
+  },
+  {
+    "PlanetA": "Neptune",
+    "Aspect": "Conjunction",
+    "PlanetB": "Sun",
+    "Text": "You are a dreamer. You are sensitive, compassionate, and artistic, but you may struggle with boundaries or practical reality."
+  },
+  {
+    "PlanetA": "Saturn",
+    "Aspect": "Conjunction",
+    "PlanetB": "Sun",
+    "Text": "You are serious and responsible. You likely matured early in life. You work hard for recognition and value structure."
+  },
+  {
+    "PlanetA": "Pluto",
+    "Aspect": "Conjunction",
+    "PlanetB": "Sun",
+    "Text": "You have an intense presence. You are private and powerful, with a constant drive to transform yourself and evolve."
+  },
+  {
+    "PlanetA": "Uranus",
+    "Aspect": "Square",
+    "PlanetB": "Venus",
+    "Text": "Your love life is exciting but unstable. You may attract unconventional partners or have a need for a lot of freedom in relationships."
+  },
+  {
+    "PlanetA": "Neptune",
+    "Aspect": "Trine",
+    "PlanetB": "Mars",
+    "Text": "You are motivated by ideals. You act on intuition rather than logic. You may be drawn to helping others or artistic pursuits."
+  },
+  {
+    "PlanetA": "Jupiter",
+    "Aspect": "Opposition",
+    "PlanetB": "Saturn",
+    "Text": "You seesaw between optimism and pessimism. You must learn to balance your desire for expansion with the need for security."
+  },
+  {
+    "PlanetA": "Jupiter",
+    "Aspect": "Conjunction",
+    "PlanetB": "Moon",
+    "Text": "You are generous and emotionally open. You likely have a large home or a big family circle and enjoy nurturing others."
+  },
+  {
+    "PlanetA": "Mercury",
+    "Aspect": "Conjunction",
+    "PlanetB": "Venus",
+    "Text": "You are diplomatic and speak beautifully. You are likely good at writing or the arts and dislike crude language."
+  },
+  {
+    "PlanetA": "Uranus",
+    "Aspect": "Conjunction",
+    "PlanetB": "Sun",
+    "Text": "You are an individualist. You march to the beat of your own drum and are often seen as unique, eccentric, or ahead of your time."
+  }
+]

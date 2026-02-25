@@ -1,0 +1,43 @@
+@page
+@model MCA_Kaballa_CS.Pages.Admin.CreateProfileModel
+
+<!-- ===============================
+File: CreateProfile.cshtml
+Location: W:\WEB\WWWROOT\MCA_Kaballa_CS\Pages\PROFILE\CreateProfile.cshtml
+=============================== -->
+
+<h2>Create New Profile</h2>
+
+<form method="post">
+    <div>
+        <label>First Name:</label>
+        <input asp-for="Profile.KBP_FirstName" />
+    </div>
+
+    <div>
+        <label>Middle Name:</label>
+        <input asp-for="Profile.KBP_MiddleName" />
+    </div>
+
+    <div>
+        <label>Last Name:</label>
+        <input asp-for="Profile.KBP_LastName" />
+    </div>
+
+    <div>
+        <label>Email:</label>
+        <input asp-for="Profile.KBP_Email" />
+    </div>
+
+    <div>
+        <label>Description:</label>
+        <textarea asp-for="Profile.KBP_Description"></textarea>
+    </div>
+
+    <button type="submit">Create Profile</button>
+</form>
+
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <p style="color:red">@Model.Message</p>
+}

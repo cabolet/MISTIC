@@ -1,0 +1,38 @@
+@page
+@model MCA_Kaballa_CS.Pages.Admin.ReportsModel
+@{
+    Layout = "_Layout";
+}
+
+<!-- ===============================
+Date/Time: 2025-11-19 23:50 (CET)
+File: Reports.cshtml
+Location: W:\WEB\WWWROOT\MCA_Kaballa_CS\Pages\Admin\Reports.cshtml
+=============================== -->
+
+<div class="reports-container">
+    <div class="reports-panel">
+        <h2>System Reports</h2>
+        <p>Overview of system activity and user statistics.</p>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Report Name</th>
+                    <th>Description</th>
+                    <th>Generated On</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var report in Model.Reports)
+                {
+                    <tr>
+                        <td>@report.Title</td>
+                        <td>@report.Description</td>
+                        <td>@report.GeneratedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

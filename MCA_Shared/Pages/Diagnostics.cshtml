@@ -1,0 +1,31 @@
+@page
+<!-- ===============================
+File: Diagnostics.cshtml
+Location: W:\WEB\WWWROOT\MCA_Kaballa_CS\Pages\Diagnostics.cshtml
+=============================== -->
+@model MCA_Shared.Pages.DiagnosticsModel
+@{
+    ViewData["Title"] = "Diagnostics";
+    ViewData["Section"] = "SHARED";
+}
+
+<h2>Diagnostics Page</h2>
+
+<p><strong>Machine Name:</strong> @Model.MachineName</p>
+<p><strong>Selected Key:</strong> @Model.SelectedKey</p>
+<p><strong>Connection String:</strong> @Model.ConnectionString</p>
+<p><strong>Status:</strong> @Model.StatusMessage</p>
+
+<p class="@Model.BackendClass"><strong>Backend:</strong> @Model.BackendInfo</p>
+
+<style>
+    .connection-denhaag {
+        color: blue;
+        font-weight: bold;
+    }
+
+    .connection-local {
+        color: green;
+        font-weight: bold;
+    }
+</style>

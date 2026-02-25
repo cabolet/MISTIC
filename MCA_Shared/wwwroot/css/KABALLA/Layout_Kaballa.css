@@ -1,0 +1,190 @@
+/* ============================================================
+   File: Layout_Kaballa.css
+   Location: MCA_Shared/wwwroot/css/KABALLA/
+   Purpose: Specifieke styling voor Kaballa Calculation project
+   ============================================================ */
+
+/* --- Formulier Velden --- */
+.mca-input {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box; /* Cruciaal voor gelijke breedte */
+}
+
+    .mca-input:focus {
+        border-color: #0078d4;
+        outline: none;
+    }
+
+/* Forceer de textarea naar 3 regels diepte */
+textarea.mca-input {
+    height: 85px !important;
+    min-height: 85px;
+    line-height: 1.4; /* Zorgt dat bold tekst niet op elkaar gepropt zit */
+    resize: vertical;
+}
+
+.mca-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+    /* --- NIEUWE STYLING --- */
+    font-family: inherit;
+    font-size: 1.1rem; /* Iets groter dan de standaard (ca. 18px) */
+    font-weight: 700; /* Bold / Vetgedrukt */
+    color: #000; /* Diepzwart voor betere leesbaarheid */
+    background-color: #ffffff;
+}
+/* Specifiek voor de select (History) */
+select.mca-input {
+    height: 42px; /* Iets verhoogd om de grotere tekst ruimte te geven */
+    cursor: pointer;
+}
+
+/* --- Tabel & Layout Styling --- */
+.mca-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+.mca-label {
+    padding: 10px;
+    font-weight: 600;
+    color: #333;
+    vertical-align: top;
+}
+
+.mca-button {
+    padding: 8px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+}
+
+.btn-calculate {
+    background-color: #0078d4;
+    color: white;
+}
+
+    .btn-calculate:hover {
+        background-color: #005a9e;
+    }
+
+.btn-delete {
+    background-color: #d83b01;
+    color: white;
+    margin-left: 10px;
+}
+
+    .btn-delete:hover {
+        background-color: #a82a01;
+    }
+
+/* --- Resultaten Tabel --- */
+.KAB_Table_Class {
+    width: 100%;
+    border: 1px solid #ddd;
+    margin-top: 20px;
+    border-collapse: collapse;
+}
+
+    .KAB_Table_Class th,
+    .KAB_Table_Class td {
+        padding: 12px;
+        border: 1px solid #eee;
+        text-align: left;
+    }
+
+    .KAB_Table_Class th {
+        background-color: #f4f4f4;
+        color: #444;
+    }
+
+/* Standaard afmeting voor Planeet-tekens (Optie 1 & 3) */
+.img-result-planet {
+    max-height: 40px;
+    width: auto;
+    cursor: pointer;
+    border: 1px solid #eee;
+    border-radius: 2px;
+}
+    .img-result-planet:hover {
+        transform: scale(1.25); /* Klein effect bij hoveren */
+    }
+
+/* Grotere afmeting voor Tarot/Hebrew kaarten (Optie 2) */
+.img-result-tarot {
+    max-height: 100px; /* Ruim twee keer zo groot voor de details */
+    width: auto;
+    cursor: pointer;
+    border: 1px solid #ddd;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+    border-radius: 4px;
+    transition: transform 0.2s;
+}
+
+    .img-result-tarot:hover {
+        transform: scale(1.05); /* Klein effect bij hoveren */
+    }
+/* --- REGISTRATIE & LOGON BOX --- */
+.logon-container {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 40px;
+    min-height: 400px;
+}
+
+.logon-box {
+    max-width: 400px;
+    width: 100%;
+    background-color: #f0f7ff; /* De zachtblauwe achtergrond */
+    border: 1px solid #d1e6ff;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+    .logon-box h2 {
+        color: #001f5c;
+        text-align: center;
+        margin-top: 0;
+    }
+
+    .logon-box .form-group {
+        margin-bottom: 15px;
+    }
+
+    .logon-box label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: 600;
+    }
+
+.logon-error {
+    background-color: #ffffff;
+    color: #cc0000;
+    border-left: 4px solid #cc0000;
+    padding: 10px;
+    margin-top: 15px;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+/* Footer status voor foutmeldingen */
+html body .FOOTER_NAV.footer-error {
+    background-color: #ff0000 !important; /* Rood */
+    color: #ffff00 !important; /* Geel */
+}
+
+/* Zorg dat de tekst in de footer goed opvalt */
+.FOOTER_NAV span.footer-message {
+    font-weight: 700;
+    font-size: 1.1rem;
+}

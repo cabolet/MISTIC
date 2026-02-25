@@ -1,0 +1,47 @@
+@* Date/Time: 04 December 2025
+    File: LN_Kaballa.cshtml
+    Location: /Pages/FRAMESET/LEFT_NAV/LN_Kaballa.cshtml
+    Purpose: Dynamische navigatie voor alle Kaballa types (1, 2 en 3).
+             Haalt data op uit ViewData, ongeacht of het Planet- of Tarot-sleutels zijn.
+*@
+
+@{
+    // We maken de Partial universeel door naar beide mogelijke sleutels te kijken
+    var name = (ViewData["KaballaPlanetName"] ?? ViewData["TarotSignName"])?.ToString();
+    var number = (ViewData["KaballaPlanetNumber"] ?? ViewData["TarotSignNumber"])?.ToString();
+    var image = (ViewData["KaballaPlanetImage"] ?? ViewData["TarotSignImage"])?.ToString();
+    var description = (ViewData["KaballaPlanetDescription"] ?? ViewData["TarotSignDescription"])?.ToString();
+}
+
+@if (!string.IsNullOrEmpty(name) || !string.IsNullOrEmpty(image))
+{
+    <table class="KAB_Table_Class" style="width:100%; border-collapse:collapse; text-align:center; background-color: transparent;">
+        <tr>
+            <td style="padding:10px; font-weight:bold; color:#001f5c;">
+                <h4 style="margin:0;">@name @(string.IsNullOrEmpty(number) ? "" : $"({number})")</h4>
+            </td>
+        </tr>
+        @if (!string.IsNullOrEmpty(image))
+        {
+            <tr>
+                <td style="padding: 10px; text-align: center; vertical-align: middle;">
+                    <div style="display: flex; justify-content: center; align-items: center;">
+                        <img src="@image" alt="@name" style="max-width: 100%; height: auto; border: 1px solid #ccc; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); display: block;" />
+                    </div>
+                </td>
+            </tr>
+        }
+        <tr>
+            <td style="padding:15px; font-size:0.9rem; text-align:left; line-height:1.4; color:#333;">
+                @Html.Raw(description)
+            </td>
+        </tr>
+    </table>
+}
+else
+{
+    @* Dit wordt getoond als de PageModel nog geen specifieke data heeft klaargezet *@
+    <div style="padding:20px; color:#666; font-style:italic; text-align:center; border: 1px dashed #ccc; margin: 10px;">
+        Voer een berekening uit of klik op een resultaat voor details.
+    </div>
+}

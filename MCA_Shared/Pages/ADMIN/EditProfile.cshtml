@@ -1,0 +1,42 @@
+@page "{id:int}"
+@* 
+===============================
+Date/Time: 2025-11-20 04:55 (CET)
+File: EditProfile.cshtml
+Location: W:\WEB\WWWROOT\MCA_Kaballa_CS\Pages\Admin\EditProfile.cshtml
+===============================
+*@
+
+@model MCA_Kaballa_CS.Pages.Admin.EditProfileModel
+@{
+    Layout = "_Layout";
+}
+
+<h2>Edit Profile</h2>
+
+<form method="post">
+    <div class="form-group">
+        <label asp-for="Profile.KBP_Email"></label>
+        <input asp-for="Profile.KBP_Email" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Profile.KBP_FirstName"></label>
+        <input asp-for="Profile.KBP_FirstName" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Profile.KBP_LastName"></label>
+        <input asp-for="Profile.KBP_LastName" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Profile.KBP_SecurityLevel"></label>
+        <input asp-for="Profile.KBP_SecurityLevel" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Profile.KBP_Description"></label>
+        <textarea asp-for="Profile.KBP_Description" class="form-control"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-success">Save</button>
+    <a href="/Admin/ProfileList" class="ProfileEdit" id="btn_ProfileEdit">Cancel</a>
+</form>
+

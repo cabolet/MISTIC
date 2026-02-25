@@ -1,0 +1,72 @@
+﻿/* =============================================================================
+   Date/Time: 2025-12-05 23:45:00 GMT
+   File: Horoscope.css
+   Location: W:\WEB\WWWROOT\MCA_KABALL_CS\MCA_Kaballa_CS\wwwroot\css\HOROSCOPE\Horoscope.css
+   Summary: Styles for Horoscope section including calendar, tooltip, and table styles
+   ============================================================================= */
+
+/* LCM Table Styles */
+.LCM_TABLE_CLASS {
+    border-collapse: collapse;
+}
+
+.LCM_TD_CLASS {
+    padding: 5px;
+}
+
+.LCM_TITLE {
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.LCM_LABEL {
+    font-weight: bold;
+}
+
+/* Tooltip Styles */
+.tooltip-container {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+}
+
+.help-icon {
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+}
+
+.tooltip-text {
+    visibility: hidden;
+    width: 250px;
+    background-color: #555;
+    color: #fff;
+    text-align: left;
+    border-radius: 6px;
+    padding: 10px;
+    position: absolute;
+    z-index: 1000;
+    bottom: 125%;
+    right: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    font-size: 14px;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+    .tooltip-text::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        right: 10px;
+        margin-left: -5px;
+        border-width: 5px;
+        border-style: solid;
+        border-color: #555 transparent transparent transparent;
+    }
+
+.tooltip-container:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}

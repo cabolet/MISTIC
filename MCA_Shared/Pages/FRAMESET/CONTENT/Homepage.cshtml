@@ -1,0 +1,18 @@
+@page "/FRAMESET/CONTENT/Homepage"
+@model MCA_Shared.Pages.FRAMESET.CONTENT.HomepageModel
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "MC-KABALLA v2";
+    ViewData["Section"] = "HOME";
+}
+    @* --- SYSTEEM DIAGNOSE --- *@
+    <div style="display: inline-block; background: #eee; border: 1px solid #ccc; padding: 10px; margin: 10px; font-family: sans-serif; font-size: 13px; text-align: left;">
+        <strong>Systeem Status:</strong><br /> 
+        AccountID:<strong>@Model.AccountID</strong><br />
+        Ingelogd: <span style="color: @(Model.IsAuthenticated ? "green" : "red")">@(Model.IsAuthenticated ? "JA" : "NEE")</span><br />
+        Security Level: <strong>@Model.SecurityLevel</strong><br />
+        Naam: @(User.Identity?.Name ?? "Onbekend")
+    </div>
+
+    <p>@Model.Message</p>
+</section>

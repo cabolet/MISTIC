@@ -1,0 +1,43 @@
+@page
+@model MCA_Kaballa_CS.Pages.Admin.SystemSettingsModel
+@{
+    Layout = "_Layout";
+}
+
+<!-- ===============================
+Date/Time: 2025-11-19 23:15 (CET)
+File: SystemSettings.cshtml
+Location: W:\WEB\WWWROOT\MCA_Kaballa_CS\Pages\Admin\SystemSettings.cshtml
+=============================== -->
+
+<div class="settings-container">
+    <div class="settings-panel">
+        <h2>System Settings</h2>
+        <p>Adjust Kaballa system configuration values below.</p>
+
+        <form method="post">
+            <div class="form-group">
+                <label asp-for="MaxUsers">Maximum Users</label>
+                <input asp-for="MaxUsers" class="form-control" />
+                <span asp-validation-for="MaxUsers" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="EnableLogging">Enable Logging</label>
+                <input asp-for="EnableLogging" type="checkbox" />
+            </div>
+
+            <div class="form-group">
+                <label asp-for="SystemEmail">System Email Address</label>
+                <input asp-for="SystemEmail" class="form-control" />
+                <span asp-validation-for="SystemEmail" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+        </form>
+
+        <div class="validation-summary">
+            <span asp-validation-summary="All" class="text-danger"></span>
+        </div>
+    </div>
+</div>

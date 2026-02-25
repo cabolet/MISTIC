@@ -1,0 +1,19 @@
+@* 
+    Date/Time: 22 November 2025, 21:02 CET
+    File: Footer.cshtml
+    Location: /Pages/FRAMESET/Footer/Footer.cshtml
+    Purpose: Kaballa site-wide footer partial with branding and user info
+*@
+
+    <!-- Footer -->
+<footer class="site-footer">
+    <div class="footer-content">
+        <span>&copy; 1995 - @DateTime.Now.Year - MC-Software - All rights reserved - </span>
+        @if (User.Identity != null && User.Identity.IsAuthenticated)
+        {
+            <span class="footer-user">
+                Logged in as: @User.Identity.Name (@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)
+            </span>
+        }
+    </div>
+</footer>

@@ -1,0 +1,26 @@
+@page "/LOGON/Logon"
+@model MCA_Shared.Pages.LOGON.LogonModel
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "LOGON PAGE"; // Dit wordt nu automatisch de H2 titel
+}
+<div class="logon-container">
+    <form method="post" class="mca-form-container" novalidate autocomplete="off">
+        <table class="mca-table-logon">
+            <tr>
+                <td style="width: 120px;"><label asp-for="Email">Email / UserID</label></td>
+                <td><input asp-for="Email" class="mca-input" type="email" /></td>
+            </tr>
+            <tr>
+                <td><label asp-for="Password">Password</label></td>
+                <td><input asp-for="Password" class="mca-input" type="password" /></td>
+            </tr>
+            <tr>
+                <td></td>
+                <td style="padding-top: 15px;">
+                    <button type="submit" class="btn_Logon" id="btn_Logon">Logon</button>
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>

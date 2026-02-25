@@ -1,0 +1,61 @@
+@page "{id:int}"
+@* 
+===============================
+Date/Time: 2025-11-20 04:55 (CET)
+File: DeleteProfile.cshtml
+Location: W:\WEB\WWWROOT\MCA_Kaballa_CS\Pages\Admin\DeleteProfile.cshtml
+===============================
+*@
+
+@model MCA_Kaballa_CS.Pages.ADMIN.DeleteProfileModel
+@{
+    ViewData["Title"] = "Delete Profile";
+}
+
+<h2>Delete Profile</h2>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-warning">
+        @Model.Message
+    </div>
+}
+
+@if (Model.Profile != null)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">ID</dt>
+                <dd class="col-sm-9">@Model.Profile.KBP_ID</dd>
+
+                <dt class="col-sm-3">Email</dt>
+                <dd class="col-sm-9">@Model.Profile.KBP_Email</dd>
+
+                <dt class="col-sm-3">First name</dt>
+                <dd class="col-sm-9">@Model.Profile.KBP_FirstName</dd>
+
+                <dt class="col-sm-3">MiddleName</dt>
+                <dd class="col-sm-9">@Model.Profile.KBP_MiddleName</dd>
+
+                <dt class="col-sm-3">Last name</dt>
+                <dd class="col-sm-9">@Model.Profile.KBP_LastName</dd>
+
+                <dt class="col-sm-3">Security level</dt>
+                <dd class="col-sm-9">@Model.Profile.KBP_SecurityLevel</dd>
+
+                <dt class="col-sm-3">Active</dt>
+            </dl>
+        </div>
+    </div>
+}
+
+<form method="post">
+    <input type="hidden" asp-for="Id" />
+
+    <button type="submit" class="ProfileDelete" id="btn_ProfileDelete">Confirm Delete Profile</button>
+    <a href="/Admin/ProfileList" class="ProfileEdit" id="btn_ProfileEdit">Cancel</a>
+</form>
+
+
+

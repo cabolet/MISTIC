@@ -1,0 +1,27 @@
+@* File: /Pages/FRAMESET/LEFT_NAV/LN_Admintools.cshtml *@
+
+<div class="admin-nav-container">
+    <div class="admin-nav-title">ADMIN TOOLS</div>
+
+
+
+    <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/Kaballa"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Kaballa" ? "active" : "")">Kaballa</a>
+
+    <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/System"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "System" ? "active" : "")">System</a>
+
+    <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/Astro"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Astro" ? "active" : "")">Astro</a>
+
+    <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/Tarot"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Tarot" ? "active" : "")">Tarot</a>
+
+    <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/Radix"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Radix" ? "active" : "")">Radix</a>
+
+    <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/iChing"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "iChing" ? "active" : "")">iChing</a>
+    <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/Members"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Members" ? "active" : "")">Members </a>
+</div>

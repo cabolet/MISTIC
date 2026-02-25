@@ -1,0 +1,48 @@
+@model dynamic
+@{
+    var tarotName = ViewData["TarotSignName"] as string ?? "Tarot Sign";
+    var tarotNumber = ViewData["TarotSignNumber"] as string ?? "";
+    var tarotImage = ViewData["TarotSignImage"] as string;
+    var tarotDescription = ViewData["TarotSignDescription"] as string ?? "<p>No description available.</p>";
+}
+
+
+
+@{
+    Layout = null; // left nav usually has no layout
+    ViewData["Title"] = "";
+}
+
+<!-- Check the flag -->
+@if (ViewData["SwitchLeftNavToTarot"] is bool switchIt && switchIt)
+{
+
+    <!-- Optional: show Tarot sign name if provided -->
+    @if (ViewData["TarotSignName"] is string signName && !string.IsNullOrEmpty(signName))
+    {
+        <p style="text-align:center;"><strong>@signName</strong></p>
+        <h2>@tarotName (@tarotNumber)</h2>
+
+    }
+
+    <!-- Optional: show Tarot sign image if provided -->
+    @if (ViewData["TarotSignImage"] is string signImage && !string.IsNullOrEmpty(signImage))
+    {
+        <div style="text-align:center; margin-top:10px;">
+            <img src="@signImage" alt="@ViewData["TarotSignName"]" style="max-height:120px;" />
+        </div>
+    }
+
+    <!-- Optional: show Tarot sign description if provided -->
+    @if (ViewData["TarotSignDescription"] is string signDesc && !string.IsNullOrEmpty(signDesc))
+    {
+        <div style="margin-top:10px; padding:10px; text-align:left;">
+            @Html.Raw(signDesc)
+        </div>
+    }
+}
+else
+{
+    <p style="color:red; text-align:center;">Tarot navigation is not active.</p>
+}
+
