@@ -1,0 +1,68 @@
+# Kaballa Learning Roadmap (C# & ASP.NET Core)
+
+## Stage 1: Core C# Foundations
+- Classes & Objects: create helper classes (e.g., HoroscopeHelper).
+- Namespaces: organize helpers under MCA_Kaballa_CS.HELPERS.
+- Data Types & Collections: arrays, lists, dictionaries.
+- Async/Await: use async methods for login/data retrieval.
+
+**Exercise:** Build a HoroscopeHelper that returns a random horoscope string.
+
+---
+
+## Stage 2: Razor Pages & UI
+- Page Models: learn OnGet/OnPost.
+- Model Binding: pass typed data into views.
+- Partial Views: modularize header/footer/left nav.
+- Tag Helpers: use href and asp-for.
+
+**Exercise:** Create a Tarot.cshtml page that binds to a TarotModel.
+
+---
+
+## Stage 3: Dependency Injection & Services
+- Scoped Services: inject helpers like LogonHelper.
+- Service Lifetimes: experiment with transient vs singleton.
+- Logging: add ILogger<T>.
+
+**Exercise:** Refactor helpers into services and inject them.
+
+---
+
+## Stage 4: Data & LINQ
+- Entity Framework Core: set up SQLite/SQL Server.
+- Models: define User, Role, HoroscopeEntry.
+- LINQ Queries: filter horoscopes by zodiac sign.
+- CRUD Operations: add/edit/delete users.
+
+**Exercise:** Build an admin dashboard listing users and roles.
+
+---
+
+## Stage 5: Security & Roles
+- Claims & Roles: expand beyond Admin/User.
+- Authorization Policies: require certain roles for pages.
+- Session Enforcement: keep session-bound middleware.
+- Custom Middleware: log unauthorized access attempts.
+
+**Exercise:** Add a “Moderator” role for horoscope management.
+
+---
+
+## Stage 6: Testing & Debugging
+- Unit Tests: write tests with xUnit.
+- Integration Tests: test login flow end-to-end.
+- Debugging: use breakpoints in Visual Studio.
+
+**Exercise:** Write a unit test for HoroscopeHelper.
+
+---
+
+## Stage 7: Advanced Features
+- Configuration: move connection strings into appsettings.json.
+- Middleware Pipelines: add request logging.
+- Error Handling: customize /Error page.
+- Performance: cache horoscope results with IMemoryCache.
+
+**Exercise:** Add a “Daily Horoscope” feature cached for 24 hours.
+

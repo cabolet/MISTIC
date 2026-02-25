@@ -1,0 +1,263 @@
+/*
+    Date/Time: 02 December 2025, 18:43 CET
+    File: v2_045_XXX_Kaballa_Calc.cshtml.cs
+    Location: /Pages/FRAMESET/CONTENT
+    Purpose: PageModel for Kaballa Calculation UI.
+             - Supports KabType 1, 2, 3.
+             - InputText can be typed or selected from ExistingCalculations.
+             - Unified OnPostAsync handles Calculate and Delete.
+             - Combo box change auto-calculates via hidden fld_Button_Insert.
+             - Refreshes combobox list from DB (AccountID or SessionID) after each submit.
+             - Tarot logic sets ViewData and toggles LEFT_NAV when KabType = 2.
+*/
+
+using MCA_Kaballa_CS.HELPERS;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Data.SqlClient;
+using System.Data;
+
+namespace MCA_Kaballa_CS.Pages.FRAMESET.CONTENT
+{
+    public class v2_045_XXX_Kaballa_CalcModel : PageModel
+    {
+        private readonly IConfiguration _config;
+        private readonly ILogger<v2_045_XXX_Kaballa_CalcModel> _logger;
+
+        public v2_045_XXX_Kaballa_CalcModel(IConfiguration config, ILogger<v2_045_XXX_Kaballa_CalcModel> logger)
+        {
+            _config = config;
+            _logger = logger;
+        }
+
+        [BindProperty] public string InputText { get; set; } = string.Empty;
+        [BindProperty] public int KabType { get; set; } = 1;
+        [BindProperty] public int? SelectedCalcId { get; set; }
+
+        public List<ExistingCalcItem> ExistingCalculations { get; set; } = new();
+        public List<KaballaResult> Results { get; set; } = new();
+        public string LastSql { get; set; } = string.Empty;
+        public int LanguageId { get; set; } = 1;
+        public bool LeftNavTarot { get; set; }
+
+        // --- Data Models ---
+        public class ExistingCalcItem
+        {
+            public int Id { get; set; }
+            public string Text { get; set; } = string.Empty;
+        }
+
+        public class KaballaResult
+        {
+            public string ItemPiece { get; set; } = string.Empty;
+            public string ItemTranslationSUM_01 { get; set; } = string.Empty;
+            public string ItemTranslationSUM_02 { get; set; } = string.Empty;
+            public string ItemTranslationSUM_03 { get; set; } = string.Empty;
+            public string ItemTranslationTotal { get; set; } = string.Empty;
+            public string ItemTranslationTotalSUM { get; set; } = string.Empty;
+            public string ResultName { get; set; } = string.Empty;
+            public string ResultPicture { get; set; } = string.Empty;
+            public string ResultDescription { get; set; } = string.Empty;
+        }
+
+        // --- Initial Load ---
+        public async Task OnGetAsync()
+        {
+            int? accountId = GetAccountIdFromClaims();
+            string sessionId = HttpContext.Session.Id;
+
+            await ExecuteSearchListAsync(accountId, sessionId, 25);
+
+            if (ExistingCalculations.Any())
+            {
+                var first = ExistingCalculations.First();
+                SelectedCalcId = first.Id;
+                InputText = first.Text;
+            }
+        }
+
+        private int? GetAccountIdFromClaims()
+        {
+            var claim = User.Claims.FirstOrDefault(c => c.Type == "AccountID");
+            return (claim != null && int.TryParse(claim.Value, out var id)) ? id : null;
+        }
+
+        // --- Load combobox list ---
+        private async Task ExecuteSearchListAsync(int? accountId, string sessionId, int maxListItems)
+        {
+            ExistingCalculations.Clear();
+
+            string connStr = ConnectionHelper.GetConnectionString(_config);
+            string sql =
+                $"EXEC prc_KAB_KAS_KaballaSearch " +
+                $"@iMethod = 'SEARCH_LIST', " +
+                $"@iAccountID = {(accountId ?? 0)}, " +
+                $"@iSessionID = '{sessionId}', " +
+                $"@iMaxListItems = {maxListItems}";
+
+            using var conn = new SqlConnection(connStr);
+            using var cmd = new SqlCommand(sql, conn) { CommandType = CommandType.Text };
+            await conn.OpenAsync();
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                ExistingCalculations.Add(new ExistingCalcItem
+                {
+                    Id = reader["ID"] != DBNull.Value ? Convert.ToInt32(reader["ID"]) : 0,
+                    Text = reader["DATA"]?.ToString() ?? string.Empty
+                });
+            }
+        }
+
+        private async Task LoadTarotSignAsync(int sum, int languageId)
+        {
+            // TODO: Implement Tarot sign lookup and any ViewData updates beyond what's below
+            await Task.CompletedTask;
+        }
+
+        // --- Unified Post Handler ---
+        public async Task<IActionResult> OnPostAsync()
+        {
+            string connStr = ConnectionHelper.GetConnectionString(_config);
+            int? accountId = GetAccountIdFromClaims();
+            string sessionId = HttpContext.Session.Id;
+
+            bool calculateClicked = !string.IsNullOrEmpty(Request.Form["fld_Button_Insert"]);
+            bool deleteClicked = !string.IsNullOrEmpty(Request.Form["fld_Button_Delete"]);
+
+            // Refresh combobox list (side-effect free)
+            await ExecuteSearchListAsync(accountId, sessionId, 25);
+
+            // Resolve InputText from selection if needed
+            if (string.IsNullOrWhiteSpace(InputText) && SelectedCalcId > 0)
+            {
+                var selected = ExistingCalculations.FirstOrDefault(c => c.Id == SelectedCalcId);
+                if (selected != null) InputText = selected.Text;
+            }
+
+            if (calculateClicked)
+            {
+                if (string.IsNullOrEmpty(InputText))
+                {
+                    ModelState.AddModelError("InputText", "Input text is required.");
+                    return Page();
+                }
+
+                string imagePath = (KabType == 2) ? "/IMAGE/TAROT" : "/IMAGE/ASTRO/PLANETS";
+                string safeInput = InputText.Replace("'", "''");
+
+                string sql =
+                    $"EXEC prc_KAB_KCA_KaballaCalculation " +
+                    $"@iMethod = 'KABALLA_TABLE', " +
+                    $"@iKabType = {KabType}, " +
+                    $"@iAccountID = {(accountId ?? 0)}, " +
+                    $"@iSessionID = '{sessionId}', " +
+                    $"@iText = '{safeInput}', " +
+                    $"@iImagePath = '{imagePath}', " +
+                    $"@iLNG = {LanguageId}";
+
+                LastSql = sql;
+
+                using var conn = new SqlConnection(connStr);
+                using var cmd = new SqlCommand(sql, conn);
+                await conn.OpenAsync();
+                Results.Clear();
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    Results.Add(new KaballaResult
+                    {
+                        ItemPiece = reader["ItemPiece"]?.ToString() ?? string.Empty,
+                        ItemTranslationSUM_01 = reader["ItemTranslationSUM_01"]?.ToString() ?? string.Empty,
+                        ItemTranslationSUM_02 = reader["ItemTranslationSUM_02"]?.ToString() ?? string.Empty,
+                        ItemTranslationSUM_03 = reader["ItemTranslationSUM_03"]?.ToString() ?? string.Empty,
+                        ItemTranslationTotal = reader["ItemTranslationTotal"]?.ToString() ?? string.Empty,
+                        ItemTranslationTotalSUM = reader["ItemTranslationTotalSUM"]?.ToString() ?? string.Empty,
+                        ResultName = reader["ResultName"]?.ToString() ?? string.Empty,
+                        ResultPicture = reader["ResultPicture"]?.ToString() ?? string.Empty,
+                        ResultDescription = reader["ResultDescription"]?.ToString() ?? string.Empty
+                    });
+                }
+
+                // Reload combobox after calculation
+                await ExecuteSearchListAsync(accountId, sessionId, 25);
+
+                // Ensure last used text is selected
+                var selected = ExistingCalculations.FirstOrDefault(c => c.Text == InputText);
+                if (selected != null)
+                {
+                    SelectedCalcId = selected.Id;
+                    InputText = selected.Text;
+                }
+
+                // Tarot: switch left nav if KabType = 2
+                var lastResult = Results.LastOrDefault();
+                if (KabType == 2 && lastResult != null && int.TryParse(lastResult.ItemTranslationTotalSUM, out var sum))
+                {
+                    HttpContext.Session.SetInt32("LastKaballaSum", sum);
+                    HttpContext.Session.SetInt32("LastLanguageId", LanguageId);
+
+                    await LoadTarotSignAsync(sum, LanguageId);
+
+                    ViewData["SwitchLeftNavToTarot"] = true;
+                    ViewData["TarotSignName"] = lastResult.ResultName;
+                    ViewData["TarotSignImage"] = lastResult.ResultPicture;
+                    ViewData["TarotSignDescription"] = lastResult.ResultDescription;
+
+                    LeftNavTarot = true;
+                }
+                else if (KabType == 1 || KabType == 3)
+                {
+                    ViewData["SwitchLeftNavToKaballa"] = true;
+                    ViewData["SwitchLeftNavToTarot"] = false;
+                    LeftNavTarot = false;
+                }
+
+
+                else
+                {
+                    LeftNavTarot = false;
+                    ViewData["SwitchLeftNavToTarot"] = false;
+                }
+            }
+            else if (deleteClicked)
+            {
+                string safeInput = (InputText ?? string.Empty).Replace("'", "''");
+
+                string sql =
+                    $"EXEC prc_KAB_KAS_KaballaSearch " +
+                    $"@iMethod = 'SEARCH_DELETE', " +
+                    $"@iAccountID = {(accountId ?? 0)}, " +
+                    $"@iSessionID = '{sessionId}', " +
+                    $"@iSearchText = '{safeInput}'";
+
+                LastSql = sql;
+
+                using var conn = new SqlConnection(connStr);
+                using var cmd = new SqlCommand(sql, conn);
+                await conn.OpenAsync();
+                await cmd.ExecuteNonQueryAsync();
+
+                // Refresh list after delete
+                await ExecuteSearchListAsync(accountId, sessionId, 25);
+
+                // Clear field and reseed from first item if available
+                InputText = string.Empty;
+                if (ExistingCalculations.Any())
+                {
+                    var first = ExistingCalculations.First();
+                    SelectedCalcId = first.Id;
+                    InputText = first.Text;
+                }
+
+                ViewData["SwitchLeftNavToTarot"] = false;
+                LeftNavTarot = false;
+            }
+
+            return Page();
+        }
+    }
+}
+

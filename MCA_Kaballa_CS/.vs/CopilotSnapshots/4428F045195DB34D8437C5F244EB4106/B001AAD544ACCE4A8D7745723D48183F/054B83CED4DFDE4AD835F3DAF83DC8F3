@@ -1,0 +1,161 @@
+﻿@page "/FRAMESET/CONTENT/v2_045_XXX_Kaballa_Calc"
+@model v2_045_XXX_Kaballa_CalcModel
+@{
+    // Gebruik de centrale Global Layout
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "Kaballa Calculation";
+
+    // Deze vlaggen zorgen dat de juiste CSS en de juiste LN_Kaballa geladen worden
+    ViewData["Section"] = "KABALLA";
+    ViewData["ProjectCSS"] = "KABALLA/Layout_Kaballa?v=" + DateTime.Now.Ticks;
+}
+
+<div class="ContentPage">
+    <h2>Kaballa Calculation</h2>
+
+    <form method="post" class="mca-form-container" id="kaballaForm">
+        <table class="mca-table">
+            <tr>
+                <td class="mca-label" style="width: 25%;">
+                    <label asp-for="InputText">Input Text</label>
+                </td>
+                <td>
+                    @* De klasse mca-input zorgt nu voor de 100% breedte match met de select hieronder *@
+                    <textarea asp-for="InputText" id="InputText" class="mca-input" placeholder="Type new text here..."></textarea>
+                </td>
+            </tr>
+            <tr>
+                <td class="mca-label"><label>Method</label></td>
+                <td>
+                    <div class="kaballa-options" style="display: flex; gap: 20px;">
+                        <label><input type="radio" asp-for="KabType" value="1" onchange="autoCalculate()" /> Pythagoras</label>
+                        <label><input type="radio" asp-for="KabType" value="3" onchange="autoCalculate()" /> Pluto</label>
+                        <label><input type="radio" asp-for="KabType" value="2" onchange="autoCalculate()" /> Hebrew</label>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td class="mca-label"><label for="SelectedCalcId">History</label></td>
+                <td>
+                    <select asp-for="SelectedCalcId" id="SelectedCalcId" class="mca-input" onchange="syncInputText(this); autoCalculate();">
+                        @if (Model.ExistingCalculations == null || !Model.ExistingCalculations.Any())
+                        {
+                            <option value="">No saved calculations</option>
+                        }
+                        else
+                        {
+                            @foreach (var calc in Model.ExistingCalculations)
+                            {
+                                if (calc.Id == Model.SelectedCalcId)
+                                {
+                                    <option value="@calc.Id" selected="selected">@calc.Text</option>
+                                }
+                                else
+                                {
+                                    <option value="@calc.Id">@calc.Text</option>
+                                }
+                            }
+                        }
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td></td>
+                <td style="padding-top: 20px;">
+                    <button type="submit" name="fld_Button_Insert" id="btnCalculate" value="Calculate" class="mca-button btn-calculate">
+                        Calculate
+                    </button>
+                    <button type="submit" name="fld_Button_Delete" value="Delete" class="mca-button btn-delete" onclick="return confirmDelete();">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        </table>
+    </form>
+
+    @* --- NIEUW: HIER WORDEN DE RESULTATEN GETOOND --- *@
+    @if (Model.Results != null && Model.Results.Any())
+    {
+        <div style="margin-top: 40px;">
+            <h3>Calculation Results</h3>
+            <table class="KAB_Table_Class">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Sum 1</th>
+                        <th>Sum 2</th>
+                        <th>Total</th>
+                        <th>Interpretation</th>
+                        <th>Image</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Results)
+                    {
+                        <tr>
+                            <td>@r.ItemPiece</td>
+                            <td>@r.ItemTranslationSUM_01</td>
+                            <td>@r.ItemTranslationSUM_02</td>
+                            <td><strong>@r.ItemTranslationTotal</strong></td>
+                            <td>@r.ResultName</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(r.ResultPicture))
+                                {
+                                    string finalPath = $"/_content/MCA_Shared/{r.ResultPicture.TrimStart('/')}";
+
+                                    @* We sturen het getal mee dat prioritair is voor de interpretatie *@
+                                    string valToPost = !string.IsNullOrEmpty(r.ItemTranslationTotal) ? r.ItemTranslationTotal : r.ItemTranslationTotalSUM;
+
+                                    <a asp-page="/FRAMESET/CONTENT/v2_045_XXX_Kaballa_Calc"
+                                       asp-route-selectedTotal="@valToPost"
+                                       asp-route-selectedCalcId="@Model.SelectedCalcId"
+                                       asp-route-kabType="@Model.KabType">
+
+                                        <img src="@finalPath"
+                                             alt="@r.ResultName"
+                                             @* DYNAMISCHE KLASSE KEUZE *@
+                                             class="@(Model.KabType == 2 ? "img-result-tarot" : "img-result-planet")"
+                                             title="Click to update Left Nav" />
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<script>
+    function syncInputText(s) {
+        if (s.selectedIndex >= 0) {
+            // Pakt de tekst van de gekozen optie en zet deze in de vergrote textarea
+            document.getElementById("InputText").value = s.options[s.selectedIndex].text;
+        }
+    }
+
+    function autoCalculate() {
+        const ddl = document.getElementById('SelectedCalcId');
+        const txt = document.getElementById('InputText');
+
+        if(ddl.value === "" && txt.value === "") return;
+
+        const form = document.getElementById('kaballaForm');
+
+        // Zorg dat de fld_Button_Insert waarde wordt meegestuurd
+        if (!form.querySelector('input[name="fld_Button_Insert"]')) {
+            const hidden = document.createElement("input");
+            hidden.type = "hidden";
+            hidden.name = "fld_Button_Insert";
+            hidden.value = "Calculate";
+            form.appendChild(hidden);
+        }
+        form.submit();
+    }
+
+    function confirmDelete() {
+        const txt = document.getElementById('InputText').value;
+        return confirm('Are you sure you want to delete "' + txt + '"?');
+    }
+</script>

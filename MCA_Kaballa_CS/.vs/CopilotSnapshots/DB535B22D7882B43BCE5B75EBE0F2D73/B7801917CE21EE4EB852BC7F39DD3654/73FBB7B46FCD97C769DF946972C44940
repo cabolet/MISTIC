@@ -1,0 +1,9 @@
+﻿using Microsoft.AspNetCore.Mvc.RazorPages;
+
+public class V1_XXX_CopyRightModel : PageModel
+{
+	public void OnGet()
+	{
+		// Dynamic copyright logic
+	}
+}

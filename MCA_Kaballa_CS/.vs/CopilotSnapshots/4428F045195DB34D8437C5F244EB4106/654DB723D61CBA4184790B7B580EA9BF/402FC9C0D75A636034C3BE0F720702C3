@@ -1,0 +1,100 @@
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. SERVICES CONFIGURATIE
+// Hiermee dwingen we af dat de app de static assets (CSS/JS) van de andere projecten ziet
+builder.WebHost.UseStaticWebAssets();
+
+// Razor Pages configureren en de andere projecten 'monteren'
+builder.Services.AddRazorPages()
+    .AddRazorRuntimeCompilation()
+    // Vertel de engine dat de pagina's uit deze projecten ook bij deze app horen:
+    .AddApplicationPart(typeof(MCA_Kaballa_CS.Pages.FRAMESET.CONTENT.v2_045_XXX_Kaballa_CalcModel).Assembly)
+    .AddApplicationPart(typeof(MCA_HOROSCOPE_CS.Pages.HOROSCOPE.AstroModel).Assembly);
+
+// View Engine instellingen voor de Shared paden (Header, LeftNav, etc.)
+builder.Services.Configure<RazorViewEngineOptions>(options =>
+{
+    options.PageViewLocationFormats.Add("/Pages/FRAMESET/HEADER/{0}.cshtml");
+    options.PageViewLocationFormats.Add("/Pages/FRAMESET/CONTENT/{0}.cshtml");
+    options.PageViewLocationFormats.Add("/Pages/FRAMESET/LEFT_NAV/{0}.cshtml");
+    options.PageViewLocationFormats.Add("/Pages/Shared/{0}.cshtml");
+});
+
+// Registreer je Helpers en Services
+builder.Services.AddScoped<MCA_Shared.HELPERS.LogonHelper>();
+builder.Services.AddScoped<MCA_Shared.HELPERS.AdminHelper>();
+builder.Services.AddScoped<MCA_Shared.HELPERS.DatabaseHelper>();
+
+// Sessie-beheer (Essentieel voor taal en inloggen)
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.Name = ".MCA.Shared.Session";
+});
+
+// Authenticatie instellingen
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/LOGON/Logon";
+        options.LogoutPath = "/LOGON/Logout";
+        options.AccessDeniedPath = "/Error";
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    });
+
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+// 2. MIDDLEWARE PIPELINE
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseStaticFiles(); // Laadt CSS/Images uit wwwroot van alle gekoppelde projecten
+app.UseRouting();
+app.UseSession(); // Moet voor de taal-handler staan
+
+// Taal-handler Middleware (Centraal geregeld)
+app.Use(async (context, next) =>
+{
+    if (context.Request.Query["handler"] == "ChangeLanguage")
+    {
+        string culture = context.Request.Query["culture"];
+        if (!string.IsNullOrEmpty(culture))
+        {
+            context.Session.SetString("SelectedLanguage", culture.ToLower());
+        }
+        context.Response.Redirect(context.Request.Path);
+        return;
+    }
+    await next();
+});
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapRazorPages();
+
+// Default route: Ga direct naar de Homepage in het content gedeelte
+app.MapGet("/", context =>
+{
+    context.Response.Redirect("/Index");
+    return Task.CompletedTask;
+});
+
+app.Run();

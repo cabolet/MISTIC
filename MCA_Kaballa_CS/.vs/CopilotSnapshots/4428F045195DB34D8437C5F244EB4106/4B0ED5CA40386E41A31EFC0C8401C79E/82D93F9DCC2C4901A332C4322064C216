@@ -1,0 +1,12 @@
+﻿@page "/HOROSCOPE/Horoscope"
+@model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.AstroModel
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "Horoscope";
+    ViewData["Section"] = "HOROSCOPE";
+}
+
+<div class="ContentPage">
+    Horoscope
+</div>
+

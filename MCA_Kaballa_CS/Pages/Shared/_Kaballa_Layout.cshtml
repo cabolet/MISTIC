@@ -1,0 +1,20 @@
+﻿@{
+    // Verwijs naar de Global Layout in de Shared Library
+    Layout = "~/Pages/Shared/_Global_Layout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/_content/MCA_Shared/css/Layout_Kaballa.css" />
+}
+
+<div class="mca-main-wrapper">
+    <aside class="mca-left-column">
+        <partial name="~/Pages/FRAMESET/LEFT_NAV/LN_Kaballa.cshtml" />
+    </aside>
+
+    <main class="mca-content-column">
+        @RenderBody()
+    </main>
+</div>
+
+<partial name="~/Pages/FRAMESET/FOOTER/Kaballa_Footer.cshtml" />

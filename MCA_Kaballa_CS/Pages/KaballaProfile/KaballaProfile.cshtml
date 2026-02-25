@@ -1,0 +1,39 @@
+@page "/KaballaProfile/IndexProfile"
+@model MCA_Kaballa_CS.Pages.KaballaProfile.IndexProfileModel
+    Layout = "_Layout";
+}
+
+<h2>Kaballa Profiles</h2>
+
+<p><a href="/KaballaProfile/CreateProfile">➕ Create New Profile</a></p>
+<form method="get" class="mb-3">
+    <div class="input-group">
+        <input type="text" name="search" value="@Request.Query["search"]" class="form-control" placeholder="Search by name or email..." />
+        <button type="submit" class="btn btn-primary">🔍 Search</button>
+    </div>
+</form>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var profile in Model.Profiles)
+        {
+            <tr>
+                <td>@profile.KBP_ID</td>
+                <td>@profile.KBP_FirstName @profile.KBP_LastName</td>
+                <td>@profile.KBP_Email</td>
+                <td>
+                    <a href="/KaballaProfile/DetailsProfile/@profile.KBP_ID">🔍 View</a> |
+                    <a href="/KaballaProfile/EditProfile/@profile.KBP_ID">✏️ Edit</a> |
+                    <a href="/KaballaProfile/DeleteProfile/@profile.KBP_ID">🗑️ Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

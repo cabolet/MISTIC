@@ -1,0 +1,28 @@
+# Kaballa Project – Authentication Troubles & Solutions
+
+## 🔍 The Troubles
+- **Persistent cookies by default**: ASP.NET Core issued cookies that survived browser restarts, keeping users logged in.
+- **Browser session ambiguity**: Some browsers keep session cookies alive until the process fully ends, not just when one window closes.
+- **Role persistence risk**: Cookies still contained valid claims (including roles), so users appeared authenticated until expiration.
+- **No server event for “browser closed”**: The server cannot directly detect when a browser shuts down, so logout cannot be triggered at that exact moment.
+
+---
+
+## ✅ The Solutions
+- **Session‑only cookies**: `IsPersistent = false` ensures cookies are not written to disk.
+- **Session GUID enforcement**:  
+  - A GUID (`KaballaSessionID`) is generated at login and stored both in session and as a claim.  
+  - Middleware compares the cookie claim against the session value.  
+  - If they differ → sign out + clear session.
+- **Forced mismatch on logout**: Logout regenerates a new GUID after clearing the session, making any lingering cookie permanently invalid.
+- **Short expiration**: Cookies are given a short lifetime (e.g. 30 minutes or less).
+- **Hardened cookie options**: Secure, HttpOnly, SameSite=Strict, and SecurePolicy=Always prevent reuse across contexts.
+
+---
+
+## 🎯 Result
+- Closing the browser → session dies, cookie claim mismatches → middleware forces logout.  
+- Restarting the browser → any lingering cookie is invalidated immediately.  
+- Roles and Admin Tools only exist while authenticated, and vanish after logout or browser close.  
+- All enforcement is server‑side, no JavaScript required.
+

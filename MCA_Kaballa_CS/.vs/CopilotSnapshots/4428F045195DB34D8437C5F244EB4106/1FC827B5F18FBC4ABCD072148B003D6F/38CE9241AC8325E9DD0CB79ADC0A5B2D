@@ -1,0 +1,99 @@
+﻿// =============================================================================
+// Created: 2024-12-30
+// File: Calculate.cshtml.cs
+// Location: /Pages/RADIX/Calculate.cshtml.cs
+// Purpose: Page model for radix calculation input form
+// =============================================================================
+
+using MCA_HOROSCOPE_CS.Models;
+using MCA_HOROSCOPE_CS.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Logging;
+
+namespace MCA_HOROSCOPE_CS.Pages.RADIX
+{
+    public class CalculateRadixModel : PageModel
+    {
+        private readonly RadixService _radixService;
+        private readonly ILogger<CalculateRadixModel> _logger;
+
+        [BindProperty]
+        public DateTime BirthDate { get; set; } = new DateTime(1954, 2, 14);
+
+        [BindProperty]
+        public TimeSpan BirthTime { get; set; } = new TimeSpan(15, 48, 0);
+
+        [BindProperty]
+        public string CityName { get; set; } = "Dusseldorf";
+
+        [BindProperty]
+        public int HouseSystemType { get; set; } = 1;  // Placidus
+
+        [BindProperty]
+        public int LanguageCode { get; set; } = 2;  // Dutch
+
+        [BindProperty]
+        public bool IsDST { get; set; } = false;
+
+        public string? ErrorMessage { get; set; }
+
+        public CalculateRadixModel(RadixService radixService, ILogger<CalculateRadixModel> logger)
+        {
+            _radixService = radixService;
+            _logger = logger;
+        }
+
+        // File: /PAGES/RADIX/CalculateRadix.cshtml.cs
+        public void OnGet()
+        {
+            // Behoud de Horoscope zijbalk
+            ViewData["LeftNavPath"] = "/Pages/FRAMESET/LEFT_NAV/LN_Horoscope.cshtml";
+            // Maak de 'Radix' button actief
+            ViewData["ActivePage"] = "Radix";
+            // Zorg dat de Top-Nav 'Radix' of 'Horoscope' herkent (afhankelijk van je eerdere keuze)
+            ViewData["HeaderActive"] = "Horoscope";
+        }
+
+        public async Task<IActionResult> OnPostAsync()
+        {
+            if (!ModelState.IsValid)
+            {
+                return Page();
+            }
+
+            try
+            {
+                // Combine date and time
+                var birthDateTime = BirthDate.Date + BirthTime;
+
+                _logger.LogInformation("Calculating radix for {City} on {DateTime}", CityName, birthDateTime);
+
+                // Create request
+                var request = new RadixRequest
+                {
+                    BirthDateTime = birthDateTime,
+                    CityName = CityName,
+                    HouseSystemType = HouseSystemType,
+                    LanguageCode = LanguageCode,
+                    IsDST = IsDST
+                };
+
+                // Calculate radix
+                var radixData = await _radixService.CalculateRadixAsync(request);
+
+                // Store in TempData for Result page
+                TempData["RadixData"] = System.Text.Json.JsonSerializer.Serialize(radixData);
+
+                // Redirect to result page
+                return RedirectToPage("Result");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calculating radix");
+                ErrorMessage = $"Error calculating radix: {ex.Message}";
+                return Page();
+            }
+        }
+    }
+}

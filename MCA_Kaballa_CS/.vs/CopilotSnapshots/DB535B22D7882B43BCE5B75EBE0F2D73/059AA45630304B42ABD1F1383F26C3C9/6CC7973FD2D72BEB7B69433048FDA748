@@ -1,0 +1,19 @@
+﻿// Date/Time: 23 November 2025, 23:45 CET
+// File: Members.cshtml.cs
+// Location: /Pages/AdminTools/Members.cshtml.cs
+// Purpose: PageModel backing class for Members page
+
+namespace MCA_HOROSCOPE_CS.Pages.HoroscopeTools
+{
+    public class MembersModel : Base.Horoscope
+    {
+        // Override to use LN_AdminTools partial
+        public string LeftNavPartial => "/Pages/FRAMESET/LEFT_NAV/LN_AdminTools.cshtml";
+
+        public void OnGet()
+        {
+            // Any initialization logic for Members page
+        }
+    }
+}
+

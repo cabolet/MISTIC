@@ -1,0 +1,36 @@
+﻿@* Locatie: MCA_Shared/Pages/Shared/_NavKaballa.cshtml *@
+<div class="nav-section">
+    <h5><img src="~/_content/MCA_Shared/IMAGE/LEFT_NAV/KABALLA/header_icon.png" width="20" /> Kaballa</h5>
+
+    @* --- HIER WORDT HET RESULTAAT GETOOND --- *@
+    @if (ViewData["KaballaPlanetImage"] != null)
+    {
+        <div class="planet-result" style="padding: 15px; border: 1px solid #ccc; background: #f9f9f9; margin-bottom: 15px; text-align: center;">
+            <h4 style="color: #001f5c; margin-top: 0;">@ViewData["KaballaPlanetName"]</h4>
+
+            <img src="@ViewData["KaballaPlanetImage"]"
+                 alt="@ViewData["KaballaPlanetName"]"
+                 style="width: 100%; height: auto; border: 1px solid #001f5c; margin-bottom: 10px;" />
+
+            <div style="font-weight: bold; font-size: 1.2rem; margin-bottom: 5px;">
+                Nummer: @ViewData["KaballaPlanetNumber"]
+            </div>
+
+            <p style="text-align: left; font-size: 0.9rem; line-height: 1.4;">
+                @ViewData["KaballaPlanetDescription"]
+            </p>
+        </div>
+    }
+
+    @* --- HET BESTAANDE MENU --- *@
+    <ul class="nav flex-column">
+        <li class="nav-item">
+            <a class="nav-link" href="/FRAMESET/CONTENT/v2_045_XXX_Kaballa_Calc">
+                <img src="~/_content/MCA_Shared/IMAGE/LEFT_NAV/KABALLA/calc_icon.png" /> Berekening
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="/KABALLA/Profiles">Profielen</a>
+        </li>
+    </ul>
+</div>

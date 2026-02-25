@@ -1,0 +1,136 @@
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using System.Reflection;
+using System.Runtime.Loader;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. SERVICES CONFIGURATIE
+// Hiermee dwingen we af dat de app de static assets (CSS/JS) van de andere projecten ziet
+builder.WebHost.UseStaticWebAssets();
+
+// Razor Pages configureren en de andere projecten 'monteren'
+var mvcBuilder = builder.Services.AddRazorPages()
+    .AddRazorRuntimeCompilation();
+
+// Load ApplicationParts from sibling project bin folders
+try
+{
+    var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+    var kaballaPath = Path.Combine(baseDir, "..", "..", "..", "..", "MCA_KABALLA_CS", "MCA_Kaballa_CS", "bin", "Debug", "net10.0", "MCA_Kaballa_CS.dll");
+    var horoscopePath = Path.Combine(baseDir, "..", "..", "..", "..", "MCA_HOROSCOPE_CS", "bin", "Debug", "net10.0", "MCA_HOROSCOPE_CS.dll");
+
+    kaballaPath = Path.GetFullPath(kaballaPath);
+    horoscopePath = Path.GetFullPath(horoscopePath);
+
+    if (File.Exists(kaballaPath))
+    {
+        var kaballaAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(kaballaPath);
+        mvcBuilder.AddApplicationPart(kaballaAssembly);
+        Console.WriteLine($"✓ Loaded MCA_Kaballa_CS from {kaballaPath}");
+    }
+    else
+    {
+        Console.WriteLine($"✗ MCA_Kaballa_CS not found at {kaballaPath}");
+    }
+
+    if (File.Exists(horoscopePath))
+    {
+        var horoscopeAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(horoscopePath);
+        mvcBuilder.AddApplicationPart(horoscopeAssembly);
+        Console.WriteLine($"✓ Loaded MCA_HOROSCOPE_CS from {horoscopePath}");
+    }
+    else
+    {
+        Console.WriteLine($"✗ MCA_HOROSCOPE_CS not found at {horoscopePath}");
+    }
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Error loading application parts: {ex.Message}");
+}
+
+// View Engine instellingen voor de Shared paden (Header, LeftNav, etc.)
+builder.Services.Configure<RazorViewEngineOptions>(options =>
+{
+    options.PageViewLocationFormats.Add("/Pages/FRAMESET/HEADER/{0}.cshtml");
+    options.PageViewLocationFormats.Add("/Pages/FRAMESET/CONTENT/{0}.cshtml");
+    options.PageViewLocationFormats.Add("/Pages/FRAMESET/LEFT_NAV/{0}.cshtml");
+    options.PageViewLocationFormats.Add("/Pages/Shared/{0}.cshtml");
+});
+
+// Registreer je Helpers en Services
+builder.Services.AddScoped<MCA_Shared.HELPERS.LogonHelper>();
+builder.Services.AddScoped<MCA_Shared.HELPERS.AdminHelper>();
+builder.Services.AddScoped<MCA_Shared.HELPERS.DatabaseHelper>();
+
+// Sessie-beheer (Essentieel voor taal en inloggen)
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.Name = ".MCA.Shared.Session";
+});
+
+// Authenticatie instellingen
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/LOGON/Logon";
+        options.LogoutPath = "/LOGON/Logout";
+        options.AccessDeniedPath = "/Error";
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    });
+
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+// 2. MIDDLEWARE PIPELINE
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseStaticFiles(); // Laadt CSS/Images uit wwwroot van alle gekoppelde projecten
+app.UseRouting();
+app.UseSession(); // Moet voor de taal-handler staan
+
+// Taal-handler Middleware (Centraal geregeld)
+app.Use(async (context, next) =>
+{
+    if (context.Request.Query["handler"] == "ChangeLanguage")
+    {
+        string culture = context.Request.Query["culture"];
+        if (!string.IsNullOrEmpty(culture))
+        {
+            context.Session.SetString("SelectedLanguage", culture.ToLower());
+        }
+        context.Response.Redirect(context.Request.Path);
+        return;
+    }
+    await next();
+});
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapRazorPages();
+
+// Default route: Ga direct naar de Homepage in het content gedeelte
+app.MapGet("/", context =>
+{
+    context.Response.Redirect("/Index");
+    return Task.CompletedTask;
+});
+
+app.Run();

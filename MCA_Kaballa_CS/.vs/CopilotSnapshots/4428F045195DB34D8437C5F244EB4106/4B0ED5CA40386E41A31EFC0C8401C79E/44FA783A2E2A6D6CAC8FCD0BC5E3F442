@@ -1,0 +1,122 @@
+﻿@* 
+   =============================================================================
+   Created: 2025-12-05 12:15:00 GMT
+   File: ProgressionCalculator.cshtml
+   Location: W:\WEB\WWWROOT\MCA_KABALL_CS\MCA_Kaballa_CS\Pages\HOROSCOPE\CALENDAR\ProgressionCalculator.cshtml
+   Summary: Razor page view for progression date calculator with table layout and help tooltip
+   =============================================================================
+*@
+
+@page "/CALENDAR/ProgressionCalculator"
+@model MCA_Kaballa_CS.Pages.HOROSCOPE.CALENDAR.ProgressionCalculatorModel
+@using MCA_Kaballa_CS.Pages.HOROSCOPE.CALENDAR
+
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "Progression Date Calculator";
+    ViewData["Section"] = "HOROSCOPE";
+}
+
+<link rel="stylesheet" href="~/css/HOROSCOPE/Horoscope.css" />
+
+<form method="post">
+    @Html.AntiForgeryToken()
+
+    <table border="0" width="100%" class="LCM_TABLE_CLASS">
+        <tr>
+            <td>
+                <table border="0" width="100%" class="LCM_TABLE_CLASS">
+                    <!-- Header Row -->
+                    <tr class="LCM_TR_CLASS">
+                        <td nowrap class="LCM_TD_CLASS" colspan="6" align="center" valign="top">
+                            <span class="LCM_TITLE">@Model.Input.Header</span>
+                        </td>
+                    </tr>
+
+                    <!-- Main Content -->
+                    <tr class="LCM_TR_CLASS">
+                        <td nowrap class="LCM_TD_CLASS" colspan="1" align="center" valign="top">
+                            <table border="1" class="LCM_TABLE_CLASS">
+                                <!-- Label Row -->
+                                <tr>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <label asp-for="Input.CalculateForYear" class="LCM_LABEL"></label>
+                                    </td>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <label asp-for="Input.BirthYear" class="LCM_LABEL"></label>
+                                    </td>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <label asp-for="Input.BirthMonth" class="LCM_LABEL"></label>
+                                    </td>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <label asp-for="Input.BirthDay" class="LCM_LABEL"></label>
+                                    </td>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <label asp-for="Input.CalculatedDate" class="LCM_LABEL"></label>
+                                    </td>
+                                </tr>
+
+                                <!-- Input Row -->
+                                <tr>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <select asp-for="Input.CalculateForYear" style="width: 200px;" onchange="this.form.submit()">
+                                            @foreach (var year in Model.CalculateYears)
+                                            {
+                                                <option value="@year.Value">@year.DisplayText</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <select asp-for="Input.BirthYear" style="width: 200px;" onchange="this.form.submit()">
+                                            @foreach (var year in Model.Years)
+                                            {
+                                                <option value="@year.Value">@year.DisplayText</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <select asp-for="Input.BirthMonth" style="width: 200px;" onchange="this.form.submit()">
+                                            @foreach (var month in Model.Months)
+                                            {
+                                                <option value="@month.Value">@month.DisplayText</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <select asp-for="Input.BirthDay" style="width: 200px;" onchange="this.form.submit()">
+                                            @foreach (var day in Model.Days)
+                                            {
+                                                <option value="@day.Value">@day.DisplayText</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
+                                        <input type="text" asp-for="Input.CalculatedDate" value="@(Model.Input.CalculatedDate?.ToString("yyyy-MM-dd") ?? "")" style="width: 100px;" readonly />
+                                    </td>
+                                </tr>
+
+                                <!-- Gieles Check Row -->
+                                <tr>
+                                    <td nowrap class="LCM_TD_CLASS" colspan="4" align="left" valign="top">
+                                        <label asp-for="Input.GielesCheck" class="LCM_LABEL"></label>
+                                        <img src="~/_content/MCA_Shared/IMAGE/Global/spacer.gif" width="10" height="0" />
+                                        <input type="checkbox" asp-for="Input.GielesCheck" onchange="this.form.submit()" />
+                                    </td>
+                                    <td nowrap class="LCM_TD_CLASS" align="right" valign="top" style="border: none !important;">
+                                        <div class="tooltip-container">
+                                            <img src="~/_content/MCA_Shared/IMAGE/TOP_MENU/navigation/help.gif" alt="Help" class="help-icon" />
+                                            <span class="tooltip-text">Help for Calendar</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Error Display -->
+    <div asp-validation-summary="All" class="text-danger text-center"></div>
+</form>

@@ -1,0 +1,156 @@
+﻿@*  
+    Date/Time: 30 November 2025, 20:45 CET
+    File: _Layout.cshtml
+    Location: /Pages/Shared/_Layout.cshtml
+    Purpose: Main frameset layout with TOP_NAV, LEFT_NAV, CONTENT_NAV, and FOOTER_NAV. 
+             Sets ViewData["LeftNavSection"] for active menu highlighting.
+*@
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authorization
+@using MCA_Kaballa_CS.Pages.FRAMESET.LEFT_NAV
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] - Kaballa</title>
+    <link rel="stylesheet" href="/css/TOP_MENU/navigation/Layout.css" />
+    <link rel="stylesheet" href="/css/Kaballa/Layout_Kaballa.css" />
+    <style>
+        :root {
+            --brand-primary: #111;
+            --brand-accent: #222;
+            --brand-hover: #444;
+            --brand-border: #333;
+            --brand-background: #fdfdfd;
+        }
+
+        /* New layout structure */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+        }
+
+        .page-layout {
+            display: flex;
+            flex-direction: row;
+            height: 100vh; /* full viewport height */
+        }
+
+        .LEFT_NAV {
+            width: 250px; /* fixed width */
+            overflow-y: auto;
+            background: var(--brand-background);
+            border-right: 1px solid var(--brand-border);
+        }
+
+        .right-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .TOP_NAV {
+            height: 60px;
+            flex-shrink: 0;
+            background: var(--brand-primary);
+            color: white;
+        }
+
+        .CONTENT_NAV {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .FOOTER_NAV {
+            height: 40px;
+            flex-shrink: 0;
+            background: var(--brand-border);
+            color: white;
+        }
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body>
+    <div class="page-layout">
+        <!-- Left navigation full height -->
+        <nav class="LEFT_NAV">
+            @{
+                var path = Context.Request.Path.Value?.ToLower() ?? string.Empty;
+
+                @if (ViewData["SwitchLeftNavToTarot"] is bool switchIt && switchIt)
+                {
+                    ViewData["LeftNavSection"] = "tarot";
+                    @await Html.PartialAsync("frameset/left_nav/ln_tarot")
+                }
+                else if (ViewData["SwitchLeftNavToKaballa"] is bool kaballa && kaballa)
+                {
+                    ViewData["LeftNavSection"] = "kaballa";
+                    @await Html.PartialAsync("frameset/left_nav/ln_kaballa")
+                }
+                else if (path.Contains("/frameset/content/homepage"))
+                {
+                    ViewData["LeftNavSection"] = "homepage";
+                    @await Html.PartialAsync("frameset/left_nav/ln_homepage", ViewData["LeftNavSection"])
+                }
+                else if (path.Contains("/horoscope"))
+                {
+                    ViewData["LeftNavSection"] = "horoscope";
+                    @await Html.PartialAsync("frameset/left_nav/ln_horoscope", ViewData["LeftNavSection"])
+                }
+                else if (path.Contains("/admintools"))
+                {
+                    ViewData["LeftNavSection"] = "admintools";
+                    @await Html.PartialAsync("frameset/left_nav/ln_adminTools", ViewData["LeftNavSection"])
+                }
+                else if (path.Contains("/frameset/content/tarot"))
+                {
+                    ViewData["LeftNavSection"] = "tarot";
+                    @await Html.PartialAsync("frameset/left_nav/ln_tarot", ViewData["LeftNavSection"])
+                }
+                else if (path.Contains("/frameset/content/iching"))
+                {
+                    ViewData["LeftNavSection"] = "iching";
+                    @await Html.PartialAsync("frameset/left_nav/ln_iChing", ViewData["LeftNavSection"])
+                }
+                else if (path.Contains("/frameset/content/aboutus"))
+                {
+                    ViewData["LeftNavSection"] = "aboutus";
+                    @await Html.PartialAsync("frameset/left_nav/ln_aboutus", ViewData["LeftNavSection"])
+                }
+                else if (path.Contains("/frameset/content/help"))
+                {
+                    ViewData["LeftNavSection"] = "help";
+                    @await Html.PartialAsync("frameset/left_nav/ln_help", ViewData["LeftNavSection"])
+                }
+                else
+                {
+                    ViewData["LeftNavSection"] = "homepage";
+                    @await Html.PartialAsync("frameset/left_nav/ln_homepage", ViewData["LeftNavSection"])
+                }
+            }
+        </nav>
+
+        <!-- Right column: header + content + footer stacked -->
+        <div class="right-column">
+            <header class="TOP_NAV">
+                @await Html.PartialAsync("/Pages/FRAMESET/HEADER/HeaderNav.cshtml")
+            </header>
+
+            <section class="CONTENT_NAV">
+                @RenderBody()
+            </section>
+
+            <footer class="FOOTER_NAV">
+                @await Html.PartialAsync("/Pages/FRAMESET/Footer/Footer.cshtml")
+            </footer>
+        </div>
+    </div>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>
+

@@ -1,0 +1,16 @@
+// Date/Time: 23 November 2025, 23:25 CET
+// File: KaballaPageModel.cs
+// Location: /Pages/Base/KaballaPageModel.cs
+// Purpose: Base PageModel for Kaballa site, centralizing LeftNav partial selection
+
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace MCA_Kaballa_CS.Pages.Base
+{
+	public abstract class Kaballa : PageModel
+	{
+		// Default LeftNav partial
+		public virtual string LeftNavPartial => "/Pages/FRAMESET/LEFT_NAV/LN_AdminTools.cshtml";
+	}
+}
+

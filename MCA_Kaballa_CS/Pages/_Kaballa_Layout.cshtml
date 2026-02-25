@@ -1,0 +1,24 @@
+﻿@* File: MCA_Kaballa_CS/Pages/Shared/_Kaballa_Layout.cshtml *@
+@{
+    // Gebruik de Global Layout uit de Shared Library als basis
+    Layout = "~/Pages/Shared/_Global_Layout.cshtml";
+}
+
+@section Styles {
+    @* Kaballa-specifieke CSS *@
+    <link rel="stylesheet" href="~/_content/MCA_Shared/css/Layout_Kaballa.css" />
+}
+
+<div class="mca-wrapper">
+    <aside class="mca-left-nav">
+        @* Kaballa specifieke zijbalk uit het lokale project *@
+        <partial name="~/Pages/FRAMESET/LEFT_NAV/LN_Kaballa.cshtml" />
+    </aside>
+
+    <main class="mca-main-content">
+        @RenderBody()
+    </main>
+</div>
+
+@* Kaballa specifieke footer *@
+<partial name="~/Pages/FRAMESET/FOOTER/Kaballa_Footer.cshtml" />

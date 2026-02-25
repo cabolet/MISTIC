@@ -1,0 +1,106 @@
+@* 
+    Date/Time: 30 November 2025, 20:45 CET
+    File: HeaderNav.cshtml
+    Location: /Pages/FRAMESET/HEADER/HeaderNav.cshtml
+    Purpose: Kaballa top navigation menu (partial view) with direct links to sub‑pages and active state based on ViewData["LeftNavSection"].
+*@
+<header class="site-header">
+    <nav class="top-nav">
+        <ul class="kaballa-menulist">
+            <!-- HOME -->
+            <li class="spaced_li">
+                <a href="/frameset/content/Homepage"
+                   class="kaballa-menu @(ViewData["LeftNavSection"]?.ToString() == "homepage" ? "active" : "")"
+                   title="Homepage">
+                    <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/mb_home.gif" alt="Homepage" />
+                </a>
+            </li>
+
+            <!-- KABALLA -->
+            <li class="spaced_li">
+                <a href="/frameset/content/v2_045_XXX_Kaballa_Calc"
+                   class="kaballa-menu @(ViewData["LeftNavSection"]?.ToString() == "kaballa" ? "active" : "")"
+                   title="Kaballa Calc">
+                    <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/mb_kaballa.gif" alt="Kaballa Calc" />
+                </a>
+            </li>
+
+            <!-- HOROSCOPE -->
+            <li class="spaced_li">
+                <a href="/frameset/content/Horoscope"
+                   class="kaballa-menu @(ViewData["LeftNavSection"]?.ToString() == "horoscope" ? "active" : "")"
+                   title="Horoscope">
+                    <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/mb_horoscope.gif" alt="Horoscope" />
+                </a>
+            </li>
+
+            <!-- iChing -->
+            <li class="spaced_li">
+                <a href="/frameset/content/iching"
+                   class="kaballa-menu @(ViewData["LeftNavSection"]?.ToString() == "iching" ? "active" : "")"
+                   title="iChing">
+                    <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/mb_i_Ching.gif" alt="iChing" />
+                </a>
+            </li>
+
+            <!-- tarot -->
+            <li class="spaced_li">
+                <a href="/frameset/content/tarot"
+                   class="kaballa-menu @(ViewData["LeftNavSection"]?.ToString() == "tarot" ? "active" : "")"
+                   title="tarot">
+                    <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/tarot.png" alt="tarot" />
+                </a>
+            </li>
+
+            <!-- ABOUT US -->
+            <li class="spaced_li">
+                <a href="/frameset/content/About"
+                   class="kaballa-menu @(ViewData["LeftNavSection"]?.ToString() == "aboutus" ? "active" : "")"
+                   title="About Us">
+                    <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/mb_about_us.gif" alt="About Us" />
+                </a>
+            </li>
+
+            <!-- HELP -->
+            <li class="spaced_li">
+                <a href="/frameset/content/Help"
+                   class="kaballa-menu @(ViewData["LeftNavSection"]?.ToString() == "help" ? "active" : "")"
+                   title="Help">
+                    <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/mb_help.gif" alt="Help" />
+                </a>
+            </li>
+
+            @if (User?.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+            {
+                <!-- ADMIN TOOLS -->
+                <li class="spaced_li">
+                    <a href="/adminTools/Astro"
+                       class="kaballa-menu @(ViewData["LeftNavSection"]?.ToString() == "admintools" ? "active" : "")"
+                       title="Admin Tools">
+                        <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/mb_admin_tools.gif" alt="Admin Tools" />
+                    </a>
+                </li>
+            }
+
+            @if (User?.Identity?.IsAuthenticated == true)
+            {
+                <!-- LOGOFF -->
+                <li class="spaced_li">
+                    <a href="/Logon/Logout" class="kaballa-menu" title="Logoff">
+                        <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/logoff.png" alt="Logoff" />
+                    </a>
+                </li>
+            }
+            else
+            {
+                <!-- LOGON -->
+                <li class="spaced_li">
+                    <a href="/Logon/Logon" class="kaballa-menu" title="Sign In">
+                        <img src="~/_content/MCA_Shared/IMAGE/top_menu/navigation/mb_sign_in.gif" alt="Sign In" />
+                    </a>
+                </li>
+            }
+        </ul>
+    </nav>
+</header>
+
