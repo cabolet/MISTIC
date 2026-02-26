@@ -5,11 +5,11 @@ VisualStudioVersion = 18.0.11217.181
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCA_Shared", "MCA_Shared\MCA_Shared.csproj", "{0E303311-5B74-9390-B94D-81F267F04D21}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCA_Kaballa_CS", "MCA_Kaballa_CS\MCA_Kaballa_CS.csproj", "{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCA_HOROSCOPE_CS", "MCA_HOROSCOPE_CS\MCA_HOROSCOPE_CS.csproj", "{A29C48B2-EF9C-E4A0-1EE6-C0B2C3634E9F}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCA_Biorithm_CS", "MCA_Biorithm_CS\MCA_Biorithm_CS.csproj", "{D1512B72-4885-4BE7-98C3-C4F1FADE893B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MCA_Kaballa_CS", "MCA_Kaballa_CS\MCA_Kaballa_CS.csproj", "{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -21,10 +21,6 @@ Global
 		{0E303311-5B74-9390-B94D-81F267F04D21}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0E303311-5B74-9390-B94D-81F267F04D21}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0E303311-5B74-9390-B94D-81F267F04D21}.Release|Any CPU.Build.0 = Release|Any CPU
-		{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}.Release|Any CPU.Build.0 = Release|Any CPU
 		{A29C48B2-EF9C-E4A0-1EE6-C0B2C3634E9F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{A29C48B2-EF9C-E4A0-1EE6-C0B2C3634E9F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A29C48B2-EF9C-E4A0-1EE6-C0B2C3634E9F}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -33,6 +29,10 @@ Global
 		{D1512B72-4885-4BE7-98C3-C4F1FADE893B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D1512B72-4885-4BE7-98C3-C4F1FADE893B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D1512B72-4885-4BE7-98C3-C4F1FADE893B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{09047DF3-8CB2-2F49-C1D2-88D1FB5ED435}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MCA_Kaballa_CS")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c5bcda6bade1f5adb8dd8e4f70d34afe26267ea1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+46ec5567a49e070df17fb79eca292676a90c0c01")]
 [assembly: System.Reflection.AssemblyProductAttribute("MCA_Kaballa_CS")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MCA_Kaballa_CS")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
