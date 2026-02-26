@@ -32,10 +32,11 @@
         <Content Remove="wwwroot\**\*.*" />
     </ItemGroup>
 
+    <!-- Post-build event to copy child project DLLs after they are built -->
     <Target Name="CopyChildProjectDLLs" AfterTargets="Build">
         <PropertyGroup>
-            <KaballaOutputPath>$(MSBuildProjectDirectory)\..\..\MCA_KABALLA_CS\MCA_Kaballa_CS\bin\$(Configuration)\$(TargetFramework)</KaballaOutputPath>
-            <HoroscopeOutputPath>$(MSBuildProjectDirectory)\..\..\MCA_KABALLA_CS\MCA_HOROSCOPE_CS\bin\$(Configuration)\$(TargetFramework)</HoroscopeOutputPath>
+            <KaballaOutputPath>$(MSBuildProjectDirectory)\..\MCA_Kaballa_CS\bin\$(Configuration)\$(TargetFramework)</KaballaOutputPath>
+            <HoroscopeOutputPath>$(MSBuildProjectDirectory)\..\MCA_HOROSCOPE_CS\bin\$(Configuration)\$(TargetFramework)</HoroscopeOutputPath>
         </PropertyGroup>
         <Message Text="Looking for Kaballa DLLs in: $(KaballaOutputPath)" Importance="high" />
         <Message Text="Looking for Horoscope DLLs in: $(HoroscopeOutputPath)" Importance="high" />
@@ -43,8 +44,8 @@
             <KaballaFiles Include="$(KaballaOutputPath)\MCA_Kaballa_CS.*" />
             <HoroscopeFiles Include="$(HoroscopeOutputPath)\MCA_HOROSCOPE_CS.*" />
         </ItemGroup>
-        <Copy SourceFiles="@(KaballaFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" ContinueOnError="true" />
-        <Copy SourceFiles="@(HoroscopeFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" ContinueOnError="true" />
+        <Copy SourceFiles="@(KaballaFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="false" ContinueOnError="true" />
+        <Copy SourceFiles="@(HoroscopeFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="false" ContinueOnError="true" />
         <Message Text="Copied @(KaballaFiles->Count()) Kaballa files and @(HoroscopeFiles->Count()) Horoscope files to $(OutputPath)" Importance="high" />
     </Target>
 
