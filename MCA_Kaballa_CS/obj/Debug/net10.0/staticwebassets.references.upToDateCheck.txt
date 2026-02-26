@@ -349,3 +349,7 @@ W:\WEB\VS\MISTIC\MCA_Shared\obj\Debug\net10.0\staticwebassets.build.json
 W:\WEB\VS\MISTIC\MCA_Shared\obj\Debug\net10.0\staticwebassets.build.json
 W:\WEB\VS\MISTIC\MCA_Shared\obj\Debug\net10.0\staticwebassets.build.json
 W:\WEB\VS\MISTIC\MCA_Shared\obj\Debug\net10.0\staticwebassets.build.json
+W:\WEB\VS\MISTIC\MCA_Shared\obj\Debug\net10.0\staticwebassets.build.json
+W:\WEB\VS\MISTIC\MCA_Shared\obj\Debug\net10.0\staticwebassets.build.json
+W:\WEB\VS\MISTIC\MCA_Shared\obj\Debug\net10.0\staticwebassets.build.json
+W:\WEB\VS\MISTIC\MCA_Shared\obj\Debug\net10.0\staticwebassets.build.json

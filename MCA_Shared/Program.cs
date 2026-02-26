@@ -17,7 +17,7 @@ var mvcBuilder = builder.Services.AddRazorPages()
 try
 {
     var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-    var kaballaPath = Path.Combine(baseDir, "MCA_Kaballa_CS.dll");
+    var kaballaPath = Path.Combine(baseDir, "MCA_KABALL_CS.dll");
     var horoscopePath = Path.Combine(baseDir, "MCA_HOROSCOPE_CS.dll");
 
     Console.WriteLine($"[DEBUG] Base directory: {baseDir}");
@@ -28,7 +28,7 @@ try
     {
         var kaballaAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(kaballaPath);
         mvcBuilder.AddApplicationPart(kaballaAssembly);
-        Console.WriteLine($"✓ Loaded MCA_Kaballa_CS");
+        Console.WriteLine($"✓ Loaded MCA_KABALL_CS");
         Console.WriteLine($"  Assembly: {kaballaAssembly.FullName}");
 
         var pageTypes = kaballaAssembly.GetTypes()
@@ -39,7 +39,7 @@ try
     }
     else
     {
-        Console.WriteLine($"✗ MCA_Kaballa_CS.dll not found");
+        Console.WriteLine($"✗ MCA_KABALL_CS.dll not found");
     }
 
     if (File.Exists(horoscopePath))
@@ -91,6 +91,13 @@ mvcBuilder.ConfigureApplicationPartManager(manager =>
     {
         Console.WriteLine($"  - {part.Name} ({part.GetType().Name})");
     }
+});
+
+// Configure Razor Pages options to support pages from external assemblies
+builder.Services.Configure<RazorPagesOptions>(options =>
+{
+    // This ensures that Razor Pages from ApplicationParts are discovered
+    options.RootDirectory = "/Pages";
 });
 
 // View Engine instellingen voor de Shared paden (Header, LeftNav, etc.)
