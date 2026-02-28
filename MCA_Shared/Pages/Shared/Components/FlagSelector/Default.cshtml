@@ -1,0 +1,21 @@
+@model List<MCA_Shared.Models.LanguageItem>
+
+@{
+    int selectedNum = int.TryParse(Context.Request.Cookies["SelectedLanguage"], out var c) ? c : 1;
+    var debugCookie = Context.Request.Cookies["SelectedLanguage"] ?? "NIET GEVONDEN";
+}
+
+<select class="flag-select" onchange="window.location.href = window.location.pathname + '?setlang=' + this.value">
+    @foreach (var lang in Model)
+    {
+        if (lang.LanguageNumber == selectedNum)
+        {
+            <option value="@lang.LanguageNumber" selected>@lang.LanguageName</option>
+        }
+        else
+        {
+            <option value="@lang.LanguageNumber">@lang.LanguageName</option>
+        }
+    }
+</select>
+

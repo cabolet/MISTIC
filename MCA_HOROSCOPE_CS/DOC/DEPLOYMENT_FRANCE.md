@@ -190,7 +190,7 @@ GROUP BY SCHEMA_NAME(schema_id);
 #### 5. Test van W11_MIKE_11
 ```powershell
 # Op W11_MIKE_11 (Frankrijk)
-cd "C:\...\MCA_Horoscope_Web"
+cd "C:\...\MCA_HOROSCOPE_SC"
 .\TEST_SQL_CONNECTION.ps1
 ```
 
@@ -427,7 +427,7 @@ WITH MOVE 'MCA_Kaballa' TO 'C:\SQLData\MCA_Kaballa_FR.mdf',
 
 - ✅ win2022 online in Frankrijk netwerk
 - ✅ W11_MIKE_11 kan verbinden met win2022\SQL19
-- ✅ MCA_Horoscope_Web applicatie werkt
+- ✅ MCA_HOROSCOPE_SC applicatie werkt
 - ✅ Alle data intact (verify record counts)
 - ✅ Backups werken
 - ✅ VPN werkt (als geïmplementeerd)

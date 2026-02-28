@@ -9,20 +9,9 @@ function toggleLangDrop() {
     }
 }
 
-function selectLanguage(isoCode) {
-    // 1. Maak een URLSearchParams object van de huidige query string
-    const urlParams = new URLSearchParams(window.location.search);
-
-    // 2. Zet de handler en de gekozen cultuur (iso2 code)
-    urlParams.set('handler', 'ChangeLanguage');
-    urlParams.set('culture', isoCode);
-
-    // 3. Verwijder de returnUrl uit de params om de URL schoon te houden
-    // We gebruiken de pathname van de huidige pagina
-    const newUrl = window.location.pathname + '?' + urlParams.toString();
-
-    // 4. Voer de redirect uit naar de server-side handler
-    window.location.href = newUrl;
+function selectLanguage(isoCode, num) {
+    // Navigeer naar de SetLanguage Razor Page die sessie + cookie zet
+    window.location.href = `/FRAMESET/HEADER/SetLanguage?iso=${isoCode}&num=${num}`;
 }
 
 // Sluit menu als je ernaast klikt

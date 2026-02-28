@@ -1,0 +1,117 @@
+﻿@page
+@model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.Chart_v3Model
+@{
+    ViewData["Title"] = "Astro-Chart v3";
+    ViewData["Section"] = "HOROSCOPE";
+    ViewData["ActivePage"] = "Chart";
+    Layout = "_Global_Layout";
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white">
+        <strong>Professionele Radix (Astro-Chart Engine)</strong>
+    </div>
+    <div class="card-body text-center">
+        <div id="paper" style="width: 100%; max-width: 95%; margin: auto;"></div>
+    </div>
+</div>
+
+<script type="application/json" id="astro-data">
+    @Html.Raw(Model.ChartDataJson)
+</script>
+
+@section Scripts {
+    <script src="~/lib/raphael/raphael.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const dataElement = document.getElementById('astro-data');
+            if (!dataElement) return;
+
+            let data;
+            try {
+                data = JSON.parse(dataElement.textContent.trim());
+            } catch (e) {
+                console.error("JSON Parse Fout:", e);
+                return;
+            }
+
+            const lijstHuizen = data.cusps || [];
+            const lijstPlaneten = data.planets || [];
+            const ascendant = data.ascendant || 0;
+
+            const paper = Raphael("paper", 900, 900);
+            const cx = 450, cy = 450;
+            const rOuter = 390, rZodiac = 350, rInner = 40, rStartPlanets = 310;
+
+            function getPos(longitude, radius) {
+                const angleDeg = (180 + (ascendant - longitude)) % 360;
+                const rad = angleDeg * Math.PI / 180;
+                return { x: cx + radius * Math.cos(rad), y: cy + radius * Math.sin(rad), angle: angleDeg };
+            }
+
+            const elementColors = { "Fire": "#FF4136", "Earth": "#8B4513", "Air": "#7FDBFF", "Water": "#2ECC40" };
+            const zodiacConfig = [
+                { id: 1, elem: "Fire" }, { id: 2, elem: "Earth" }, { id: 3, elem: "Air" }, { id: 4, elem: "Water" },
+                { id: 5, elem: "Fire" }, { id: 6, elem: "Earth" }, { id: 7, elem: "Air" }, { id: 8, elem: "Water" },
+                { id: 9, elem: "Fire" }, { id: 10, elem: "Earth" }, { id: 11, elem: "Air" }, { id: 12, elem: "Water" }
+            ];
+
+            // 1. ZODIAC RING
+            for (let i = 0; i < 12; i++) {
+                let sLon = i * 30, eLon = (i + 1) * 30, sign = zodiacConfig[i];
+                let p1 = getPos(sLon, rOuter), p2 = getPos(eLon, rOuter), p3 = getPos(eLon, rZodiac), p4 = getPos(sLon, rZodiac);
+                
+                let path = `M${p1.x},${p1.y} A${rOuter},${rOuter} 0 0 0 ${p2.x},${p2.y} L${p3.x},${p3.y} A${rZodiac},${rZodiac} 0 0 1 ${p4.x},${p4.y} Z`;
+                paper.path(path).attr({ fill: elementColors[sign.elem], stroke: "#fff", opacity: 0.8 });
+                
+                let iconPos = getPos(sLon + 15, (rOuter + rZodiac) / 2);
+                paper.image(`/IMAGE/HOROSCOPE/ZODIAC/SVG/${i+1}.svg`, iconPos.x - 12, iconPos.y - 12, 24, 24);
+            }
+
+            // 2. HUIZEN EN CUSPEN
+            paper.circle(cx, cy, rInner).attr({ "stroke": "#444", "stroke-width": 2 });
+
+            lijstHuizen.forEach((item, i) => {
+                const lon = item.long;
+                const displayStr = item.coord ? item.coord.trim() : "";
+                if (typeof lon === 'undefined') return;
+
+                const pStart = getPos(lon, rInner), pEnd = getPos(lon, rZodiac);
+                const isAxis = (item.nr === 1 || item.nr === 4 || item.nr === 7 || item.nr === 10);
+
+                paper.path(`M${pStart.x},${pStart.y}L${pEnd.x},${pEnd.y}`)
+                     .attr({ stroke: isAxis ? "#000" : "#999", "stroke-width": isAxis ? 2.5 : 1 });
+
+                if (displayStr) {
+                    const textPos = getPos(lon, rOuter + 35);
+                    paper.text(textPos.x, textPos.y, displayStr).attr({
+                        "fill": "#000", "font-size": 15, "font-weight": "bold", "font-family": "Arial"
+                    });
+                }
+
+                let nextItem = lijstHuizen[(i + 1) % lijstHuizen.length];
+                let midLon = (lon + ((nextItem.long - lon + 360) % 360) / 2) % 360;
+                const labelPos = getPos(midLon, rInner + 18);
+                paper.text(labelPos.x, labelPos.y, item.nr).attr({ "fill": "#000", "font-size": 13, "font-weight": "bold" });
+            });
+
+            // 3. PLANETEN (ZONDER NAAM-LABELS)
+            lijstPlaneten.forEach(p => {
+                let currentRadius = rStartPlanets;
+                let pos = getPos(p.long, currentRadius);
+                
+                // Planeet Symbool
+                paper.image(`/IMAGE/HOROSCOPE/PLANETS/SVG/${p.id}.svg`, pos.x - 13, pos.y - 13, 26, 26);
+                
+                // Alleen de graden tonen (geen naam van het teken)
+                const pGraad = Math.floor(p.long % 30);
+                paper.text(pos.x, pos.y + 18, pGraad + "°").attr({
+                    "fill": "#000",
+                    "font-size": 11,
+                    "font-weight": "bold"
+                });
+            });
+        });
+    </script>
+}

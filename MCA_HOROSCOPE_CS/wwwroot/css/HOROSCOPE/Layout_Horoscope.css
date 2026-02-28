@@ -1,0 +1,960 @@
+/* =============================================================================
+   HOROSCOPE Section Specific Styles
+   Created: 2025-01-01
+   Updated: 2025-01-02
+   Purpose: Custom styling for Horoscope/Radix pages
+   ============================================================================= */
+
+/* ============================================
+   CSS VARIABLES FOR CONSISTENT WIDTHS
+   ============================================ */
+:root {
+    --td-width-col1: 33%;
+    --td-width-col2: 33%;
+    --td-width-col3: 34%;
+}
+
+/* ============================================
+   MCA TABLE STYLING
+   Used by Calculate Radix page
+   ============================================ */
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.mca-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 3px solid #495057;
+    margin-bottom: 0;
+}
+
+.mca-table th,
+.mca-table td {
+    border: 1px solid #495057;
+    padding: 0.5rem;
+    vertical-align: middle;
+}
+
+.mca-table th {
+    background-color: #f8f9fa;
+    color: #495057;
+    font-weight: 600;
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+.mca-table th.section-header {
+    background-color: #e7f1ff;
+    color: #0d6efd;
+    font-weight: 700;
+    padding-top: 0.75rem;
+}
+
+.mca-table td {
+    background-color: #ffffff;
+}
+
+.mca-table input,
+.mca-table select,
+.mca-table button {
+    width: 100%;
+}
+
+/* ============================================
+   MCA BUTTON STYLING
+   Used by Calculate Radix page
+   ============================================ */
+.mca-button {
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 2px solid #495057;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-right: 10px;
+}
+
+.mca-button.btn-calculate {
+    background-color: #495057;
+    color: white;
+    border-color: #495057;
+}
+
+.mca-button.btn-calculate:hover {
+    background-color: #343a40;
+    border-color: #2c3035;
+}
+
+.mca-button.btn-secondary {
+    background-color: #6c757d;
+    color: white;
+    border-color: #6c757d;
+}
+
+.mca-button.btn-secondary:hover {
+    background-color: #5a6268;
+    border-color: #545b62;
+}
+
+.mca-button.btn-delete {
+    background-color: #dc3545;
+    color: white;
+    border-color: #dc3545;
+}
+
+.mca-button.btn-delete:hover {
+    background-color: #c82333;
+    border-color: #bd2130;
+}
+
+/* ============================================
+   TOOLTIP STYLES
+   ============================================ */
+.tooltip-container {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+}
+
+.help-icon {
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+}
+
+.tooltip-text {
+    visibility: hidden;
+    width: 250px;
+    background-color: #555;
+    color: #fff;
+    text-align: left;
+    border-radius: 6px;
+    padding: 10px;
+    position: absolute;
+    z-index: 1000;
+    bottom: 125%;
+    right: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    font-size: 14px;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+    .tooltip-text::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        right: 10px;
+        margin-left: -5px;
+        border-width: 5px;
+        border-style: solid;
+        border-color: #555 transparent transparent transparent;
+    }
+
+/* ============================================
+   PRINT STYLES
+   Print exactly as shown on screen - PORTRAIT mode, side-by-side
+   ============================================ */
+@media print {
+    /* Hide everything by default */
+    body * {
+        visibility: hidden;
+    }
+
+    /* Show only radix-container and its children */
+    .radix-container,
+    .radix-container * {
+        visibility: visible;
+    }
+
+    /* Position radix-container at top of page */
+    .radix-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: 2px solid #333 !important;
+        padding: 5px;
+        margin: 0;
+        box-sizing: border-box;
+    }
+
+    /* Hide buttons during print */
+    .radix-container .btn,
+    .radix-container button,
+    .radix-container a.btn {
+        display: none !important;
+    }
+
+    /* Hide the button container div */
+    .radix-container > div:first-child {
+        display: none !important;
+    }
+
+    /* FORCE side-by-side layout with fixed table layout */
+    .main-layout-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: fixed !important;
+        page-break-inside: avoid !important;
+        display: table !important;
+    }
+
+    .main-layout-table tr {
+        display: table-row !important;
+    }
+
+    .input-data-cell,
+    .houses-data-cell {
+        display: table-cell !important;
+        vertical-align: top !important;
+        border: 1px solid #333 !important;
+        padding: 0 !important;
+    }
+
+    .input-data-cell {
+        width: 35% !important;
+    }
+
+    .houses-data-cell {
+        width: 65% !important;
+    }
+
+    /* Inner data tables */
+    .data-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: auto !important;
+    }
+
+    .data-table th,
+    .data-table td {
+        border: 1px solid #666 !important;
+        padding: 1px 3px !important;
+    }
+
+    /* Preserve all styling with color adjustment */
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    /* Section headers - smaller for portrait */
+    .section-header {
+        background-color: #f0f0f0 !important;
+        font-weight: bold !important;
+        text-align: center !important;
+        padding: 2px !important;
+        font-size: 0.7rem !important;
+        line-height: 1.1 !important;
+        border: 2px solid #333 !important;
+    }
+
+    /* Column headers - smaller for portrait */
+    .column-headers th {
+        background-color: #e8e8e8 !important;
+        font-weight: bold !important;
+        text-align: center !important;
+        padding: 1px 2px !important;
+        font-size: 0.6rem !important;
+        line-height: 1.1 !important;
+        border: 1px solid #666 !important;
+        white-space: nowrap !important;
+    }
+
+    /* Label cells - smaller for portrait */
+    .label-cell {
+        width: 40% !important;
+        background-color: #f8f8f8 !important;
+        font-weight: bold !important;
+        font-size: 0.6rem !important;
+        line-height: 1.1 !important;
+        padding: 1px 3px !important;
+        border: 1px solid #666 !important;
+        white-space: nowrap !important;
+    }
+
+    /* Value cells - smaller for portrait */
+    .value-cell {
+        width: 60% !important;
+        font-size: 0.6rem !important;
+        line-height: 1.1 !important;
+        padding: 1px 3px !important;
+        border: 1px solid #666 !important;
+    }
+
+    /* House cells - maintain widths */
+    .house-badge-cell {
+        width: 5% !important;
+        text-align: left !important;
+        padding-left: 4px !important;
+        font-size: 0.55rem !important;
+        line-height: 1.1 !important;
+        border: 1px solid #666 !important;
+    }
+
+    .house-number {
+        width: 5% !important;
+        font-weight: bold !important;
+        text-align: right !important;
+        font-size: 0.6rem !important;
+        line-height: 1.1 !important;
+        border: 1px solid #666 !important;
+    }
+
+    .sign-cell {
+        width: 28% !important;
+        font-size: 0.6rem !important;
+        line-height: 1.1 !important;
+        padding: 1px 3px !important;
+        border: 1px solid #666 !important;
+    }
+
+    .position-cell {
+        width: 37% !important;
+        font-weight: 600 !important;
+        font-size: 0.6rem !important;
+        line-height: 1.1 !important;
+        padding: 1px 3px !important;
+        border: 1px solid #666 !important;
+    }
+
+    .longitude-cell {
+        width: 25% !important;
+        color: #0066cc !important;
+        font-weight: bold !important;
+        font-family: 'Courier New', monospace !important;
+        text-align: right !important;
+        font-size: 0.55rem !important;
+        line-height: 1.1 !important;
+        padding: 1px 3px !important;
+        border: 1px solid #666 !important;
+    }
+
+    /* Keep important house highlighting */
+    .important-house {
+        background-color: #e6f2ff !important;
+    }
+
+    /* Keep house badges styled - smaller */
+    .house-badge {
+        background-color: #0d6efd !important;
+        color: white !important;
+        padding: 0px 2px !important;
+        border-radius: 2px !important;
+        font-size: 0.5rem !important;
+        line-height: 1.1 !important;
+    }
+
+    /* Keep sign symbols visible */
+    .sign-symbol {
+        font-family: 'Segoe UI Symbol', 'Arial Unicode MS', sans-serif !important;
+        font-size: 0.7rem !important;
+        margin-right: 2px !important;
+    }
+
+    /* PORTRAIT A4 page settings */
+    @page {
+        size: A4 portrait;
+        margin: 0.8cm;
+    }
+
+    /* Remove any responsive overrides */
+    @media (max-width: 992px) {
+        .main-layout-table {
+            display: table !important;
+        }
+
+        .main-layout-table tr {
+            display: table-row !important;
+        }
+
+        .input-data-cell,
+        .houses-data-cell {
+            display: table-cell !important;
+            width: auto !important;
+        }
+    }
+}
+
+.tooltip-container:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* ============================================
+   CALCULATE PAGE STYLES
+   ============================================ */
+/* Visual feedback for auto-corrected values */
+.is-warning {
+    background-color: #fff3cd !important;
+    border-color: #ffc107 !important;
+    transition: background-color 0.5s ease, border-color 0.5s ease;
+}
+
+/* ============================================
+   RADIX RESULT PAGE STYLES
+   ============================================ */
+/* Main Container with 3px Border */
+.radix-container {
+    border: 2px solid #333;
+    padding: 0;
+    margin: 20px auto 20px auto;
+    background-color: #fff;
+    max-width: 95%;
+    overflow-x: auto;
+}
+
+/* Main Layout Table (35/65 split) */
+.main-layout-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.input-data-cell,
+.houses-data-cell {
+    vertical-align: top;
+    border: 1px solid #333;
+    padding: 0;
+}
+
+.input-data-cell {
+    width: 35%;
+}
+
+.houses-data-cell {
+    width: 65%;
+}
+
+/* Data Tables Inside Cells */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+    border: 1px solid #666;
+    padding: 2px 4px;
+    font-size: 0.85rem;
+    line-height: 1.2;
+}
+
+/* Section Headers */
+.section-header {
+    background-color: #f0f0f0;
+    font-weight: bold;
+    text-align: center;
+    padding: 4px !important;
+    font-size: 0.9rem;
+    line-height: 1.2;
+    border: 2px solid #333 !important;
+}
+
+/* Column Headers for Houses Table */
+.column-headers th {
+    background-color: #e8e8e8;
+    font-weight: bold;
+    text-align: center;
+    padding: 3px !important;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    border: 1px solid #666 !important;
+}
+
+/* Input Data Table Cells */
+.label-cell {
+    width: 40%;
+    font-weight: bold;
+    background-color: #f8f8f8;
+    font-size: 0.8rem;
+    line-height: 1.2;
+}
+
+.value-cell {
+    width: 60%;
+    font-size: 0.8rem;
+    line-height: 1.2;
+}
+
+/* Houses Table Cells */
+.house-badge-cell {
+    width: 5%;
+    text-align: left;
+    padding-left: 8px;
+    font-size: 0.75rem;
+    line-height: 1.2;
+}
+
+.house-number {
+    width: 5%;
+    font-weight: bold;
+    text-align: right;
+    font-size: 0.75rem;
+    line-height: 1.2;
+}
+
+.sign-cell {
+    width: 28%;
+    font-size: 0.8rem;
+    line-height: 1.2;
+}
+
+.position-cell {
+    width: 37%;
+    font-weight: 600;
+    font-size: 0.8rem;
+    line-height: 1.2;
+}
+
+.longitude-cell {
+    width: 25%;
+    text-align: right;
+    color: #0066cc;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    font-weight: bold;
+    white-space: normal;
+    word-wrap: break-word;
+    font-family: 'Courier New', monospace;
+}
+
+/* Important Houses Highlighting */
+.important-house {
+    background-color: #e6f2ff;
+}
+
+/* House Badges (ASC, MC, IC, DC) */
+.house-badge {
+    display: inline-block;
+    background-color: #0d6efd;
+    color: white;
+    padding: 1px 4px;
+    border-radius: 2px;
+    font-size: 0.7em;
+    margin-left: 3px;
+}
+
+/* Sign Symbols - Force monochrome rendering */
+.sign-symbol {
+    font-family: 'Courier New', 'Lucida Console', monospace;
+    font-size: 1.1em;
+    margin-right: 3px;
+    -webkit-text-fill-color: inherit;
+    font-variant-emoji: text;
+}
+
+/* ============================================
+   SVG ASTROLOGY ICONS (Purchased from Etsy)
+   ============================================ */
+/* Planet icon styling */
+.astro-icon-planet {
+    width: 1.8em;
+    height: 1.8em;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 3px;
+    background-color: #ffffff;
+    padding: 2px;
+    border-radius: 3px;
+    object-fit: contain;
+}
+
+/* Zodiac sign icon styling */
+.astro-icon-sign {
+    width: 1.8em;
+    height: 1.8em;
+    display: inline-block;
+    vertical-align: middle;
+    text-align: center;
+    object-fit: contain;
+}
+
+/* Aspect icon styling */
+.astro-icon-aspect {
+    width: 2em;
+    height: 2em;
+    display: inline-block;
+    vertical-align: middle;
+    object-fit: contain;
+}
+
+/* House cusp label styling (for aspect tables) */
+.house-cusp-label {
+    display: inline-block;
+    background-color: #1976d2;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.9em;
+    font-weight: bold;
+    text-align: center;
+    min-width: 2em;
+    margin-right: 3px;
+    vertical-align: middle;
+}
+
+/* ============================================
+   ZODIAC ELEMENT COLORS
+   ============================================ */
+.zodiac-fire {
+    color: #ff4500;
+}
+
+.zodiac-earth {
+    color: #8b4513;
+}
+
+.zodiac-air {
+    color: #4682b4;
+}
+
+.zodiac-water {
+    color: #1e90ff;
+}
+
+/* ============================================
+   PRINT STYLES
+   ============================================ */
+@media print {
+    .btn {
+        display: none !important;
+    }
+
+    .radix-container {
+        page-break-inside: avoid;
+    }
+
+    @page {
+        margin: 2cm;
+    }
+}
+
+/* ============================================
+   RESPONSIVE ADJUSTMENTS
+   ============================================ */
+@media (max-width: 992px) {
+    .main-layout-table {
+        display: block;
+    }
+
+    .main-layout-table tr {
+        display: block;
+    }
+
+    .input-data-cell,
+    .houses-data-cell {
+        display: block;
+        width: 100%;
+    }
+}
+
+/* ============================================
+   LEGACY LCM TABLE STYLES
+   (Keep for backward compatibility)
+   ============================================ */
+.LCM_TABLE_CLASS {
+    border-collapse: collapse;
+}
+
+.LCM_TD_CLASS {
+    padding: 5px;
+}
+
+.LCM_TITLE {
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.LCM_LABEL {
+    font-weight: bold;
+}
+
+/* ============================================
+   ASPECTS PAGE STYLES
+   ============================================ */
+/* Aspects Table Container */
+.aspects-table-container {
+    width: 95%;
+    max-width: none;
+    margin: 0 auto;
+    padding: 0 15px;
+    overflow-x: hidden;
+}
+
+/* Aspects Data Table */
+.aspects-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 0.9em;
+}
+
+.aspects-table tbody tr {
+    border-bottom: 1px solid #e0e0e0;
+}
+
+/* Hover effect for table rows - BUT NOT for horoscope-zodiac-sign */
+.aspects-table tbody tr:hover td:not(.horoscope-zodiac-sign) {
+    background-color: #f8f9fa;
+}
+
+.aspects-table td {
+    padding: 8px;
+    vertical-align: middle;
+}
+
+/* Sortable table headers */
+.aspects-table th[onclick] {
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.2s;
+}
+
+.aspects-table th[onclick]:hover {
+    background-color: #e0e0e0;
+}
+
+.sort-indicator {
+    font-size: 0.8em;
+    color: #0066cc;
+    font-weight: bold;
+}
+
+/* Aspect Column Styles */
+.aspect-planet-cell {
+    white-space: nowrap;
+}
+
+/* Planet symbols - white background, black text, monochrome */
+.aspect-planet-symbol {
+    font-size: 1.8em;
+    font-weight: bold;
+    margin-right: 3px;
+    background-color: #ffffff;
+    color: #000000;
+    padding: 2px 6px;
+    border-radius: 3px;
+    display: inline-block;
+    /* Force monochrome rendering */
+    font-family: 'Courier New', 'Lucida Console', monospace;
+    -webkit-text-fill-color: #000000;
+    font-variant-emoji: text;
+}
+
+.aspect-planet-name {
+    font-size: 0.75em;
+}
+
+.aspect-position-cell {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9em;
+    color: #0066cc;
+}
+
+.aspect-retrograde {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+/* Horoscope Zodiac Sign Cell - Clean and Simple */
+.horoscope-zodiac-sign {
+    font-size: 1.8em !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    padding: 8px 6px !important;
+    line-height: 1 !important;
+    vertical-align: middle !important;
+    /* Force monochrome rendering - NO color fonts */
+    font-family: 'Courier New', 'Lucida Console', monospace !important;
+    -webkit-text-fill-color: #000000 !important;
+    -webkit-font-smoothing: antialiased !important;
+    font-variant-emoji: text !important;
+}
+
+.aspect-house-cell {
+    text-align: center;
+    font-weight: bold;
+    color: #1976d2;
+}
+
+.aspect-symbol-cell {
+    text-align: center;
+}
+
+.aspect-symbol {
+    font-size: 1.5em;
+    font-weight: bold;
+}
+
+.aspect-name {
+    font-size: 0.7em;
+}
+
+.aspect-distance-cell,
+.aspect-orb-cell {
+    font-family: 'Courier New', monospace;
+    font-size: 0.85em;
+    text-align: right;
+}
+
+/* Aspect Colors */
+.aspect-conjunction { color: #FF0000; }
+.aspect-sextile { color: #00AA00; }
+.aspect-square { color: #FF6600; }
+.aspect-trine { color: #0066FF; }
+.aspect-opposition { color: #AA00AA; }
+.aspect-other { color: #666666; }
+
+/* Button Enhancements */
+.btn {
+    transition: all 0.2s ease-in-out;
+    position: relative;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    opacity: 0.8;
+}
+
+/* Button Loading State */
+.btn-loading {
+    opacity: 0.6;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.btn-loading::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 50%;
+    left: 50%;
+    margin-left: -8px;
+    margin-top: -8px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    border-top-color: currentColor;
+    animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Database Status Icon */
+.db-status-icon {
+    font-size: 1.8em;
+    vertical-align: middle;
+    margin-left: 10px;
+    transition: transform 0.2s ease;
+    cursor: help;
+}
+
+.db-status-icon:hover {
+    transform: scale(1.2);
+}
+
+/* Print Header for Aspects */
+.print-header {
+    padding: 5px;
+    margin-bottom: 5px;
+    background-color: #f0f0f0;
+}
+
+.print-header h5 {
+    font-size: 11pt;
+    margin-bottom: 5px;
+}
+
+.print-header .row {
+    font-size: 7pt;
+}
+
+/* Print Styles for Aspects */
+@media print {
+    @page {
+        size: A4 landscape;
+        margin: 8mm 10mm;
+    }
+
+    .btn, .db-status-icon {
+        display: none;
+    }
+
+    .mb-3.p-3.border.rounded.bg-light:not(.print-header),
+    .mb-2.p-2,
+    #actionMessage,
+    .alert:not(.print-header) {
+        display: none !important;
+    }
+
+    .print-header {
+        padding: 5px !important;
+        margin-bottom: 5px !important;
+        background-color: #f0f0f0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        page-break-after: avoid;
+    }
+
+    .aspects-table-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+    }
+
+    .aspects-table {
+        font-size: 6.5pt;
+    }
+
+    .aspects-table thead {
+        display: table-header-group;
+    }
+
+    .aspects-table tbody {
+        page-break-inside: auto;
+    }
+
+    .aspects-table tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+    }
+
+    .aspects-table th,
+    .aspects-table td {
+        padding: 1px 2px;
+        white-space: nowrap;
+        font-size: 6.5pt;
+    }
+
+    .aspect-planet-symbol {
+        font-size: 8pt;
+    }
+
+    .horoscope-zodiac-sign {
+        font-size: 8pt !important;
+        background-color: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    .radix-container {
+        border: 6px solid #000;
+        background-color: #000000;
+        padding: 5px;
+        page-break-inside: auto;
+    }
+}

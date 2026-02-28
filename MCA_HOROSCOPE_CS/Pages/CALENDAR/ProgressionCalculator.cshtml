@@ -91,7 +91,12 @@
                                         </select>
                                     </td>
                                     <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <input type="text" asp-for="Input.CalculatedDate" value="@(Model.Input.CalculatedDate?.ToString("yyyy-MM-dd") ?? "")" style="width: 100px;" readonly />
+                                        <input type="text" 
+                                               name="CalculatedDateDisplay" 
+                                               value="@(Model.Input.CalculatedDate?.ToString("yyyy-MM-dd") ?? "")" 
+                                               style="width: 100px;" 
+                                               readonly 
+                                               class="LCM_LABEL" />
                                     </td>
                                 </tr>
 
@@ -99,12 +104,12 @@
                                 <tr>
                                     <td nowrap class="LCM_TD_CLASS" colspan="4" align="left" valign="top">
                                         <label asp-for="Input.GielesCheck" class="LCM_LABEL"></label>
-                                        <img src="~/_content/MCA_Shared/IMAGE/Global/spacer.gif" width="10" height="0" />
+                                        <img src="~/IMAGE/Global/spacer.gif" width="10" height="0" />
                                         <input type="checkbox" asp-for="Input.GielesCheck" onchange="this.form.submit()" />
                                     </td>
                                     <td nowrap class="LCM_TD_CLASS" align="right" valign="top" style="border: none !important;">
                                         <div class="tooltip-container">
-                                            <img src="~/_content/MCA_Shared/IMAGE/TOP_MENU/navigation/help.gif" alt="Help" class="help-icon" />
+                                            <img src="~/IMAGE/TOP_MENU/navigation/help.gif" alt="Help" class="help-icon" />
                                             <span class="tooltip-text">Help for Calendar</span>
                                         </div>
                                     </td>
@@ -119,4 +124,15 @@
 
     <!-- Error Display -->
     <div asp-validation-summary="All" class="text-danger text-center"></div>
+    @* 
+    <!-- DEBUG INFO -->
+    <div style="margin-top: 20px; padding: 10px; background: #f0f0f0; border: 1px solid #ccc;">
+        <strong>DEBUG INFO:</strong><br />
+        Model.Input.CalculatedDate: @(Model.Input.CalculatedDate?.ToString("yyyy-MM-dd") ?? "NULL")<br />
+        ViewData DebugCalculatedDate: @(ViewData["DebugCalculatedDate"]?.ToString() ?? "NULL")<br />
+        BirthDate: @Model.Input.BirthYear-@Model.Input.BirthMonth-@Model.Input.BirthDay<br />
+        Calculate For: @Model.Input.CalculateForYear<br />
+        Gieles: @Model.Input.GielesCheck
+    </div>
+    *@
 </form>

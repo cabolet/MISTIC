@@ -45,33 +45,9 @@
             }
 
             <li class="spaced_li" style="margin-left: 20px;">
-                @await Html.PartialAsync("~/Pages/FRAMESET/HEADER/GetFlagSelection.cshtml")
+                @await Component.InvokeAsync("FlagSelector")
             </li>
         </ul>
     </nav>
 </header>
 
-<script>
-    // Centrale JavaScript voor de taalwisseling
-    function selectLanguage(iso, num) {
-        // Roept de LanguageController aan die we eerder hebben besproken
-        window.location.href = `/Language/SetLanguage?iso=${iso}&num=${num}`;
-    }
-
-    function toggleLangDrop() {
-        const list = document.getElementById("lang-list");
-        if (list) {
-            list.classList.toggle("show");
-        }
-    }
-
-    // Sluit dropdown als je buiten de vlag klikt
-    window.onclick = function(event) {
-        if (!event.target.closest('.language-selector')) {
-            const dropdowns = document.getElementsByClassName("lang-list");
-            for (let i = 0; i < dropdowns.length; i++) {
-                dropdowns[i].classList.remove('show');
-            }
-        }
-    }
-</script>

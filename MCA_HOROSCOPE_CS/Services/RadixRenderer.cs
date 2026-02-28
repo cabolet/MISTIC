@@ -6,11 +6,11 @@
 //          ZERO JavaScript dependencies - complete server-side rendering
 // =============================================================================
 
-using MCA_Horoscope_Web.Models;
+using MCA_HOROSCOPE_SC.Models;
 using Microsoft.Extensions.Logging;
 using System.Text;
 
-namespace MCA_Horoscope_Web.Services
+namespace MCA_HOROSCOPE_SC.Services
 {
     public class RadixRenderer
     {

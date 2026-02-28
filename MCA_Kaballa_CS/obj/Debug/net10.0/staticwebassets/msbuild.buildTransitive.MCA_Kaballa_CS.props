@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\buildMultiTargeting\MCA_Kaballa_CS.props" />
-</Project>

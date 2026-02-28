@@ -1,0 +1,591 @@
+@page
+@model MCA_HOROSCOPE_CS.Pages.ASPECTS.AspectMatrixModel
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "Aspect Matrix";
+    ViewData["Section"] = "HOROSCOPE";
+}
+
+<!-- ✅ Aspect Grid CSS -->
+<link rel="stylesheet" href="~/css/HOROSCOPE/AspectGrid.css" asp-append-version="true" />
+
+<div class="container-fluid mt-2 px-2">
+    @if (Model.ErrorMessage != null)
+    {
+        <div class="alert alert-danger">
+            <h4>Fout</h4>
+            <p>@Model.ErrorMessage</p>
+        </div>
+    }
+    else if (Model.RadixData == null)
+    {
+        <div class="alert alert-warning">
+            <h4>Geen data beschikbaar</h4>
+            <p>Ga terug naar <a href="/RADIX/Calculate">Bereken Radix</a> om eerst een radix te maken.</p>
+        </div>
+    }
+    else
+    {
+        <!-- ========================================================================= -->
+        <!-- ASPECT MATRIX PAGINA -->
+        <!-- ========================================================================= -->
+        <div class="radix-container">
+            <!-- Radix Selection Dropdown -->
+            @if (Model.SavedRadixList.Any())
+            {
+                <div class="mb-3 p-3 border rounded bg-light no-print">
+                    <label for="radixSelect" class="form-label fw-bold">
+                        <i class="bi bi-list-ul"></i> Selecteer Opgeslagen Radix:
+                    </label>
+                    <select id="radixSelect" class="form-select" onchange="loadSelectedRadix(this.value)">
+                        <option value="">-- Selecteer een opgeslagen radix --</option>
+                        @foreach (var radix in Model.SavedRadixList)
+                        {
+                            var displayName = "";
+                            if (!string.IsNullOrEmpty(radix.URD_Name))
+                            {
+                                displayName = radix.URD_Name;
+                                if (!string.IsNullOrEmpty(radix.URD_MiddleName))
+                                    displayName += " " + radix.URD_MiddleName;
+                                if (!string.IsNullOrEmpty(radix.URD_LastName))
+                                    displayName += " " + radix.URD_LastName;
+                            }
+                            else if (!string.IsNullOrEmpty(radix.URD_LastName))
+                            {
+                                displayName = radix.URD_LastName;
+                            }
+
+                            var isSelected = radix.URD_ID == Model.RadixData.URD_ID;
+                            var birthDate = radix.URD_BirthDay.ToString("dd-MM-yyyy");
+                            var birthTime = radix.URD_BirthTime.HasValue ? radix.URD_BirthTime.Value.ToString(@"hh\:mm") : "";
+
+                            <option value="@radix.URD_ID" selected="@isSelected">
+                                @displayName (@birthDate @birthTime) - @radix.URD_BirthCity
+                            </option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <!-- Print & Zoom Controls -->
+            <div class="mb-3 no-print d-flex justify-content-between align-items-center">
+                <!-- Zoom Slider -->
+                <div class="zoom-control">
+                    <label for="zoomSlider" class="form-label me-2">
+                        <i class="bi bi-zoom-in"></i> Zoom: <span id="zoomValue">100</span>%
+                    </label>
+                    <input type="range" class="form-range" id="zoomSlider" min="50" max="150" value="100" step="5" style="width: 200px;">
+                    <button class="btn btn-sm btn-outline-secondary ms-2" onclick="resetZoom()">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </button>
+                </div>
+
+                <!-- Print Button -->
+                <button class="btn btn-primary btn-sm" onclick="printMatrix()">
+                    <i class="bi bi-printer"></i> 🖨️ Print Matrix
+                </button>
+            </div>
+
+            <!-- Radix Info Header -->
+            <div class="mb-3 p-3 border rounded bg-light print-header">
+                <h5 class="mb-2 text-center">
+                    <i class="bi bi-grid-3x3"></i>
+                    ASPECTEN MATRIX
+                </h5>
+                <div class="row small">
+                    <div class="col-md-3">
+                        <strong>Naam:</strong>
+                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_Name))
+                        {
+                            @Model.RadixData.URD_Name
+                            @:&nbsp;
+                        }
+                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_MiddleName))
+                        {
+                            @Model.RadixData.URD_MiddleName
+                            @:&nbsp;
+                        }
+                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_LastName))
+                        {
+                            @Model.RadixData.URD_LastName
+                        }
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Geboortedatum:</strong> @Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Tijd:</strong> @(Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm") ?? "-")
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Locatie:</strong> @Model.RadixData.URD_BirthCity
+                    </div>
+                </div>
+            </div>
+
+            <!-- ✅ Success/Warning Message -->
+            @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+            {
+                <div class="alert alert-info alert-dismissible fade show no-print" role="alert">
+                    <i class="bi bi-info-circle"></i> @Model.SuccessMessage
+                    <a href="/ASPECTS/Aspects" class="alert-link">Ga naar Aspects pagina</a>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <!-- ✅ Warning als planeet posities ontbreken -->
+            @if (!Model.PlanetPositions.Any())
+            {
+                <div class="alert alert-warning alert-dismissible fade show no-print" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i> 
+                    <strong>Planeet posities ontbreken!</strong> 
+                    Ga naar <a href="/RADIX/Calculate" class="alert-link">Bereken Radix</a> om een nieuwe radix te berekenen met planeet posities.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <!-- ✅ ASPECT MATRIX met PLANEET POSITIES INTEGRATED -->
+            <!-- Wordt ALTIJD getoond, ook zonder aspecten (zoals origineel formulier) -->
+            <div class="aspect-grid-container">
+                    <table class="aspect-grid-table-integrated">
+                        <thead>
+                            <tr>
+                                <th class="grid-corner"></th>
+                                @* ✅ COLUMN HEADERS: Alleen planeten 1-13 (geen huizen!) *@
+                                @foreach (var planet in Model.AspectGrid.ColumnPlanets)
+                                {
+                                    <th class="grid-header" title="@planet.Name">@planet.Symbol</th>
+                                }
+                                <!-- ✅ RECHTER KOLOMMEN: Planeet Info -->
+                                <th class="planet-info-header">Sym</th>
+                                <th class="planet-info-header">Planeet</th>
+                                <th class="planet-info-header">Huis</th>
+                                <th class="planet-info-header">Teken</th>
+                                <th class="planet-info-header">Positie</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @* ✅ ROWS: Alle objecten (13 planeten + 12 huizen = 25 rijen) *@
+                            @for (int rowIndex = 0; rowIndex < Model.AspectGrid.Planets.Count; rowIndex++)
+                            {
+                                var rowPlanet = Model.AspectGrid.Planets[rowIndex];
+                                var planetData = Model.PlanetPositions.FirstOrDefault(p => p.UHP_APN_Number == rowPlanet.PlanetNumber);
+
+                                <tr>
+                                    <!-- Rij header -->
+                                    <th class="grid-header" title="@rowPlanet.Name">@rowPlanet.Symbol</th>
+
+                                    <!-- Grid cellen (25 rows × 13 columns) -->
+                                    @for (int colIndex = 0; colIndex < Model.AspectGrid.ColumnPlanets.Count; colIndex++)
+                                    {
+                                        var colPlanet = Model.AspectGrid.ColumnPlanets[colIndex];
+
+                                        var cell = Model.AspectGrid.GetCell(rowPlanet.PlanetNumber, colPlanet.PlanetNumber);
+
+                                        @if (cell != null && cell.IsDiagonal)
+                                        {
+                                            <td class="grid-cell @cell.CssClass"></td>
+                                        }
+else if (cell != null && !string.IsNullOrEmpty(cell.AspectSymbol))
+{
+    <td class="grid-cell @cell.CssClass"
+        title="@rowPlanet.Name @cell.AspectName @colPlanet.Name (Orb: @cell.OrbDistance?.ToString("F2")°)"
+        data-base-planet="@rowPlanet.PlanetNumber"
+        data-target-planet="@colPlanet.PlanetNumber"
+        data-urd-id="@Model.RadixData.URD_ID"
+        style="cursor: pointer;">
+                                                <span class="aspect-symbol">@cell.AspectSymbol</span>
+                                                @if (cell.OrbDistance.HasValue)
+                                                {
+                                                    <span class="orb-value">@cell.OrbDistance.Value.ToString("F1")°</span>
+                                                }
+                                            </td>
+                                        }
+                                        else if (cell != null && cell.CssClass == "disabled")
+                                        {
+                                            <td class="grid-cell grid-hidden"></td>
+                                        }
+                                        else
+                                        {
+                                            <td class="grid-cell empty"></td>
+                                        }
+                                    }
+
+                                    <!-- ✅ PLANEET INFO CELLEN (rechts) -->
+                                    @if (planetData != null)
+                                    {
+                                        <td class="planet-info-cell planet-symbol-bold">@planetData.PlanetSymbol</td>
+                                        <td class="planet-info-cell planet-name-cell">@planetData.PlanetName</td>
+                                        <td class="planet-info-cell house-number-cell">@(planetData.HouseNumber ?? 0)</td>
+                                        <td class="planet-info-cell sign-symbol-bold">@planetData.SignSymbol</td>
+                                        <td class="planet-info-cell planet-coord-cell">@planetData.UHP_str_PlanetCoordinate</td>
+                                    }
+                                    else
+                                    {
+                                        <!-- ✅ Fallback: toon grid planet symbol als er geen data is -->
+                                        <td class="planet-info-cell planet-symbol-bold">@rowPlanet.Symbol</td>
+                                        <td class="planet-info-cell planet-name-cell">@rowPlanet.Name</td>
+                                        <td class="planet-info-cell text-muted" style="font-size: 0.7em;">-</td>
+                                        <td class="planet-info-cell text-muted" style="font-size: 0.7em;">-</td>
+                                        <td class="planet-info-cell text-muted" style="font-size: 0.7em;">Geen data</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <!-- Legenda -->
+                    <div class="aspect-legend mt-3">
+                        <small>
+                            <strong>Legenda:</strong>
+                            <span class="legend-item"><span class="aspect-conjunction">☌</span> Conjunctie</span>
+                            <span class="legend-item"><span class="aspect-sextile">⚹</span> Sextiel</span>
+                            <span class="legend-item"><span class="aspect-square">□</span> Vierkant</span>
+                            <span class="legend-item"><span class="aspect-trine">△</span> Trigoon</span>
+                            <span class="legend-item"><span class="aspect-opposition">☍</span> Oppositie</span>
+                            <span class="legend-item"><span class="aspect-semisextile">⚺</span> Semi-sextiel</span>
+                            <span class="legend-item"><span class="aspect-quincunx">⚼</span> Quincunx</span>
+                        </small>
+                    </div>
+                </div>
+
+        </div>
+    }
+</div>
+
+<script>
+    function loadSelectedRadix(urdId) {
+        if (!urdId) return;
+        window.location.href = '/ASPECTS/AspectMatrix?urdId=' + urdId;
+    }
+
+    // ✅ Zoom functionaliteit - GECENTREERD!
+    const zoomSlider = document.getElementById('zoomSlider');
+    const zoomValue = document.getElementById('zoomValue');
+    const gridContainer = document.querySelector('.aspect-grid-container');
+
+    if (zoomSlider && gridContainer) {
+        zoomSlider.addEventListener('input', function() {
+            const zoom = this.value;
+            zoomValue.textContent = zoom;
+            gridContainer.style.transform = `scale(${zoom / 100})`;
+            gridContainer.style.transformOrigin = 'top center';  // ✅ CENTERED!
+        });
+    }
+
+    function resetZoom() {
+        if (zoomSlider) {
+            zoomSlider.value = 100;
+            zoomValue.textContent = 100;
+            gridContainer.style.transform = 'scale(1)';
+        }
+    }
+
+    // ✅ Print functie met custom filename
+    function printMatrix() {
+        const radixName = '@Html.Raw(Model.RadixData?.URD_Name?.Replace(" ", "") ?? "")';
+        const radixLastName = '@Html.Raw(Model.RadixData?.URD_LastName?.Replace(" ", "") ?? "")';
+        const birthDate = '@(Model.RadixData?.URD_BirthDay.ToString("yyyyMMdd") ?? "")';
+
+        let filename = 'MCA-AspectMatrix';
+        if (radixName || radixLastName) {
+            const fullName = (radixName + radixLastName).replace(/[^a-zA-Z0-9]/g, '');
+            if (fullName) {
+                filename += '_' + fullName;
+            }
+        }
+        if (birthDate) {
+            filename += '_' + birthDate;
+        }
+
+        const originalTitle = document.title;
+        document.title = filename;
+
+        // Reset zoom before print
+        if (gridContainer) {
+            gridContainer.style.transform = 'scale(1)';
+        }
+
+        window.print();
+
+        setTimeout(() => {
+            document.title = originalTitle;
+            // Restore zoom after print
+            if (zoomSlider) {
+                const zoom = zoomSlider.value;
+                gridContainer.style.transform = `scale(${zoom / 100})`;
+            }
+        }, 100);
+    }
+
+    // Crosshair highlight — setProperty('important') wint van alle CSS-regels
+    // Crosshair highlight — background-image ook overriden voor header-cellen
+    // Crosshair highlight — box-shadow overschrijft ALTIJD de achtergrond
+    const matrixTable = document.querySelector('.aspect-grid-table-integrated');
+    if (matrixTable) {
+        function clearCrosshair() {
+            matrixTable.querySelectorAll('[data-hl]').forEach(el => {
+                el.style.removeProperty('box-shadow');
+                el.style.removeProperty('outline');
+                el.style.removeProperty('outline-offset');
+                el.removeAttribute('data-hl');
+            });
+        }
+
+        function setHL(el) {
+            el.style.setProperty('box-shadow', 'inset 0 0 0 100vw #fff3cd', 'important');
+            el.setAttribute('data-hl', '1');
+        }
+
+        matrixTable.addEventListener('click', function (e) {
+            const cell = e.target.closest('td,th');
+            if (!cell) return;
+            const row = cell.closest('tr');
+            clearCrosshair();
+
+            const ci = Array.from(row.children).indexOf(cell);
+            const allRows = Array.from(matrixTable.querySelectorAll('tr'));
+            const rowIndex = allRows.indexOf(row);
+
+            Array.from(row.children).forEach(c => setHL(c));
+            allRows.forEach((r, idx) => {
+                if (idx <= rowIndex && r.children[ci]) setHL(r.children[ci]);
+            });
+
+            cell.style.setProperty('box-shadow', 'inset 0 0 0 100vw #ffc107', 'important');
+            cell.style.setProperty('outline', '2px solid #e0a800', 'important');
+            cell.style.setProperty('outline-offset', '-2px', 'important');
+            cell.setAttribute('data-hl', 'active');
+        });
+
+        // Dubbelklik op aspect → navigeer naar Aspects pagina
+        matrixTable.addEventListener('dblclick', function (e) {
+            const cell = e.target.closest('td[data-base-planet]');
+            if (!cell) return;
+            const basePlanet  = cell.dataset.basePlanet;
+            const targetPlanet = cell.dataset.targetPlanet;
+            const urdId       = cell.dataset.urdId;
+            window.location.href = 
+                `/ASPECTS/Aspects?urdId=${urdId}&basePlanet=${basePlanet}&targetPlanet=${targetPlanet}`;
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.aspect-grid-table-integrated')) clearCrosshair();
+        });
+    }
+</script>
+
+<style>
+    /* Zoom transition - CENTERED! */
+    .aspect-grid-container {
+        transition: transform 0.2s ease-in-out;
+        transform-origin: top center;  /* ✅ Matrix blijft altijd gecentreerd */
+    }
+
+    /* Print specific styles - PORTRAIT A4 optimized - ALLES OP 1 PAGINA! */
+    @@media print {
+        @@page {
+            size: A4 portrait;
+            margin: 6mm;  /* ✅ Nog kleinere marges voor meer ruimte */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        .radix-container {
+            border: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            page-break-inside: avoid !important;
+        }
+
+        /* Extreem compacte header */
+        .print-header {
+            padding: 0.5mm !important;
+            margin-bottom: 0.5mm !important;
+            font-size: 4pt !important;
+            background-color: #f0f0f0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            page-break-after: avoid !important;  /* ✅ GEEN page break na header! */
+        }
+
+        .print-header h5 {
+            font-size: 6pt !important;
+            margin-bottom: 0.25mm !important;
+            margin-top: 0 !important;
+            line-height: 1 !important;
+        }
+
+        .print-header .row {
+            font-size: 4pt !important;
+            line-height: 1.1 !important;
+            margin: 0 !important;
+        }
+
+        .print-header .col-md-2,
+        .print-header .col-md-3 {
+            padding: 0 1mm !important;
+        }
+
+        /* Reset zoom transform for print */
+        .aspect-grid-container {
+            transform: none !important;
+            width: 100% !important;
+            page-break-before: avoid !important;  /* ✅ GEEN page break voor matrix! */
+            page-break-inside: avoid !important;
+            page-break-after: avoid !important;
+        }
+
+        /* AUTO-SCALE grid - 75% voor meer ruimte */
+        .aspect-grid-table-integrated {
+            width: 100% !important;
+            font-size: 4pt !important;
+            border-collapse: collapse !important;
+            transform: scale(0.75);  /* ✅ 75% schaling - kleiner voor meer ruimte */
+            transform-origin: top center;
+            margin: 0 auto !important;
+            margin-bottom: 1mm !important;
+        }
+
+        .grid-cell {
+            width: auto !important;
+            height: auto !important;
+            min-width: 12px !important;
+            min-height: 12px !important;
+            max-width: 16px !important;
+            max-height: 16px !important;
+            padding: 0.5px !important;
+            font-size: 3.5pt !important;
+            line-height: 1 !important;
+        }
+
+        .grid-header {
+            font-size: 5.5pt !important;
+            padding: 0.5px !important;
+            min-width: 12px !important;
+            max-width: 16px !important;
+            line-height: 1 !important;
+        }
+
+        .grid-corner {
+            min-width: 12px !important;
+            max-width: 16px !important;
+        }
+
+        .aspect-symbol {
+            font-size: 6.5pt !important;
+            font-weight: bold !important;
+            line-height: 1 !important;
+        }
+
+        .orb-value {
+            font-size: 3pt !important;
+            display: block !important;
+            line-height: 1 !important;
+        }
+
+        /* Planet info columns - extreem compact */
+        .planet-info-header {
+            font-size: 3.5pt !important;
+            padding: 0.25px !important;
+            line-height: 1 !important;
+        }
+
+        .planet-info-cell {
+            font-size: 3.5pt !important;
+            padding: 0.25px !important;
+            line-height: 1 !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+
+        .planet-symbol-bold {
+            font-size: 5.5pt !important;
+        }
+
+        .planet-name-cell {
+            max-width: 35px !important;
+        }
+
+        /* Preserve aspect colors */
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Legend - extreem compact EN forceer op pagina 1! */
+        .aspect-legend {
+            margin-top: 0.25mm !important;
+            padding: 0.25mm !important;
+            font-size: 3pt !important;
+            line-height: 1 !important;
+            page-break-before: avoid !important;
+            page-break-inside: avoid !important;
+            page-break-after: avoid !important;
+            transform: scale(0.75);
+            transform-origin: top center;
+        }
+
+        .legend-item {
+            margin-right: 1mm !important;
+            display: inline-block !important;
+            font-size: 3pt !important;
+        }
+
+        /* Zebra striping behouden in print */
+        .aspect-grid-table-integrated thead tr th.grid-header:nth-child(even),
+        .aspect-grid-table-integrated thead tr th:nth-child(even) {
+            background-color: rgba(200, 220, 255, 0.3) !important;
+        }
+
+        .aspect-grid-table-integrated tbody tr td.grid-cell:nth-child(even) {
+            background-color: rgba(200, 220, 255, 0.2) !important;
+        }
+
+        .aspect-grid-table-integrated tbody tr td.grid-cell.grid-hidden:nth-child(even) {
+            background-color: rgba(200, 220, 255, 0.25) !important;
+        }
+
+        .aspect-grid-table-integrated tbody tr td.grid-cell.grid-hidden:nth-child(odd) {
+            background-color: #f8f9fa !important;
+        }
+
+        /* ✅ FORCEER container om alles op 1 pagina te houden */
+        .container-fluid {
+            page-break-inside: avoid !important;
+        }
+    }
+
+    /* Crosshair highlight */
+    /*
+    .mx-row { background-color: #fff3cd !important; }
+    .mx-col { background-color: #fff3cd !important; }
+    .mx-active { background-color: #ffc107 !important; outline: 2px solid #e0a800; outline-offset: -2px; }
+
+    /* Crosshair highlight — hogere specificiteit om grid-header te overschrijven */
+    .aspect-grid-table-integrated tr .mx-row,
+    .aspect-grid-table-integrated tr .mx-col { 
+        background-color: #fff3cd !important; 
+    }
+    .aspect-grid-table-integrated tr .mx-active { 
+        background-color: #ffc107 !important; 
+        outline: 2px solid #e0a800; 
+        outline-offset: -2px; 
+    }
+    */
+
+    /* Fix: neutraliseer de pseudo-element overlay op header-cellen bij highlight */
+    .aspect-grid-table-integrated th[data-hl]::before,
+    .aspect-grid-table-integrated th[data-hl]::after {
+        background: transparent !important;
+        background-color: transparent !important;
+        background-image: none !important;
+        opacity: 0 !important;
+    }

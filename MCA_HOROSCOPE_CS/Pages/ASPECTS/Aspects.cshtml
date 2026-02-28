@@ -1,0 +1,608 @@
+@page
+@model MCA_HOROSCOPE_CS.Pages.ASPECTS.AspectsModel
+@using MCA_HOROSCOPE_CS.Helpers
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "Horoscoop Aspecten";
+    ViewData["Section"] = "HOROSCOPE";
+}
+
+<style>
+    /* ✅ Highlight animatie voor aspect vanuit AspectMatrix */
+    @@keyframes aspectHighlightPulse {
+        0%   { background-color: #ffc107; }
+        50%  { background-color: #fff3cd; }
+        100% { background-color: #ffc107; }
+    }
+
+    tr.table-warning.fw-bold {
+        animation: aspectHighlightPulse 1s ease-in-out 4;
+        background-color: #ffc107 !important;
+        border-left: 4px solid #e0a800 !important;
+        outline: 2px solid #e0a800;
+    }
+
+    tr.table-warning.fw-bold td {
+        background-color: transparent !important;
+    }
+</style>
+
+<div class="container-fluid mt-2 px-2">
+    @if (Model.ErrorMessage != null)
+    {
+        <div class="alert alert-danger">
+            <h4>Fout</h4>
+            <p>@Model.ErrorMessage</p>
+        </div>
+    }
+    else if (Model.RadixData == null)
+    {
+        <div class="alert alert-warning">
+            <h4>Geen data beschikbaar</h4>
+            <p>Ga terug naar <a href="/RADIX/Calculate">Bereken Radix</a> om eerst een radix te maken.</p>
+        </div>
+    }
+    else
+    {
+        <!-- Main Container -->
+        <div class="radix-container">
+            <!-- Radix Selection Dropdown -->
+            @if (Model.SavedRadixList.Any())
+            {
+                <div class="mb-3 p-3 border rounded bg-light">
+                    <label for="radixSelect" class="form-label fw-bold">
+                        <i class="bi bi-list-ul"></i> Selecteer Opgeslagen Radix:
+                    </label>
+                    <select id="radixSelect" class="form-select" onchange="loadSelectedRadix(this.value)">
+                        <option value="">-- Selecteer een opgeslagen radix --</option>
+                        @foreach (var radix in Model.SavedRadixList)
+                        {
+                            var displayName = "";
+                            if (!string.IsNullOrEmpty(radix.URD_Name))
+                            {
+                                displayName = radix.URD_Name;
+                                if (!string.IsNullOrEmpty(radix.URD_MiddleName))
+                                    displayName += " " + radix.URD_MiddleName;
+                                if (!string.IsNullOrEmpty(radix.URD_LastName))
+                                    displayName += " " + radix.URD_LastName;
+                            }
+                            else if (!string.IsNullOrEmpty(radix.URD_LastName))
+                            {
+                                displayName = radix.URD_LastName;
+                            }
+                            else
+                            {
+                                displayName = "Onbekend";
+                            }
+
+                            var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
+                            if (!string.IsNullOrEmpty(radix.URD_BirthCity))
+                            {
+                                birthInfo += $" - {radix.URD_BirthCity}";
+                            }
+
+                            var isSelected = Model.RadixData != null && radix.URD_ID == Model.RadixData.URD_ID;
+
+                            <option value="@radix.URD_ID" selected="@isSelected">
+                                @displayName @birthInfo
+                            </option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <!-- Action Buttons -->
+            <div class="mb-2 p-2 d-flex justify-content-between align-items-center">
+                <div>
+                    <a href="/RADIX/Calculate" class="btn btn-primary btn-sm me-2">
+                        <i class="bi bi-arrow-left"></i> Terug naar Calculate
+                    </a>
+
+                    <button class="btn btn-primary btn-sm ms-2" onclick="printPDF()">
+                        <i class="bi bi-printer"></i> Print
+                    </button>
+                </div>
+
+                <!-- Delete button rechts -->
+                <div>
+                    @if (Model.AreAspectsSaved)
+                    {
+                        <button id="deleteBtn" class="btn btn-primary btn-sm" onclick="deleteAspects()">
+                            <i class="bi bi-trash-fill"></i> 🗑️ Aspecten Verwijderen
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Message Container (ALTIJD aanwezig) -->
+            <div id="actionMessage" class="alert mb-2" style="min-height: 50px; @(Model.SuccessMessage == null && Model.ErrorMessage == null ? "display: none;" : "")" role="alert">
+                @if (Model.ErrorMessage != null)
+                {
+                    <i class="bi bi-exclamation-triangle-fill"></i> <span id="messageText">@Model.ErrorMessage</span>
+                }
+                else if (Model.SuccessMessage != null)
+                {
+                    <i class="bi bi-check-circle-fill"></i> <span id="messageText">@Model.SuccessMessage</span>
+                }
+                else
+                {
+                    <span id="messageText"></span>
+                }
+                <button type="button" class="btn-close" onclick="hideMessage()" aria-label="Close"></button>
+            </div>
+
+            <!-- Radix Info Header (Compact voor print) -->
+            <div class="mb-3 p-3 border rounded bg-light print-header">
+                <h5 class="mb-2 text-center">
+                    <i class="bi bi-diagram-3"></i> 
+                    HOROSCOOP ASPECTEN
+                </h5>
+                <div class="row small">
+                    <div class="col-md-3">
+                        <strong>Naam:</strong> 
+                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_Name))
+                        {
+                            @Model.RadixData.URD_Name
+                            @:&nbsp;
+                        }
+                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_MiddleName))
+                        {
+                            @Model.RadixData.URD_MiddleName
+                            @:&nbsp;
+                        }
+                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_LastName))
+                        {
+                            @Model.RadixData.URD_LastName
+                        }
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Geboorte:</strong> @(Model.RadixData?.URD_BirthDay.ToString("dd-MM-yyyy") ?? "-")
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Plaats:</strong> 
+                        @(Model.RadixData?.URD_BirthCity ?? "-")@if (!string.IsNullOrEmpty(Model.RadixData?.URD_Country))
+                        {
+                            <text>, @Model.RadixData.URD_Country</text>
+                        }
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Huissysteem:</strong> @(Model.RadixData?.URD_HouseSystem == 1 ? "Koch" : "Placidus")
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Aantal Aspecten:</strong> @Model.Aspects.Count
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aspects Table -->
+            @if (Model.Aspects.Any())
+            {
+                <div class="aspects-table-container">
+                <table class="data-table aspects-table">
+                    <thead>
+                        <tr>
+                            <th colspan="11" class="section-header">ASPECTEN - VOLLEDIG OVERZICHT</th>
+                        </tr>
+                        <tr class="column-headers">
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(0)" title="Klik om te sorteren">
+                                Basis Planeet <span class="sort-indicator"></span>
+                            </th>
+                            <th style="width: 9%;">
+                                Positie
+                            </th>
+                            <th style="width: 8%;">
+                                Teken
+                            </th>
+                            <th style="width: 5%; cursor: pointer;" onclick="sortTable(3)" title="Klik om te sorteren">
+                                Huis <span class="sort-indicator"></span>
+                            </th>
+                            <th style="width: 10%; cursor: pointer;" onclick="sortTable(4)" title="Klik om te sorteren">
+                                Aspect <span class="sort-indicator"></span>
+                            </th>
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(5)" title="Klik om te sorteren">
+                                Doel Planeet <span class="sort-indicator"></span>
+                            </th>
+                            <th style="width: 9%;">
+                                Positie
+                            </th>
+                            <th style="width: 8%;">
+                                Teken
+                            </th>
+                            <th style="width: 5%; cursor: pointer;" onclick="sortTable(8)" title="Klik om te sorteren">
+                                Huis <span class="sort-indicator"></span>
+                            </th>
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(9)" title="Klik om te sorteren">
+                                Afstand <span class="sort-indicator"></span>
+                            </th>
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(10)" title="Klik om te sorteren">
+                                Orb <span class="sort-indicator"></span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var aspect in Model.Aspects)
+                        {
+                            // Determine aspect CSS class
+                            var aspectClass = aspect.UHA_AspectName?.ToLower() switch
+                            {
+                                var name when name.Contains("conjunctie") || name.Contains("conjunction") => "aspect-conjunction",
+                                var name when name.Contains("sextiel") || name.Contains("sextile") => "aspect-sextile",
+                                var name when name.Contains("kwadratuur") || name.Contains("square") => "aspect-square",
+                                var name when name.Contains("trigoon") || name.Contains("trine") => "aspect-trine",
+                                var name when name.Contains("oppositie") || name.Contains("opposition") => "aspect-opposition",
+                                _ => "aspect-other"
+                            };
+
+                            // ✅ NIEUW: highlight check voor navigatie vanuit AspectMatrix
+                            var isHighlighted = Model.HighlightBasePlanet.HasValue &&
+                                Model.HighlightTargetPlanet.HasValue &&
+                                ((Model.HighlightBasePlanet == aspect.UHA_Base_APN_Number &&
+                                  Model.HighlightTargetPlanet == aspect.UHA_Target_APN_Number) ||
+                                 (Model.HighlightBasePlanet == aspect.UHA_Target_APN_Number &&
+                                  Model.HighlightTargetPlanet == aspect.UHA_Base_APN_Number));
+
+                            // ✅ NIEUW: unieke id + highlight klasse op de rij
+                            <tr id="aspect-@aspect.UHA_Base_APN_Number-@aspect.UHA_Target_APN_Number"
+                                class="@(isHighlighted ? "table-warning fw-bold" : "")">
+                                <!-- Base Planet Symbol + Name -->
+                                <td class="aspect-planet-cell">
+                                    @if (aspect.UHA_Base_APN_Number >= 101 && aspect.UHA_Base_APN_Number <= 112)
+                                    {
+                                        <!-- House cusp: show text label -->
+                                        <span class="house-cusp-label">@AstrologyIconHelper.GetHouseDisplayText(aspect.UHA_Base_APN_Number)</span>
+                                    }
+                                    else
+                                    {
+                                        <!-- Planet: show SVG icon -->
+                                        <svg class="astro-icon-planet">
+                                            <use href="#@AstrologyIconHelper.GetPlanetIconId(aspect.UHA_Base_APN_Number, bold: true)"></use>
+                                        </svg>
+                                    }
+                                    <span class="aspect-planet-name">@aspect.BasePlanetName</span>
+                                </td>
+
+                                <!-- Base Position -->
+                                <td class="aspect-position-cell">
+                                    @aspect.UHA_BaseCoordinate@if (aspect.BasePlanetDirection == "R")
+                                    {
+                                        <span class="aspect-retrograde"> ℞</span>
+                                    }
+                                </td>
+
+                                <!-- Base Sign -->
+                                <td class="horoscope-zodiac-sign">
+                                    <svg class="astro-icon-sign">
+                                        <use href="#@AstrologyIconHelper.GetSignIconId(aspect.UHA_Base_ASI_Number, bold: true)"></use>
+                                    </svg>
+                                </td>
+
+                                <!-- Base House -->
+                                <td class="aspect-house-cell">
+                                    @(aspect.UHA_BaseHouse_Number?.ToString() ?? "-")
+                                </td>
+
+                                <!-- Aspect Symbol + Name -->
+                                <td class="aspect-symbol-cell">
+                                    <span class="aspect-symbol @aspectClass">@aspect.UHA_AspectSymbol</span>
+                                    <br/>
+                                    <span class="aspect-name @aspectClass">@aspect.UHA_AspectName</span>
+                                </td>
+
+                                <!-- Target Planet Symbol + Name -->
+                                <td class="aspect-planet-cell">
+                                    @if (aspect.UHA_Target_APN_Number >= 101 && aspect.UHA_Target_APN_Number <= 112)
+                                    {
+                                        <!-- House cusp: show text label -->
+                                        <span class="house-cusp-label">@AstrologyIconHelper.GetHouseDisplayText(aspect.UHA_Target_APN_Number)</span>
+                                    }
+                                    else
+                                    {
+                                        <!-- Planet: show SVG icon -->
+                                        <svg class="astro-icon-planet">
+                                            <use href="#@AstrologyIconHelper.GetPlanetIconId(aspect.UHA_Target_APN_Number, bold: true)"></use>
+                                        </svg>
+                                    }
+                                    <span class="aspect-planet-name">@aspect.TargetPlanetName</span>
+                                </td>
+
+                                <!-- Target Position -->
+                                <td class="aspect-position-cell">
+                                    @aspect.UHA_TargetCoordinate@if (aspect.TargetPlanetDirection == "R")
+                                    {
+                                        <span class="aspect-retrograde"> ℞</span>
+                                    }
+                                </td>
+
+                                <!-- Target Sign -->
+                                <td class="horoscope-zodiac-sign">
+                                    <svg class="astro-icon-sign">
+                                        <use href="#@AstrologyIconHelper.GetSignIconId(aspect.UHA_Target_ASI_Number, bold: true)"></use>
+                                    </svg>
+                                </td>
+
+                                <!-- Target House -->
+                                <td class="aspect-house-cell">
+                                    @(aspect.UHA_TargetHouse_Number?.ToString() ?? "-")
+                                </td>
+
+                                <!-- Distance -->
+                                <td class="aspect-distance-cell">
+                                    @(aspect.UHA_RealDistance?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "0.00")°
+                                </td>
+
+                                <!-- Orb -->
+                                <td class="aspect-orb-cell">
+                                    @(aspect.UHA_OrbDistance?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "0.00")°
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    <p>Geen aspecten data beschikbaar. Klik op "Opslaan" om aspecten te berekenen.</p>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<script>
+    // Load selected radix and recalculate aspects
+    function loadSelectedRadix(urdId) {
+        if (!urdId) return;
+
+        // Reload page with selected URD_ID as query parameter
+        window.location.href = '/ASPECTS/Aspects?urdId=' + urdId;
+    }
+
+    // Print with custom filename
+    function printPDF() {
+        // ✅ Build custom filename: MCA-Horoscope_Aspects_[naam]_[datum]
+        const radixName = '@Html.Raw(Model.RadixData?.URD_Name?.Replace(" ", "") ?? "")';
+        const radixLastName = '@Html.Raw(Model.RadixData?.URD_LastName?.Replace(" ", "") ?? "")';
+        const birthDate = '@(Model.RadixData?.URD_BirthDay.ToString("yyyyMMdd") ?? "")';
+
+        let filename = 'MCA-Horoscope_Aspects';  // ✅ Added "Aspects"
+        if (radixName || radixLastName) {
+            const fullName = (radixName + radixLastName).replace(/[^a-zA-Z0-9]/g, '');
+            if (fullName) {
+                filename += '_' + fullName;
+            }
+        }
+        if (birthDate) {
+            filename += '_' + birthDate;
+        }
+
+        // Set document title (gebruikt door browser voor PDF naam)
+        const originalTitle = document.title;
+        document.title = filename;
+
+        // Trigger print dialog
+        window.print();
+
+        // Restore original title
+        setTimeout(() => {
+            document.title = originalTitle;
+        }, 100);
+    }
+
+    // Show message in fixed position (no layout shift)
+    function showMessage(message, isSuccess) {
+        const messageDiv = document.getElementById('actionMessage');
+        const messageText = document.getElementById('messageText');
+
+        if (!messageDiv || !messageText) {
+            console.error('Message elements not found!');
+            return;
+        }
+
+        messageText.innerHTML = (isSuccess ? '<i class="bi bi-check-circle-fill"></i> ' : '<i class="bi bi-exclamation-triangle-fill"></i> ') + message;
+
+        // Set correct alert class
+        messageDiv.className = 'alert mb-2 ' + (isSuccess ? 'alert-success' : 'alert-danger');
+
+        // Force display
+        messageDiv.style.display = 'block';
+        messageDiv.style.minHeight = '50px';
+        messageDiv.style.opacity = '1';
+        messageDiv.style.transition = 'opacity 0.3s ease-in-out';
+
+        // Scroll to top om message te zien
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        // ✅ GEEN auto-hide meer - message blijft staan totdat vervangen
+    }
+
+    // Hide message manually
+    function hideMessage() {
+        const messageDiv = document.getElementById('actionMessage');
+        messageDiv.style.opacity = '0';
+        setTimeout(() => {
+            messageDiv.style.display = 'none';
+        }, 300);
+    }
+
+    // Save aspects to database
+    async function saveAspects() {
+        const urdId = @(Model.RadixData?.URD_ID ?? 0);
+
+        if (urdId === 0) {
+            showMessage('Geen radix data beschikbaar om op te slaan.', false);
+            return;
+        }
+
+        // ✅ Show loading state
+        const saveBtn = document.getElementById('saveBtn');
+        const originalContent = saveBtn.innerHTML;
+        saveBtn.classList.add('btn-loading');
+        saveBtn.disabled = true;
+        showMessage('Bezig met berekenen en opslaan aspecten...', true);
+
+        try {
+            const response = await fetch('/ASPECTS/Aspects?handler=SaveAspects', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify({ urdId: urdId })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // ✅ Toon success (GEEN kleur wijziging)
+                saveBtn.classList.remove('btn-loading');
+                saveBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Opgeslagen!';
+                saveBtn.disabled = false;
+
+                showMessage(result.message, true);
+
+                // ✅ FIX: Reload MET URD_ID om juiste radix te tonen
+                setTimeout(() => {
+                    window.location.href = '/ASPECTS/Aspects?urdId=' + urdId;
+                }, 1000);
+            } else {
+                saveBtn.classList.remove('btn-loading');
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = originalContent;
+                showMessage(result.message, false);
+            }
+        } catch (error) {
+            saveBtn.classList.remove('btn-loading');
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = originalContent;
+            showMessage('Fout bij opslaan: ' + error.message, false);
+        }
+    }
+
+    // Delete aspects from database
+    async function deleteAspects() {
+        const urdId = @(Model.RadixData?.URD_ID ?? 0);
+
+        if (urdId === 0) {
+            showMessage('Geen radix data beschikbaar.', false);
+            return;
+        }
+
+        // Confirmation (only for destructive action)
+        if (!confirm('Weet je zeker dat je de opgeslagen aspecten wilt verwijderen?')) {
+            return;
+        }
+
+        // ✅ Show loading state
+        const deleteBtn = document.getElementById('deleteBtn');
+        const originalContent = deleteBtn.innerHTML;
+        deleteBtn.classList.add('btn-loading');
+        deleteBtn.disabled = true;
+        showMessage('Bezig met verwijderen...', true);
+
+        try {
+            const response = await fetch('/ASPECTS/Aspects?handler=DeleteAspects', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify({ urdId: urdId })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // ✅ Toon success message
+                deleteBtn.classList.remove('btn-loading');
+                deleteBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Verwijderd!';
+
+                showMessage(result.message, true);
+
+                // ✅ Direct reload MET URD_ID om juiste radix te tonen
+                setTimeout(() => {
+                    window.location.href = '/ASPECTS/Aspects?urdId=' + urdId;
+                }, 1000);
+            } else {
+                deleteBtn.classList.remove('btn-loading');
+                deleteBtn.disabled = false;
+                deleteBtn.innerHTML = originalContent;
+                showMessage(result.message, false);
+            }
+        } catch (error) {
+            deleteBtn.classList.remove('btn-loading');
+            deleteBtn.disabled = false;
+            deleteBtn.innerHTML = originalContent;
+            showMessage('Fout bij verwijderen: ' + error.message, false);
+        }
+    }
+
+    // ✅ Table sorting functionality (Excel-like)
+    let sortDirection = {};  // Track sort direction per column
+
+    function sortTable(columnIndex) {
+        const table = document.querySelector('.aspects-table');
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+
+        // Toggle sort direction for this column
+        sortDirection[columnIndex] = sortDirection[columnIndex] === 'asc' ? 'desc' : 'asc';
+        const isAscending = sortDirection[columnIndex] === 'asc';
+
+        // Get all sort indicators and reset them
+        document.querySelectorAll('.sort-indicator').forEach(indicator => {
+            indicator.textContent = '';
+        });
+
+        // Set active indicator
+        const headers = table.querySelectorAll('.column-headers th');
+        const activeIndicator = headers[columnIndex].querySelector('.sort-indicator');
+        activeIndicator.textContent = isAscending ? ' ▲' : ' ▼';
+
+        // Sort rows
+        rows.sort((a, b) => {
+            let cellA = a.cells[columnIndex];
+            let cellB = b.cells[columnIndex];
+
+            if (!cellA || !cellB) return 0;
+
+            // Get text content (strip HTML/whitespace)
+            let textA = cellA.textContent.trim();
+            let textB = cellB.textContent.trim();
+
+            // Special handling for numeric columns (Afstand, Orb, Huis)
+            if (columnIndex === 3 || columnIndex === 8 || columnIndex === 9 || columnIndex === 10) {
+                // Extract numeric value (remove ° symbol)
+                textA = parseFloat(textA.replace('°', '').replace('-', '999')) || 999;
+                textB = parseFloat(textB.replace('°', '').replace('-', '999')) || 999;
+            }
+
+            // Compare
+            if (typeof textA === 'number' && typeof textB === 'number') {
+                return isAscending ? textA - textB : textB - textA;
+            } else {
+                return isAscending 
+                    ? textA.localeCompare(textB, 'nl')
+                    : textB.localeCompare(textA, 'nl');
+            }
+        });
+
+        // Reorder rows in DOM
+        rows.forEach(row => tbody.appendChild(row));
+    }
+
+    // ✅ Scroll naar gemarkeerd aspect (vanuit AspectMatrix dubbelklik)
+    const bp = @(Model.HighlightBasePlanet?.ToString() ?? "null");
+    const tp = @(Model.HighlightTargetPlanet?.ToString() ?? "null");
+    if (bp && tp) {
+        const row = document.getElementById(`aspect-${bp}-${tp}`)
+                 || document.getElementById(`aspect-${tp}-${bp}`);
+        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+</script>
+
+@* Anti-forgery token for AJAX *@
+<form method="post">
+    @Html.AntiForgeryToken()
+</form>

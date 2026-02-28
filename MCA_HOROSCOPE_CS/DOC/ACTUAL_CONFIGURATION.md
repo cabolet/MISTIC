@@ -31,7 +31,7 @@
 │   (Lokale Machine)      │
 │                         │
 │  ┌──────────────────┐   │
-│  │ MCA_Horoscope_Web│   │
+│  │ MCA_HOROSCOPE_SC│   │
 │  │  Application      │   │
 │  └────┬────────┬────┘   │
 │       │        │         │
@@ -238,7 +238,7 @@ Kaballa: Server=win2022\SQL19;Database=MCA_Kaballa;...
 2. **Connection String Encryption:**
    ```powershell
    # Encrypt connection strings in web.config (after publish)
-   aspnet_regiis -pef "connectionStrings" "C:\inetpub\wwwroot\MCA_Horoscope_Web"
+   aspnet_regiis -pef "connectionStrings" "C:\inetpub\wwwroot\MCA_HOROSCOPE_SC"
    ```
 
 3. **Firewall Rules:**

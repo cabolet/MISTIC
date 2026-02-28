@@ -1,0 +1,773 @@
+@page
+@model MCA_HOROSCOPE_CS.Pages.PLANETS.PlanetsModel
+@using MCA_HOROSCOPE_CS.Helpers
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "Planeten Posities";
+    ViewData["Section"] = "HOROSCOPE";
+}
+
+<div class="container-fluid mt-2 px-2">
+    @if (Model.ErrorMessage != null)
+    {
+        <div class="alert alert-danger">
+            <h4>Fout</h4>
+            <p>@Model.ErrorMessage</p>
+        </div>
+    }
+    else if (Model.RadixData == null)
+    {
+        <div class="alert alert-warning">
+            <h4>Geen data beschikbaar</h4>
+            <p>Ga terug naar <a href="/RADIX/Calculate">Bereken Radix</a> om eerst een radix te maken.</p>
+        </div>
+    }
+    else
+    {
+        <!-- Main Container -->
+        <div class="radix-container">
+            <!-- Radix Selection Dropdown -->
+            @if (Model.SavedRadixList.Any())
+            {
+                <div class="mb-3 p-3 border rounded bg-light">
+                    <label for="radixSelect" class="form-label fw-bold">
+                        <i class="bi bi-list-ul"></i> Selecteer Opgeslagen Radix:
+                    </label>
+                    <select id="radixSelect" class="form-select" onchange="loadSelectedRadix(this.value)">
+                        <option value="">-- Selecteer een opgeslagen radix --</option>
+                        @foreach (var radix in Model.SavedRadixList)
+                        {
+                            var displayName = "";
+                            if (!string.IsNullOrEmpty(radix.URD_Name))
+                            {
+                                displayName = radix.URD_Name;
+                                if (!string.IsNullOrEmpty(radix.URD_MiddleName))
+                                    displayName += " " + radix.URD_MiddleName;
+                                if (!string.IsNullOrEmpty(radix.URD_LastName))
+                                    displayName += " " + radix.URD_LastName;
+                            }
+                            else if (!string.IsNullOrEmpty(radix.URD_LastName))
+                            {
+                                displayName = radix.URD_LastName;
+                            }
+                            else
+                            {
+                                displayName = "Onbekend";
+                            }
+
+                            var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
+                            if (!string.IsNullOrEmpty(radix.URD_BirthCity))
+                            {
+                                birthInfo += $" - {radix.URD_BirthCity}";
+                            }
+
+                            var isSelected = Model.RadixData != null && radix.URD_ID == Model.RadixData.URD_ID;
+
+                            <option value="@radix.URD_ID" selected="@isSelected">
+                                @displayName @birthInfo
+                            </option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <!-- Action Buttons -->
+            <div class="mb-2 p-2 d-flex justify-content-between align-items-center">
+                <div>
+                    <a href="/RADIX/Calculate" class="btn btn-primary btn-sm me-2">
+                        <i class="bi bi-arrow-left"></i> Terug naar Calculate
+                    </a>
+
+                    <button class="btn btn-primary btn-sm ms-2" onclick="printPDF()">
+                        <i class="bi bi-printer"></i> Print
+                    </button>
+                </div>
+
+                <!-- Delete button rechts -->
+                <div>
+                    @if (Model.ArePlanetsSaved)
+                    {
+                        <button id="deleteBtn" class="btn btn-primary btn-sm" onclick="deletePlanets()">
+                            <i class="bi bi-trash-fill"></i> 🗑️ Planeten Verwijderen
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Message Container (ALTIJD aanwezig) -->
+            <div id="actionMessage" class="alert mb-2" style="min-height: 50px; @(Model.SuccessMessage == null && Model.ErrorMessage == null ? "display: none;" : "")" role="alert">
+                @if (Model.ErrorMessage != null)
+                {
+                    <i class="bi bi-exclamation-triangle-fill"></i> <span id="messageText">@Model.ErrorMessage</span>
+                }
+                else if (Model.SuccessMessage != null)
+                {
+                    <i class="bi bi-check-circle-fill"></i> <span id="messageText">@Model.SuccessMessage</span>
+                }
+                else
+                {
+                    <span id="messageText"></span>
+                }
+                <button type="button" class="btn-close" onclick="hideMessage()" aria-label="Close"></button>
+            </div>
+
+            <!-- Radix Info Header (Compact voor print) -->
+            <div class="mb-3 p-3 border rounded bg-light print-header">
+                <h5 class="mb-2 text-center">
+                    <i class="bi bi-stars"></i> 
+                    PLANETEN POSITIES - HOROSCOOP
+                </h5>
+                <div class="row small">
+                    <div class="col-md-3">
+                        <strong>Naam:</strong> 
+                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_Name))
+                        {
+                            @Model.RadixData.URD_Name
+                            @:&nbsp;
+                        }
+                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_MiddleName))
+                        {
+                            @Model.RadixData.URD_MiddleName
+                            @:&nbsp;
+                        }
+                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_LastName))
+                        {
+                            @Model.RadixData.URD_LastName
+                        }
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Geboorte:</strong> @Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Plaats:</strong> 
+                        @Model.RadixData.URD_BirthCity@if (!string.IsNullOrEmpty(Model.RadixData.URD_Country))
+                        {
+                            <text>, @Model.RadixData.URD_Country</text>
+                        }
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Huissysteem:</strong> @(Model.RadixData.URD_HouseSystem == 1 ? "Koch" : "Placidus")
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Coördinaten:</strong> 
+                        @Model.RadixData.URD_Latitude_DMS @(Model.RadixData.URD_Latitude_Decimal >= 0 ? "N" : "S"),
+                        @Model.RadixData.URD_Longitude_DMS @(Model.RadixData.URD_Longitude_Decimal >= 0 ? "E" : "W")
+                    </div>
+                </div>
+                <div class="row small mt-1">
+                    <div class="col-md-2">
+                        <strong>Lokale Tijd:</strong> @Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm")
+                    </div>
+                    <div class="col-md-2">
+                        <strong>GMT:</strong> 
+                        @{
+                            var localTime = Model.RadixData.URD_BirthTime ?? TimeSpan.Zero;
+                            var gmtTime = Model.RadixData.URD_GMT ?? localTime;
+                        }
+                        @gmtTime.ToString(@"hh\:mm")
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Timezone:</strong> 
+                        @if (Model.RadixData.URD_TimeZone.HasValue)
+                        {
+                            var tz = Model.RadixData.URD_TimeZone.Value;
+                            <text>UTC@(tz >= 0 ? "+" : "")@tz.ToString("F1")</text>
+                        }
+                        else
+                        {
+                            <text>UTC+0.0</text>
+                        }
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Zomertijd:</strong> @(Model.RadixData.URD_IsDST ? "Ja" : "Nee")
+                        @if (Model.RadixData.URD_IsDST && Model.RadixData.URD_DSTOffset.HasValue)
+                        {
+                            <text> (+@Model.RadixData.URD_DSTOffset.Value.ToString("F1")h)</text>
+                        }
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Sidereal:</strong> 
+                        @if (Model.RadixData.URD_SiderealTime.HasValue)
+                        {
+                            @Model.RadixData.URD_SiderealTime.Value.ToString("F2")<text>h</text>
+                        }
+                        else
+                        {
+                            <text>-</text>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Planets Table (Centered) -->
+            @if (Model.Planets.Any())
+            {
+                <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th colspan="12" class="section-header">PLANETEN POSITIES - VOLLEDIG OVERZICHT</th>
+                        </tr>
+                        <tr class="column-headers">
+                            <th style="width: 5%;">Nr</th>
+                            <th style="width: 10%;">Planeet</th>
+                            <th style="width: 13%;">Positie</th>
+                            <th style="width: 12%;">Teken</th>
+                            <th style="width: 6%;">Huis</th>
+                            <th style="width: 13%;">Longitude</th>
+                            <th style="width: 6%;">Dir</th>
+                            <th style="width: 13%;">Snelheid</th>
+                            <th style="width: 13%;">Latitude</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var planet in Model.Planets)
+                        {
+                            // Determine zodiac sign element color
+                            var signColor = planet.ASI_Number switch
+                            {
+                                1 => "#d32f2f",   // Ram (Aries) - Vuur (Rood)
+                                5 => "#d32f2f",   // Leeuw (Leo) - Vuur (Rood)
+                                9 => "#d32f2f",   // Boogschutter (Sagittarius) - Vuur (Rood)
+                                2 => "#795548",   // Stier (Taurus) - Aarde (Bruin)
+                                6 => "#795548",   // Maagd (Virgo) - Aarde (Bruin)
+                                10 => "#795548",  // Steenbok (Capricorn) - Aarde (Bruin)
+                                3 => "#4fc3f7",   // Tweelingen (Gemini) - Lucht (Lichtblauw)
+                                7 => "#4fc3f7",   // Weegschaal (Libra) - Lucht (Lichtblauw)
+                                11 => "#4fc3f7",  // Waterman (Aquarius) - Lucht (Lichtblauw)
+                                4 => "#388e3c",   // Kreeft (Cancer) - Water (Groen)
+                                8 => "#388e3c",   // Schorpioen (Scorpio) - Water (Groen)
+                                12 => "#388e3c",  // Vissen (Pisces) - Water (Groen)
+                                _ => "#333"       // Default
+                            };
+
+                            <tr class="@(planet.Direction == "R" ? "retrograde-planet" : "")">
+                                <!-- Planet Number -->
+                                <td style="text-align: center; font-weight: bold;">@planet.APN_Number</td>
+
+                                <!-- Planet Symbol + Name (or House Label for cusps) -->
+                                <td style="white-space: nowrap;">
+                                    @if (planet.APN_Number >= 101 && planet.APN_Number <= 112)
+                                    {
+                                        <!-- House cusp: show blue label instead of icon -->
+                                        <span class="house-cusp-label">@AstrologyIconHelper.GetHouseDisplayText(planet.APN_Number)</span>
+                                    }
+                                    else
+                                    {
+                                        <!-- Planet: show SVG icon -->
+                                        <svg class="astro-icon-planet">
+                                            <use href="#@AstrologyIconHelper.GetPlanetIconId(planet.APN_Number, bold: true)"></use>
+                                        </svg>
+                                    }
+                                    <span style="font-size: 0.75em;">@planet.APN_Name</span>
+                                </td>
+
+                                <!-- Formatted Position -->
+                                <td style="font-family: 'Courier New', monospace; font-weight: bold; font-size: 1.05em; color: #0066cc;">
+                                    @{
+                                        // ✅ Add leading zero to degrees if < 10
+                                        var position = planet.str_PlanetCoordinate;
+                                        if (!string.IsNullOrEmpty(position))
+                                        {
+                                            // Check if first character is a single digit (not '1' followed by another digit)
+                                            if (position.Length > 1 && char.IsDigit(position[0]) && position[1] == '°')
+                                            {
+                                                position = "0" + position;
+                                            }
+                                        }
+                                        @position
+                                    }
+                                </td>
+
+                                <!-- Zodiac Sign -->
+                                <td style="white-space: nowrap;">
+                                    @if (!string.IsNullOrEmpty(planet.ASI_SVG_XML))
+                                    {
+                                        <span class="astro-sign-svg">@Html.Raw(planet.ASI_SVG_XML)</span>
+                                    }
+                                    <span style="font-size: 0.75em; font-weight: bold; color: @signColor;">@planet.ASI_Name</span>
+                                </td>
+
+                                <!-- House Number (for planets: which house they're in, for houses: the house number itself) -->
+                                <td style="text-align: center; font-weight: bold; font-size: 1.1em; color: #1976d2;">
+                                    @if (planet.APN_Number < 101)
+                                    {
+                                        var houseNum = planet.HouseNumber > 0 ? planet.HouseNumber : Model.CalculateHouseNumber(planet.Longitude_Decimal);
+                                        @houseNum
+                                    }
+                                    else
+                                    {
+                                        // For house cusps: show the house number itself
+                                        var houseNumber = planet.APN_Number switch
+                                        {
+                                            101 => 1,   // ASC
+                                            102 => 2,
+                                            103 => 3,
+                                            104 => 4,   // IC
+                                            105 => 5,
+                                            106 => 6,
+                                            107 => 7,   // DSC
+                                            108 => 8,
+                                            109 => 9,
+                                            110 => 10,  // MC
+                                            111 => 11,
+                                            112 => 12,
+                                            _ => 0
+                                        };
+                                        @houseNumber
+                                    }
+                                </td>
+
+                                <!-- Longitude (decimal) -->
+                                <td style="font-family: 'Courier New', monospace; font-weight: bold; font-size: 0.9em;">
+                                    @planet.Longitude_Decimal.ToString("F6")°
+                                </td>
+
+                                <!-- Direction (D/R) -->
+                                <td style="text-align: center; font-weight: bold; font-size: 1.2em; @(planet.Direction == "R" ? "color: red;" : "color: green;")">
+                                    @if (planet.Direction == "R")
+                                    {
+                                        <text>℞</text>
+                                    }
+                                    else
+                                    {
+                                        <text>D</text>
+                                    }
+                                </td>
+
+                                <!-- Speed -->
+                                <td style="font-family: 'Courier New', monospace; font-size: 0.9em;">
+                                    @planet.Speed_Decimal.ToString("F6")°
+                                </td>
+
+                                <!-- Latitude -->
+                                <td style="font-family: 'Courier New', monospace; font-size: 0.9em;">
+                                    @planet.Latitude_Decimal.ToString("F6")°
+                                </td>
+                            </tr>
+                        }
+                        
+                    </tbody>
+                </table>
+
+                </div>  <!-- Close table-container -->
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    <p>Geen planeten data beschikbaar.</p>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    /* ✅ Center table container - responsive width */
+    .table-container {
+        width: 95%;  /* ✅ 95% van viewport breedte */
+        max-width: none;  /* Geen maximum limiet */
+        margin: 0 auto;
+        padding: 0 15px;
+        overflow-x: hidden;
+    }
+
+    /* Reuse styles from RadixResult.cshtml */
+    .radix-container {
+        border: 3px solid #0066cc;
+        padding: 15px;
+        margin: 10px 0;
+        background-color: #ffffff;
+        overflow-x: hidden;  /* ✅ Verberg horizontale scrollbar */
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 10px 0;
+        font-size: 0.9em;
+    }
+
+    .section-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: bold;
+        padding: 10px;
+        text-align: center;
+        font-size: 1.1em;
+        letter-spacing: 1px;
+    }
+
+    .column-headers th {
+        background-color: #f0f0f0;
+        color: #333;
+        font-weight: bold;
+        padding: 8px;
+        text-align: left;
+        border-bottom: 2px solid #0066cc;
+        font-size: 0.85em;
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    .data-table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    .data-table td {
+        padding: 8px;
+        vertical-align: middle;
+    }
+
+    .retrograde-planet {
+        background-color: #fff3f3 !important;
+    }
+
+    .retrograde-planet:hover {
+        background-color: #ffe6e6 !important;
+    }
+
+    .planet-symbol {
+        font-size: 1.8em;
+        font-weight: bold;
+        margin-right: 5px;
+        background-color: #ffffff;
+        color: #000000;
+        padding: 2px 6px;
+        border-radius: 3px;
+        display: inline-block;
+        /* Force monochrome rendering */
+        font-family: 'Courier New', 'Lucida Console', monospace;
+        -webkit-text-fill-color: #000000;
+        font-variant-emoji: text;
+    }
+
+    /* Extra bold voor Venus (♀) en Mars (♂) symbolen - disabled for monochrome */
+    .planet-symbol-venus,
+    .planet-symbol-mars {
+        /* Keep same styling as regular planet symbols */
+    }
+
+    .sign-symbol {
+        font-size: 1.2em;
+        margin-right: 5px;
+    }
+
+    /* Print styles - Landscape A4, multiple pages allowed */
+    @@media print {
+        @@page {
+            size: A4 landscape;  /* ✅ LANDSCAPE behouden! */
+            margin: 8mm 10mm;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-size: 9pt;
+        }
+
+        /* ✅ Table mag over meerdere pagina's - NO page-break-inside op tbody */
+        .btn, .db-status-icon {
+            display: none;
+        }
+
+        .radix-container {
+            border: 2px solid #000;
+            padding: 5px;
+            page-break-inside: auto;  /* ✅ Mag breken */
+        }
+
+        /* Compact header for print */
+        .print-header {
+            padding: 5px !important;
+            margin-bottom: 5px !important;
+            background-color: #f0f0f0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            page-break-after: avoid;  /* ✅ Header niet breken */
+        }
+
+        .print-header h5 {
+            font-size: 12pt;
+            margin-bottom: 5px !important;
+        }
+
+        .print-header .row {
+            font-size: 8pt;
+        }
+
+        .print-header strong {
+            font-weight: bold;
+        }
+
+        /* Hide dropdown and action buttons */
+        .mb-3.p-3.border.rounded.bg-light:not(.print-header),
+        .mb-2.p-2,
+        #actionMessage,
+        .alert {
+            display: none !important;
+        }
+
+        /* Table optimization - ALLE kolommen zichtbaar */
+        .data-table {
+            font-size: 7pt;  /* ✅ Klein genoeg voor alle kolommen */
+            width: 100%;
+            margin: 0;
+            border-collapse: collapse;
+        }
+
+        .data-table thead {
+            display: table-header-group;  /* ✅ Header herhalen op elke pagina */
+        }
+
+        .data-table tbody {
+            page-break-inside: auto;  /* ✅ Mag breken tussen rows */
+        }
+
+        .data-table tr {
+            page-break-inside: avoid;  /* ✅ Row niet breken */
+            page-break-after: auto;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 2px 3px;  /* ✅ Compact maar leesbaar */
+            white-space: nowrap;
+            font-size: 7pt;
+        }
+
+        .section-header {
+            font-size: 10pt;
+            padding: 4px;
+        }
+
+        .column-headers th {
+            font-size: 7pt;
+            font-weight: bold;
+        }
+
+        /* Full width landscape */
+        .table-container {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: 0 !important;
+        }
+
+        .radix-container {
+            padding: 3px !important;
+        }
+    }
+
+    /* ✅ Better button feedback */
+    .btn {
+        transition: all 0.2s ease-in-out;
+        position: relative;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .btn:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        opacity: 0.8;
+    }
+
+    /* Loading state */
+    .btn-loading {
+        opacity: 0.6;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    .btn-loading::after {
+        content: "";
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        top: 50%;
+        left: 50%;
+        margin-left: -8px;
+        margin-top: -8px;
+        border: 2px solid transparent;
+        border-radius: 50%;
+        border-top-color: currentColor;
+        animation: spin 0.6s linear infinite;
+    }
+
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Database status icon */
+    .db-status-icon {
+        font-size: 1.8em;
+        vertical-align: middle;
+        margin-left: 10px;
+        transition: transform 0.2s ease;
+        cursor: help;
+    }
+
+    .db-status-icon:hover {
+        transform: scale(1.2);
+    }
+
+    /* Inline SVG sign image from database */
+    .astro-sign-svg {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        vertical-align: middle;
+        margin-right: 4px;
+    }
+
+    .astro-sign-svg svg {
+        width: 24px;
+        height: 24px;
+    }
+
+</style>
+
+<script>
+    // Load selected radix and recalculate planets
+    function loadSelectedRadix(urdId) {
+        if (!urdId) return;
+
+        // Reload page with selected URD_ID as query parameter
+        window.location.href = '/PLANETS/Planets?urdId=' + urdId;
+    }
+
+    // Print with custom filename
+    function printPDF() {
+        // ✅ Build custom filename: MCA-Horoscope_Planets_[naam]_[datum]
+        const radixName = '@(Model.RadixData != null ? (Model.RadixData.URD_Name ?? "").Replace(" ", "") : "")';
+        const radixLastName = '@(Model.RadixData != null ? (Model.RadixData.URD_LastName ?? "").Replace(" ", "") : "")';
+        const birthDate = '@(Model.RadixData != null ? Model.RadixData.URD_BirthDay.ToString("yyyyMMdd") : "")';
+
+        let filename = 'MCA-Horoscope_Planets';  // ✅ Added "Planets"
+        if (radixName || radixLastName) {
+            const fullName = (radixName + radixLastName).replace(/[^a-zA-Z0-9]/g, '');
+            if (fullName) {
+                filename += '_' + fullName;
+            }
+        }
+        if (birthDate) {
+            filename += '_' + birthDate;
+        }
+
+        // Set document title (gebruikt door browser voor PDF naam)
+        const originalTitle = document.title;
+        document.title = filename;
+
+        // Trigger print dialog
+        window.print();
+
+        // Restore original title
+        setTimeout(() => {
+            document.title = originalTitle;
+        }, 100);
+    }
+
+    // Show message in fixed position (no layout shift)
+    function showMessage(message, isSuccess) {
+        const messageDiv = document.getElementById('actionMessage');
+        const messageText = document.getElementById('messageText');
+
+        if (!messageDiv || !messageText) {
+            console.error('Message elements not found!');
+            return;
+        }
+
+        messageText.innerHTML = (isSuccess ? '<i class="bi bi-check-circle-fill"></i> ' : '<i class="bi bi-exclamation-triangle-fill"></i> ') + message;
+
+        // Set correct alert class
+        messageDiv.className = 'alert mb-2 ' + (isSuccess ? 'alert-success' : 'alert-danger');
+
+        // Force display
+        messageDiv.style.display = 'block';
+        messageDiv.style.minHeight = '50px';
+        messageDiv.style.opacity = '1';
+        messageDiv.style.transition = 'opacity 0.3s ease-in-out';
+
+        // Scroll to top om message te zien
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        // ✅ GEEN auto-hide meer - message blijft staan totdat vervangen
+    }
+
+    // Hide message manually
+    function hideMessage() {
+        const messageDiv = document.getElementById('actionMessage');
+        messageDiv.style.opacity = '0';
+        setTimeout(() => {
+            messageDiv.style.display = 'none';
+        }, 300);
+    }
+
+    // Delete planets from database
+    async function deletePlanets() {
+        const urdId = @(Model.RadixData?.URD_ID ?? 0);
+
+        if (urdId === 0) {
+            showMessage('Geen radix data beschikbaar.', false);
+            return;
+        }
+
+        // Confirmation (only for destructive action)
+        if (!confirm('Weet je zeker dat je de opgeslagen planeten wilt verwijderen?')) {
+            return;
+        }
+
+        // ✅ Show loading state
+        const deleteBtn = document.getElementById('deleteBtn');
+        const originalContent = deleteBtn.innerHTML;
+        deleteBtn.classList.add('btn-loading');
+        deleteBtn.disabled = true;
+        showMessage('Bezig met verwijderen...', true);
+
+        try {
+            const response = await fetch('/PLANETS/Planets?handler=DeletePlanets', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify({ urdId: urdId })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // ✅ Toon success message
+                deleteBtn.classList.remove('btn-loading');
+                deleteBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Verwijderd!';
+
+                showMessage(result.message, true);
+
+                // ✅ Direct reload (message komt van server via TempData)
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                deleteBtn.classList.remove('btn-loading');
+                deleteBtn.disabled = false;
+                deleteBtn.innerHTML = originalContent;
+                showMessage(result.message, false);
+            }
+        } catch (error) {
+            deleteBtn.classList.remove('btn-loading');
+            deleteBtn.disabled = false;
+            deleteBtn.innerHTML = originalContent;
+            showMessage('Fout bij verwijderen: ' + error.message, false);
+        }
+    }
+</script>
+
+@* Anti-forgery token for AJAX *@
+<form method="post">
+    @Html.AntiForgeryToken()
+</form>

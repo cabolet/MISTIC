@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 156.46001 156.65364"
+   version="1.1"
+   id="svg8"
+   sodipodi:docname="1.svg"
+   width="156.46001"
+   height="156.65364"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#">
+  <sodipodi:namedview
+     id="namedview8"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="3.5912706"
+     inkscape:cx="73.233134"
+     inkscape:cy="112.35578"
+     inkscape:window-width="1220"
+     inkscape:window-height="1032"
+     inkscape:window-x="445"
+     inkscape:window-y="52"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="Слой_1-2"
+     showgrid="false" />
+  <defs
+     id="defs1">
+    <style
+       id="style1">.cls-1{fill:none;}</style>
+  </defs>
+  <g
+     id="Слой_2"
+     data-name="Слой 2"
+     transform="matrix(1,0,0,1.0012376,-11.86,0)">
+    <g
+       id="Слой_1-2"
+       data-name="Слой 1">
+      <path
+         class="cls-1"
+         d="M 90.08,17.1 A 61.13,61.13 0 1 0 151.21,78.23 61.2,61.2 0 0 0 90.08,17.1 Z m 0,100.46 a 39.33,39.33 0 1 1 39.33,-39.33 39.33,39.33 0 0 1 -39.33,39.33 z"
+         id="path1" />
+      <path
+         d="M 90.08,0 A 78.23,78.23 0 1 0 168.32,78.23 78.32,78.32 0 0 0 90.08,0 Z m 0,139.36 a 61.13,61.13 0 1 1 61.13,-61.13 61.19,61.19 0 0 1 -61.13,61.13 z"
+         id="path2" />
+      <circle
+         cx="90.080002"
+         cy="78.230003"
+         r="39.32"
+         transform="rotate(-5.65,90.193126,78.294198)"
+         id="circle2" />
+    </g>
+  </g>
+  <metadata
+     id="metadata1">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="" />
+    </rdf:RDF>
+  </metadata>
+</svg>

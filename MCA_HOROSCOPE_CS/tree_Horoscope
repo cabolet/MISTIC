@@ -1,0 +1,1059 @@
+Folder PATH listing for volume WEB
+Volume serial number is 1EEF-EA63
+W:\WEB\VS\MISTIC\MCA_HOROSCOPE_CS
+|   appsettings.Development.json
+|   MCA_HOROSCOPE_CS.csproj
+|   MCA_HOROSCOPE_CS.csproj.user
+|   Program.cs
+|   tree_Horoscope
+|   
++---bin
+|   \---Debug
+|       \---net10.0
+|           |   appsettings.Development.json
+|           |   appsettings.json
+|           |   MCA_HOROSCOPE_CS.deps.json
+|           |   MCA_HOROSCOPE_CS.dll
+|           |   MCA_HOROSCOPE_CS.pdb
+|           |   MCA_HOROSCOPE_CS.runtimeconfig.json
+|           |   MCA_HOROSCOPE_CS.staticwebassets.endpoints.json
+|           |   MCA_HOROSCOPE_CS.staticwebassets.runtime.json
+|           |   MCA_Shared.deps.json
+|           |   MCA_Shared.dll
+|           |   MCA_Shared.exe
+|           |   MCA_Shared.pdb
+|           |   MCA_Shared.runtimeconfig.json
+|           |   MCA_Shared.staticwebassets.endpoints.json
+|           |   MCA_Shared.staticwebassets.runtime.json
+|           |   
+|           +---Pages
+|           |   \---ASTRO
+|           |       \---DATA
+|           |               readings.json
+|           |               
+|           +---Properties
+|           |       launchSettings.json
+|           |       serviceDependencies.json
+|           |       serviceDependencies.local.json
+|           |       
+|           \---refs
+|                   Microsoft.AspNetCore.Antiforgery.dll
+|                   Microsoft.AspNetCore.Authentication.Abstractions.dll
+|                   Microsoft.AspNetCore.Authentication.BearerToken.dll
+|                   Microsoft.AspNetCore.Authentication.Cookies.dll
+|                   Microsoft.AspNetCore.Authentication.Core.dll
+|                   Microsoft.AspNetCore.Authentication.dll
+|                   Microsoft.AspNetCore.Authentication.OAuth.dll
+|                   Microsoft.AspNetCore.Authorization.dll
+|                   Microsoft.AspNetCore.Authorization.Policy.dll
+|                   Microsoft.AspNetCore.Components.Authorization.dll
+|                   Microsoft.AspNetCore.Components.dll
+|                   Microsoft.AspNetCore.Components.Endpoints.dll
+|                   Microsoft.AspNetCore.Components.Forms.dll
+|                   Microsoft.AspNetCore.Components.Server.dll
+|                   Microsoft.AspNetCore.Components.Web.dll
+|                   Microsoft.AspNetCore.Connections.Abstractions.dll
+|                   Microsoft.AspNetCore.CookiePolicy.dll
+|                   Microsoft.AspNetCore.Cors.dll
+|                   Microsoft.AspNetCore.Cryptography.Internal.dll
+|                   Microsoft.AspNetCore.Cryptography.KeyDerivation.dll
+|                   Microsoft.AspNetCore.DataProtection.Abstractions.dll
+|                   Microsoft.AspNetCore.DataProtection.dll
+|                   Microsoft.AspNetCore.DataProtection.Extensions.dll
+|                   Microsoft.AspNetCore.Diagnostics.Abstractions.dll
+|                   Microsoft.AspNetCore.Diagnostics.dll
+|                   Microsoft.AspNetCore.Diagnostics.HealthChecks.dll
+|                   Microsoft.AspNetCore.dll
+|                   Microsoft.AspNetCore.HostFiltering.dll
+|                   Microsoft.AspNetCore.Hosting.Abstractions.dll
+|                   Microsoft.AspNetCore.Hosting.dll
+|                   Microsoft.AspNetCore.Hosting.Server.Abstractions.dll
+|                   Microsoft.AspNetCore.Html.Abstractions.dll
+|                   Microsoft.AspNetCore.Http.Abstractions.dll
+|                   Microsoft.AspNetCore.Http.Connections.Common.dll
+|                   Microsoft.AspNetCore.Http.Connections.dll
+|                   Microsoft.AspNetCore.Http.dll
+|                   Microsoft.AspNetCore.Http.Extensions.dll
+|                   Microsoft.AspNetCore.Http.Features.dll
+|                   Microsoft.AspNetCore.Http.Results.dll
+|                   Microsoft.AspNetCore.HttpLogging.dll
+|                   Microsoft.AspNetCore.HttpOverrides.dll
+|                   Microsoft.AspNetCore.HttpsPolicy.dll
+|                   Microsoft.AspNetCore.Identity.dll
+|                   Microsoft.AspNetCore.Localization.dll
+|                   Microsoft.AspNetCore.Localization.Routing.dll
+|                   Microsoft.AspNetCore.Metadata.dll
+|                   Microsoft.AspNetCore.Mvc.Abstractions.dll
+|                   Microsoft.AspNetCore.Mvc.ApiExplorer.dll
+|                   Microsoft.AspNetCore.Mvc.Core.dll
+|                   Microsoft.AspNetCore.Mvc.Cors.dll
+|                   Microsoft.AspNetCore.Mvc.DataAnnotations.dll
+|                   Microsoft.AspNetCore.Mvc.dll
+|                   Microsoft.AspNetCore.Mvc.Formatters.Json.dll
+|                   Microsoft.AspNetCore.Mvc.Formatters.Xml.dll
+|                   Microsoft.AspNetCore.Mvc.Localization.dll
+|                   Microsoft.AspNetCore.Mvc.Razor.dll
+|                   Microsoft.AspNetCore.Mvc.RazorPages.dll
+|                   Microsoft.AspNetCore.Mvc.TagHelpers.dll
+|                   Microsoft.AspNetCore.Mvc.ViewFeatures.dll
+|                   Microsoft.AspNetCore.OutputCaching.dll
+|                   Microsoft.AspNetCore.RateLimiting.dll
+|                   Microsoft.AspNetCore.Razor.dll
+|                   Microsoft.AspNetCore.Razor.Runtime.dll
+|                   Microsoft.AspNetCore.RequestDecompression.dll
+|                   Microsoft.AspNetCore.ResponseCaching.Abstractions.dll
+|                   Microsoft.AspNetCore.ResponseCaching.dll
+|                   Microsoft.AspNetCore.ResponseCompression.dll
+|                   Microsoft.AspNetCore.Rewrite.dll
+|                   Microsoft.AspNetCore.Routing.Abstractions.dll
+|                   Microsoft.AspNetCore.Routing.dll
+|                   Microsoft.AspNetCore.Server.HttpSys.dll
+|                   Microsoft.AspNetCore.Server.IIS.dll
+|                   Microsoft.AspNetCore.Server.IISIntegration.dll
+|                   Microsoft.AspNetCore.Server.Kestrel.Core.dll
+|                   Microsoft.AspNetCore.Server.Kestrel.dll
+|                   Microsoft.AspNetCore.Server.Kestrel.Transport.NamedPipes.dll
+|                   Microsoft.AspNetCore.Server.Kestrel.Transport.Quic.dll
+|                   Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.dll
+|                   Microsoft.AspNetCore.Session.dll
+|                   Microsoft.AspNetCore.SignalR.Common.dll
+|                   Microsoft.AspNetCore.SignalR.Core.dll
+|                   Microsoft.AspNetCore.SignalR.dll
+|                   Microsoft.AspNetCore.SignalR.Protocols.Json.dll
+|                   Microsoft.AspNetCore.StaticAssets.dll
+|                   Microsoft.AspNetCore.StaticFiles.dll
+|                   Microsoft.AspNetCore.WebSockets.dll
+|                   Microsoft.AspNetCore.WebUtilities.dll
+|                   Microsoft.CSharp.dll
+|                   Microsoft.Extensions.Caching.Abstractions.dll
+|                   Microsoft.Extensions.Caching.Memory.dll
+|                   Microsoft.Extensions.Configuration.Abstractions.dll
+|                   Microsoft.Extensions.Configuration.Binder.dll
+|                   Microsoft.Extensions.Configuration.CommandLine.dll
+|                   Microsoft.Extensions.Configuration.dll
+|                   Microsoft.Extensions.Configuration.EnvironmentVariables.dll
+|                   Microsoft.Extensions.Configuration.FileExtensions.dll
+|                   Microsoft.Extensions.Configuration.Ini.dll
+|                   Microsoft.Extensions.Configuration.Json.dll
+|                   Microsoft.Extensions.Configuration.KeyPerFile.dll
+|                   Microsoft.Extensions.Configuration.UserSecrets.dll
+|                   Microsoft.Extensions.Configuration.Xml.dll
+|                   Microsoft.Extensions.DependencyInjection.Abstractions.dll
+|                   Microsoft.Extensions.DependencyInjection.dll
+|                   Microsoft.Extensions.Diagnostics.Abstractions.dll
+|                   Microsoft.Extensions.Diagnostics.dll
+|                   Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions.dll
+|                   Microsoft.Extensions.Diagnostics.HealthChecks.dll
+|                   Microsoft.Extensions.Features.dll
+|                   Microsoft.Extensions.FileProviders.Abstractions.dll
+|                   Microsoft.Extensions.FileProviders.Composite.dll
+|                   Microsoft.Extensions.FileProviders.Embedded.dll
+|                   Microsoft.Extensions.FileProviders.Physical.dll
+|                   Microsoft.Extensions.FileSystemGlobbing.dll
+|                   Microsoft.Extensions.Hosting.Abstractions.dll
+|                   Microsoft.Extensions.Hosting.dll
+|                   Microsoft.Extensions.Http.dll
+|                   Microsoft.Extensions.Identity.Core.dll
+|                   Microsoft.Extensions.Identity.Stores.dll
+|                   Microsoft.Extensions.Localization.Abstractions.dll
+|                   Microsoft.Extensions.Localization.dll
+|                   Microsoft.Extensions.Logging.Abstractions.dll
+|                   Microsoft.Extensions.Logging.Configuration.dll
+|                   Microsoft.Extensions.Logging.Console.dll
+|                   Microsoft.Extensions.Logging.Debug.dll
+|                   Microsoft.Extensions.Logging.dll
+|                   Microsoft.Extensions.Logging.EventLog.dll
+|                   Microsoft.Extensions.Logging.EventSource.dll
+|                   Microsoft.Extensions.Logging.TraceSource.dll
+|                   Microsoft.Extensions.ObjectPool.dll
+|                   Microsoft.Extensions.Options.ConfigurationExtensions.dll
+|                   Microsoft.Extensions.Options.DataAnnotations.dll
+|                   Microsoft.Extensions.Options.dll
+|                   Microsoft.Extensions.Primitives.dll
+|                   Microsoft.Extensions.Validation.dll
+|                   Microsoft.Extensions.WebEncoders.dll
+|                   Microsoft.JSInterop.dll
+|                   Microsoft.Net.Http.Headers.dll
+|                   Microsoft.VisualBasic.Core.dll
+|                   Microsoft.VisualBasic.dll
+|                   Microsoft.Win32.Primitives.dll
+|                   Microsoft.Win32.Registry.dll
+|                   mscorlib.dll
+|                   netstandard.dll
+|                   System.AppContext.dll
+|                   System.Buffers.dll
+|                   System.Collections.Concurrent.dll
+|                   System.Collections.dll
+|                   System.Collections.Immutable.dll
+|                   System.Collections.NonGeneric.dll
+|                   System.Collections.Specialized.dll
+|                   System.ComponentModel.Annotations.dll
+|                   System.ComponentModel.DataAnnotations.dll
+|                   System.ComponentModel.dll
+|                   System.ComponentModel.EventBasedAsync.dll
+|                   System.ComponentModel.Primitives.dll
+|                   System.ComponentModel.TypeConverter.dll
+|                   System.Configuration.dll
+|                   System.Console.dll
+|                   System.Core.dll
+|                   System.Data.Common.dll
+|                   System.Data.DataSetExtensions.dll
+|                   System.Data.dll
+|                   System.Diagnostics.Contracts.dll
+|                   System.Diagnostics.Debug.dll
+|                   System.Diagnostics.DiagnosticSource.dll
+|                   System.Diagnostics.EventLog.dll
+|                   System.Diagnostics.FileVersionInfo.dll
+|                   System.Diagnostics.Process.dll
+|                   System.Diagnostics.StackTrace.dll
+|                   System.Diagnostics.TextWriterTraceListener.dll
+|                   System.Diagnostics.Tools.dll
+|                   System.Diagnostics.TraceSource.dll
+|                   System.Diagnostics.Tracing.dll
+|                   System.dll
+|                   System.Drawing.dll
+|                   System.Drawing.Primitives.dll
+|                   System.Dynamic.Runtime.dll
+|                   System.Formats.Asn1.dll
+|                   System.Formats.Cbor.dll
+|                   System.Formats.Tar.dll
+|                   System.Globalization.Calendars.dll
+|                   System.Globalization.dll
+|                   System.Globalization.Extensions.dll
+|                   System.IO.Compression.Brotli.dll
+|                   System.IO.Compression.dll
+|                   System.IO.Compression.FileSystem.dll
+|                   System.IO.Compression.ZipFile.dll
+|                   System.IO.dll
+|                   System.IO.FileSystem.AccessControl.dll
+|                   System.IO.FileSystem.dll
+|                   System.IO.FileSystem.DriveInfo.dll
+|                   System.IO.FileSystem.Primitives.dll
+|                   System.IO.FileSystem.Watcher.dll
+|                   System.IO.IsolatedStorage.dll
+|                   System.IO.MemoryMappedFiles.dll
+|                   System.IO.Pipelines.dll
+|                   System.IO.Pipes.AccessControl.dll
+|                   System.IO.Pipes.dll
+|                   System.IO.UnmanagedMemoryStream.dll
+|                   System.Linq.AsyncEnumerable.dll
+|                   System.Linq.dll
+|                   System.Linq.Expressions.dll
+|                   System.Linq.Parallel.dll
+|                   System.Linq.Queryable.dll
+|                   System.Memory.dll
+|                   System.Net.dll
+|                   System.Net.Http.dll
+|                   System.Net.Http.Json.dll
+|                   System.Net.HttpListener.dll
+|                   System.Net.Mail.dll
+|                   System.Net.NameResolution.dll
+|                   System.Net.NetworkInformation.dll
+|                   System.Net.Ping.dll
+|                   System.Net.Primitives.dll
+|                   System.Net.Quic.dll
+|                   System.Net.Requests.dll
+|                   System.Net.Security.dll
+|                   System.Net.ServerSentEvents.dll
+|                   System.Net.ServicePoint.dll
+|                   System.Net.Sockets.dll
+|                   System.Net.WebClient.dll
+|                   System.Net.WebHeaderCollection.dll
+|                   System.Net.WebProxy.dll
+|                   System.Net.WebSockets.Client.dll
+|                   System.Net.WebSockets.dll
+|                   System.Numerics.dll
+|                   System.Numerics.Vectors.dll
+|                   System.ObjectModel.dll
+|                   System.Reflection.DispatchProxy.dll
+|                   System.Reflection.dll
+|                   System.Reflection.Emit.dll
+|                   System.Reflection.Emit.ILGeneration.dll
+|                   System.Reflection.Emit.Lightweight.dll
+|                   System.Reflection.Extensions.dll
+|                   System.Reflection.Metadata.dll
+|                   System.Reflection.Primitives.dll
+|                   System.Reflection.TypeExtensions.dll
+|                   System.Resources.Reader.dll
+|                   System.Resources.ResourceManager.dll
+|                   System.Resources.Writer.dll
+|                   System.Runtime.CompilerServices.Unsafe.dll
+|                   System.Runtime.CompilerServices.VisualC.dll
+|                   System.Runtime.dll
+|                   System.Runtime.Extensions.dll
+|                   System.Runtime.Handles.dll
+|                   System.Runtime.InteropServices.dll
+|                   System.Runtime.InteropServices.JavaScript.dll
+|                   System.Runtime.InteropServices.RuntimeInformation.dll
+|                   System.Runtime.Intrinsics.dll
+|                   System.Runtime.Loader.dll
+|                   System.Runtime.Numerics.dll
+|                   System.Runtime.Serialization.dll
+|                   System.Runtime.Serialization.Formatters.dll
+|                   System.Runtime.Serialization.Json.dll
+|                   System.Runtime.Serialization.Primitives.dll
+|                   System.Runtime.Serialization.Xml.dll
+|                   System.Security.AccessControl.dll
+|                   System.Security.Claims.dll
+|                   System.Security.Cryptography.Algorithms.dll
+|                   System.Security.Cryptography.Cng.dll
+|                   System.Security.Cryptography.Csp.dll
+|                   System.Security.Cryptography.dll
+|                   System.Security.Cryptography.Encoding.dll
+|                   System.Security.Cryptography.OpenSsl.dll
+|                   System.Security.Cryptography.Primitives.dll
+|                   System.Security.Cryptography.X509Certificates.dll
+|                   System.Security.Cryptography.Xml.dll
+|                   System.Security.dll
+|                   System.Security.Principal.dll
+|                   System.Security.Principal.Windows.dll
+|                   System.Security.SecureString.dll
+|                   System.ServiceModel.Web.dll
+|                   System.ServiceProcess.dll
+|                   System.Text.Encoding.CodePages.dll
+|                   System.Text.Encoding.dll
+|                   System.Text.Encoding.Extensions.dll
+|                   System.Text.Encodings.Web.dll
+|                   System.Text.Json.dll
+|                   System.Text.RegularExpressions.dll
+|                   System.Threading.AccessControl.dll
+|                   System.Threading.Channels.dll
+|                   System.Threading.dll
+|                   System.Threading.Overlapped.dll
+|                   System.Threading.RateLimiting.dll
+|                   System.Threading.Tasks.Dataflow.dll
+|                   System.Threading.Tasks.dll
+|                   System.Threading.Tasks.Extensions.dll
+|                   System.Threading.Tasks.Parallel.dll
+|                   System.Threading.Thread.dll
+|                   System.Threading.ThreadPool.dll
+|                   System.Threading.Timer.dll
+|                   System.Transactions.dll
+|                   System.Transactions.Local.dll
+|                   System.ValueTuple.dll
+|                   System.Web.dll
+|                   System.Web.HttpUtility.dll
+|                   System.Windows.dll
+|                   System.Xml.dll
+|                   System.Xml.Linq.dll
+|                   System.Xml.ReaderWriter.dll
+|                   System.Xml.Serialization.dll
+|                   System.Xml.XDocument.dll
+|                   System.Xml.XmlDocument.dll
+|                   System.Xml.XmlSerializer.dll
+|                   System.Xml.XPath.dll
+|                   System.Xml.XPath.XDocument.dll
+|                   WindowsBase.dll
+|                   
++---Controllers
+|       CityController.cs
+|       
++---Database
+|   \---StoredProcedures
++---DOC
+|       ACTUAL_CONFIGURATION.md
+|       APPSETTINGS_NOTES.md
+|       DEPLOYMENT_FRANCE.md
+|       
++---HELPERS
+|       AstrologyIconHelper.cs
+|       
++---Models
+|       ChartModels.cs
+|       CityDetails.cs
+|       CitySearchResult.cs
+|       HouseSystem.cs
+|       RadixModels.cs
+|       UserHoroscopePlanet.cs
+|       UserRadixData.cs
+|       
++---obj
+|   |   MCA_HOROSCOPE_CS.csproj.nuget.dgspec.json
+|   |   MCA_HOROSCOPE_CS.csproj.nuget.g.props
+|   |   MCA_HOROSCOPE_CS.csproj.nuget.g.targets
+|   |   project.assets.json
+|   |   project.nuget.cache
+|   |   
+|   \---Debug
+|       \---net10.0
+|           |   .NETCoreApp,Version=v10.0.AssemblyAttributes.cs
+|           |   MCA_HORO.88EEB024.Up2Date
+|           |   MCA_HOROSCOPE_CS.AssemblyInfo.cs
+|           |   MCA_HOROSCOPE_CS.AssemblyInfoInputs.cache
+|           |   MCA_HOROSCOPE_CS.assets.cache
+|           |   MCA_HOROSCOPE_CS.csproj.AssemblyReference.cache
+|           |   MCA_HOROSCOPE_CS.csproj.CoreCompileInputs.cache
+|           |   MCA_HOROSCOPE_CS.csproj.FileListAbsolute.txt
+|           |   MCA_HOROSCOPE_CS.dll
+|           |   MCA_HOROSCOPE_CS.GeneratedMSBuildEditorConfig.editorconfig
+|           |   MCA_HOROSCOPE_CS.genruntimeconfig.cache
+|           |   MCA_HOROSCOPE_CS.GlobalUsings.g.cs
+|           |   MCA_HOROSCOPE_CS.pdb
+|           |   MCA_HOROSCOPE_CS.RazorAssemblyInfo.cache
+|           |   MCA_HOROSCOPE_CS.RazorAssemblyInfo.cs
+|           |   MCA_HOROSCOPE_CS.sourcelink.json
+|           |   rbcswa.dswa.cache.json
+|           |   rjimswa.dswa.cache.json
+|           |   rjsmcshtml.dswa.cache.json
+|           |   rjsmrazor.dswa.cache.json
+|           |   rpswa.dswa.cache.json
+|           |   staticwebassets.build.endpoints.json
+|           |   staticwebassets.build.json
+|           |   staticwebassets.build.json.cache
+|           |   staticwebassets.development.json
+|           |   staticwebassets.pack.json
+|           |   staticwebassets.references.upToDateCheck.txt
+|           |   staticwebassets.removed.txt
+|           |   staticwebassets.upToDateCheck.txt
+|           |   swae.build.ex.cache
+|           |   
+|           +---compressed
+|           |       04zbbzlqvt-{0}-4yeylysx5e-4yeylysx5e.gz
+|           |       0ljw325l4r-{0}-64cq8u34do-64cq8u34do.gz
+|           |       0mjjhm1mp3-{0}-y8u4pbwh6x-y8u4pbwh6x.gz
+|           |       0qycsoojbj-{0}-wdaa1zqisq-wdaa1zqisq.gz
+|           |       0tqgwu861o-{0}-ju7fbcnyrf-ju7fbcnyrf.gz
+|           |       1iugq1cb99-{0}-64mzm9wur0-64mzm9wur0.gz
+|           |       212r9gnrzt-{0}-h9a6eg3ocg-h9a6eg3ocg.gz
+|           |       26o0g0iyhs-{0}-remo2vvcu9-remo2vvcu9.gz
+|           |       2re6db4zd6-{0}-hz84bvbcfo-hz84bvbcfo.gz
+|           |       2tx8f3c27l-{0}-n8zc1jjhtg-n8zc1jjhtg.gz
+|           |       2yb80qtk7v-{0}-0om26dbibs-0om26dbibs.gz
+|           |       3ctheu7fpx-{0}-ukns3rbwpv-ukns3rbwpv.gz
+|           |       3dcm3j21bw-{0}-lqp7swsuqa-lqp7swsuqa.gz
+|           |       3v23t66176-{0}-dln0cqmbjc-dln0cqmbjc.gz
+|           |       41pmgd0y73-{0}-8n25m154lr-8n25m154lr.gz
+|           |       4aj6lzv5ul-{0}-wol7n60s6g-wol7n60s6g.gz
+|           |       4ee12rg2b5-{0}-551j7u0lsi-551j7u0lsi.gz
+|           |       4mcf8ra372-{0}-p80zpw7syk-p80zpw7syk.gz
+|           |       4xmsyq51gh-{0}-o2b6ez1aqo-o2b6ez1aqo.gz
+|           |       5i01dbrei8-{0}-l4e26qboo9-l4e26qboo9.gz
+|           |       5nad39mo6x-{0}-q6bs80knzf-q6bs80knzf.gz
+|           |       5pjm8o2drb-{0}-g69zghtmyk-g69zghtmyk.gz
+|           |       5q61duykjb-{0}-4vsq6horzt-4vsq6horzt.gz
+|           |       5vfiv1aizk-{0}-ktpki4yre1-ktpki4yre1.gz
+|           |       67bka0yjmx-{0}-m13m8ndml1-m13m8ndml1.gz
+|           |       73n8n8dxm3-{0}-zuypy1t5g4-zuypy1t5g4.gz
+|           |       79cvnhfykr-{0}-j14krphkmh-j14krphkmh.gz
+|           |       7i94f268h0-{0}-uc32mvzg2o-uc32mvzg2o.gz
+|           |       7qp4ix336d-{0}-psxl07vst7-psxl07vst7.gz
+|           |       80ekz56y63-{0}-mydqa176zm-mydqa176zm.gz
+|           |       8t5cdc641j-{0}-01cm5bgmie-01cm5bgmie.gz
+|           |       8wmqpdaixh-{0}-3uk31b3un6-3uk31b3un6.gz
+|           |       962ozfwg0m-{0}-pnhub7dsu1-pnhub7dsu1.gz
+|           |       9eep0ey4yv-{0}-7fnyto9ub8-7fnyto9ub8.gz
+|           |       9f1f1fo6ai-{0}-oj8cy9komf-oj8cy9komf.gz
+|           |       9gqm18dlat-{0}-1lb60ii5ob-1lb60ii5ob.gz
+|           |       9irn8z8x28-{0}-huqqt3nnpg-huqqt3nnpg.gz
+|           |       9jidnt5u6i-{0}-o0q3dpbp9v-o0q3dpbp9v.gz
+|           |       9m6nwmtqbd-{0}-kr6iwcy9c7-kr6iwcy9c7.gz
+|           |       9th850rdbf-{0}-vy82bn1ixa-vy82bn1ixa.gz
+|           |       aekh34q566-{0}-l1xnjgcvqp-l1xnjgcvqp.gz
+|           |       alxhadpt88-{0}-xbinkc44k0-xbinkc44k0.gz
+|           |       at9pfoztfj-{0}-dfk1e8tf74-dfk1e8tf74.gz
+|           |       b032koffm8-{0}-t7dvwaib64-t7dvwaib64.gz
+|           |       bkisowh5on-{0}-f78mrhp5t2-f78mrhp5t2.gz
+|           |       c8u3myc65g-{0}-31vfpggkak-31vfpggkak.gz
+|           |       cg0ll6xm99-{0}-qxnm3o6c3f-qxnm3o6c3f.gz
+|           |       ct2linzec2-{0}-hcp95is1yx-hcp95is1yx.gz
+|           |       cwkgwhrhqt-{0}-6yw0nkdncv-6yw0nkdncv.gz
+|           |       djurheu1zl-{0}-25k66bri4a-25k66bri4a.gz
+|           |       dm9ostwr0j-{0}-p3r5q8t5jl-p3r5q8t5jl.gz
+|           |       dnbeunn86o-{0}-6dljq8jxux-6dljq8jxux.gz
+|           |       dya13dve0c-{0}-jo77dstvud-jo77dstvud.gz
+|           |       egwfkw95zd-{0}-rpbb2mz5gc-rpbb2mz5gc.gz
+|           |       eya58zvwy2-{0}-x8f9n36i85-x8f9n36i85.gz
+|           |       flpcieunvi-{0}-6oe0aovx9s-6oe0aovx9s.gz
+|           |       fm87f0cobj-{0}-uq2kfcni7l-uq2kfcni7l.gz
+|           |       fp688q04fl-{0}-o0yicqtmsx-o0yicqtmsx.gz
+|           |       fz0i4jbxp6-{0}-2awbiefmo3-2awbiefmo3.gz
+|           |       h7z3sp5wg3-{0}-wr3kiwjps6-wr3kiwjps6.gz
+|           |       hvglnzxmm3-{0}-mrbol2jc2e-mrbol2jc2e.gz
+|           |       idpci8ffa1-{0}-udo8azvoi1-udo8azvoi1.gz
+|           |       igbd7z1u3a-{0}-ugvifhnf7y-ugvifhnf7y.gz
+|           |       igt4ole2e8-{0}-3ivdzbv5ac-3ivdzbv5ac.gz
+|           |       jqxeb2wia5-{0}-phxzyuerlg-phxzyuerlg.gz
+|           |       ju8qx74iu0-{0}-9mypwz37k9-9mypwz37k9.gz
+|           |       km87umpq3c-{0}-arti89ehry-arti89ehry.gz
+|           |       ks6kqnhe0z-{0}-esa8x2cbi4-esa8x2cbi4.gz
+|           |       kxr8o4fai6-{0}-eads1zzpfz-eads1zzpfz.gz
+|           |       l1qceuv7k4-{0}-8mite2i6v6-8mite2i6v6.gz
+|           |       l32ydruh10-{0}-um91ffl2jv-um91ffl2jv.gz
+|           |       l65rvxh9md-{0}-kkuamohesm-kkuamohesm.gz
+|           |       lcfk1xxyny-{0}-it0dpe6yy0-it0dpe6yy0.gz
+|           |       lebm50nd4j-{0}-e3a6gtdk36-e3a6gtdk36.gz
+|           |       lgbgcsok0a-{0}-ncda7zel4d-ncda7zel4d.gz
+|           |       lr7hbf86hp-{0}-huqqt3nnpg-huqqt3nnpg.gz
+|           |       muwzvznt8j-{0}-vph0vr7k7c-vph0vr7k7c.gz
+|           |       nde8spwoli-{0}-dtoz78fwyp-dtoz78fwyp.gz
+|           |       npqqea6j62-{0}-i6bv3sn0mf-i6bv3sn0mf.gz
+|           |       nuuymixi16-{0}-m44qdjjav5-m44qdjjav5.gz
+|           |       o2l5mp2b4h-{0}-sx21d0yfdu-sx21d0yfdu.gz
+|           |       o3ddm4jq8h-{0}-jzk5l18c0n-jzk5l18c0n.gz
+|           |       o85hdrehm3-{0}-wjof9x9b6y-wjof9x9b6y.gz
+|           |       ogh8oatcmg-{0}-mj44722s3d-mj44722s3d.gz
+|           |       ozxdmmpz9z-{0}-g5qh6362rn-g5qh6362rn.gz
+|           |       p9y03gebyt-{0}-52kz9ljvdm-52kz9ljvdm.gz
+|           |       pb0tmeibiz-{0}-n49298s7nv-n49298s7nv.gz
+|           |       pg2xlzmelu-{0}-62mmdwtvmg-62mmdwtvmg.gz
+|           |       pgi4ux3xny-{0}-qchjrpvq4f-qchjrpvq4f.gz
+|           |       pr5kksxbxx-{0}-xdcjuym9cq-xdcjuym9cq.gz
+|           |       punhffdph9-{0}-cwhxanudxq-cwhxanudxq.gz
+|           |       pz9txpv93j-{0}-hzp0b9zueu-hzp0b9zueu.gz
+|           |       q4p7a0n2ut-{0}-dt2szo9uz9-dt2szo9uz9.gz
+|           |       q5ah1fqbuu-{0}-6ecpp3itd3-6ecpp3itd3.gz
+|           |       q5xx8omk2s-{0}-xs1jtf0zj7-xs1jtf0zj7.gz
+|           |       qnrgyhqkgt-{0}-ugpj0h63vm-ugpj0h63vm.gz
+|           |       qrx0yesj6m-{0}-lelxeswugv-lelxeswugv.gz
+|           |       ra5bbq3gpb-{0}-gvyoaza9qi-gvyoaza9qi.gz
+|           |       rt92pznzgy-{0}-6nh3v3qce0-6nh3v3qce0.gz
+|           |       ru5jhp9t2w-{0}-quqnv1vzq3-quqnv1vzq3.gz
+|           |       s3rdnbo6oz-{0}-bymgtihsn6-bymgtihsn6.gz
+|           |       s4uis9jhdn-{0}-x7nd6x66lq-x7nd6x66lq.gz
+|           |       sgzlx2a3ad-{0}-t4u5wd2tsy-t4u5wd2tsy.gz
+|           |       slrsuf8bcb-{0}-hgqbsi1zpc-hgqbsi1zpc.gz
+|           |       sqr4v3htsf-{0}-61n19gt1b8-61n19gt1b8.gz
+|           |       srhfexatus-{0}-ri8bjv7xhc-ri8bjv7xhc.gz
+|           |       svi0nxwpm7-{0}-mrh7zw5etn-mrh7zw5etn.gz
+|           |       t6onk99hub-{0}-gs6econi6j-gs6econi6j.gz
+|           |       tbjk5dbfs5-{0}-77c5hwer38-77c5hwer38.gz
+|           |       tt1vpl3upt-{0}-g73jtwf4k7-g73jtwf4k7.gz
+|           |       u58sd8tslr-{0}-f603cu9xl4-f603cu9xl4.gz
+|           |       ug0zhhyntn-{0}-5gyd274xf4-5gyd274xf4.gz
+|           |       uu482hnslz-{0}-a67wzgeg7d-a67wzgeg7d.gz
+|           |       uwt1p2msty-{0}-kkvs4tob3g-kkvs4tob3g.gz
+|           |       vkp93q9tk8-{0}-0wbhtckp7y-0wbhtckp7y.gz
+|           |       vxi16u05fg-{0}-50xgztx4jw-50xgztx4jw.gz
+|           |       w8hje665gt-{0}-l8lgg36wej-l8lgg36wej.gz
+|           |       w9zmw1w30e-{0}-mthcweakzd-mthcweakzd.gz
+|           |       wgkp3h6lkb-{0}-1mxr0jil36-1mxr0jil36.gz
+|           |       x4jbiwxqwv-{0}-46gvqh3gbt-46gvqh3gbt.gz
+|           |       x95cqyozv4-{0}-lhwix0t11r-lhwix0t11r.gz
+|           |       xdseiio4hp-{0}-7w2dqucb3f-7w2dqucb3f.gz
+|           |       xhjpcuctsz-{0}-kg0k88stpx-kg0k88stpx.gz
+|           |       xit731jzb9-{0}-6p1tq9iise-6p1tq9iise.gz
+|           |       xvp4o4trbk-{0}-9mjge4k9oh-9mjge4k9oh.gz
+|           |       y06msyj08m-{0}-b2wqzekhpr-b2wqzekhpr.gz
+|           |       yedmkcd38u-{0}-qmsyg1yext-qmsyg1yext.gz
+|           |       yfirvg62f9-{0}-8alk8fpi4z-8alk8fpi4z.gz
+|           |       yq1ap4p3a1-{0}-tmgbyuzsh9-tmgbyuzsh9.gz
+|           |       yrwiocaeih-{0}-v2m94dbshg-v2m94dbshg.gz
+|           |       ywlzy74cdi-{0}-g0d9gzxuh2-g0d9gzxuh2.gz
+|           |       z632rq9ypw-{0}-5uy52xww2m-5uy52xww2m.gz
+|           |       z75b66k5wf-{0}-vmpexs95qn-vmpexs95qn.gz
+|           |       zipgfpd22v-{0}-3boj64j8px-3boj64j8px.gz
+|           |       znfteyjk9s-{0}-x50gjve0wr-x50gjve0wr.gz
+|           |       zqkzs886rx-{0}-403gr8k62m-403gr8k62m.gz
+|           |       
+|           +---ref
+|           |       MCA_HOROSCOPE_CS.dll
+|           |       
+|           +---refint
+|           |       MCA_HOROSCOPE_CS.dll
+|           |       
+|           +---scopedcss
+|           |   +---bundle
+|           |   |       MCA_HOROSCOPE_CS.styles.css
+|           |   |       
+|           |   +---Pages
+|           |   |   \---Shared
+|           |   |           _Layout.cshtml.rz.scp.css
+|           |   |           
+|           |   \---projectbundle
+|           |           MCA_HOROSCOPE_CS.bundle.scp.css
+|           |           
+|           \---staticwebassets
+|                   msbuild.build.MCA_HOROSCOPE_CS.props
+|                   msbuild.buildMultiTargeting.MCA_HOROSCOPE_CS.props
+|                   msbuild.buildTransitive.MCA_HOROSCOPE_CS.props
+|                   msbuild.MCA_HOROSCOPE_CS.Microsoft.AspNetCore.StaticWebAssetEndpoints.props
+|                   msbuild.MCA_HOROSCOPE_CS.Microsoft.AspNetCore.StaticWebAssets.props
+|                   
++---Pages
+|   |   Error.cshtml
+|   |   Error.cshtml.cs
+|   |   Index.cshtml
+|   |   Index.cshtml.cs
+|   |   Privacy.cshtml
+|   |   Privacy.cshtml.cs
+|   |   _ViewImports.cshtml
+|   |   _ViewStart.cshtml
+|   |   
+|   +---ADMIN
+|   +---ASPECTS
+|   |       AspectMatrix.cshtml
+|   |       AspectMatrix.cshtml.cs
+|   |       Aspects.cshtml
+|   |       Aspects.cshtml.cs
+|   |       
+|   +---ASTRO
+|   |   |   AstrologyCore.cs
+|   |   |   ReadingEntry.cs
+|   |   |   
+|   |   +---DATA
+|   |   |       readings.json
+|   |   |       
+|   |   \---Ephermeris
+|   |           extra_planets.csv
+|   |           extra_planets.txt
+|   |           semo_18.se1
+|   |           sepl_18.se1
+|   |           swetest.exe
+|   |           
+|   +---CALENDAR
+|   |       IProgressionService.cs
+|   |       ProgressionCalculator.cshtml
+|   |       ProgressionCalculator.cshtml.cs
+|   |       ProgressionDateViewModel.cs
+|   |       ProgressionService.cs
+|   |       YearMonthDay.cs
+|   |       
+|   +---FRAMESET
+|   |   +---FOOTER
+|   |   +---HEADER
+|   |   \---LEFT_NAV
+|   +---HOROSCOPE
+|   |       Chart.cshtml
+|   |       Chart.cshtml.cs
+|   |       Horoscope.cshtml
+|   |       Horoscope.cshtml.cs
+|   |       
+|   +---LOGON
+|   +---PLANETS
+|   |       Planets.cshtml
+|   |       Planets.cshtml.cs
+|   |       
+|   +---RADIX
+|   |       Calculate.cshtml
+|   |       Calculate.cshtml.cs
+|   |       RadixResult.cshtml
+|   |       RadixResult.cshtml.cs
+|   |       
+|   \---Shared
+|           _Layout.cshtml
+|           _Layout.cshtml.css
+|           _ValidationScriptsPartial.cshtml
+|           
++---Properties
+|       launchSettings.json
+|       serviceDependencies.json
+|       serviceDependencies.local.json
+|       serviceDependencies.local.json.user
+|       
++---Services
+|       HoroscopeService.cs
+|       PlanetService.cs
+|       RadixRenderer.cs
+|       RadixService.cs
+|       UserRadixDataService.cs
+|       
+\---wwwroot
+    |   favicon.ico
+    |   
+    +---css
+    |   |   site.css
+    |   |   
+    |   \---HOROSCOPE
+    |           AspectGrid.css
+    |           Layout_Horoscope.css
+    |           
+    +---images
+    |   |   AstrologicalSymbols.zip
+    |   |   astrology-symbols-etsy.svg
+    |   |   astrology-symbols.svg
+    |   |   
+    |   \---AstrologicalSymbols
+    |       \---Astrological Symbols
+    |           +---AI
+    |           |       Astronomy Symbols Set.ai
+    |           |       
+    |           +---EPS
+    |           |       Astronomy Symbols Set.eps
+    |           |       
+    |           +---JPG
+    |           |       Admetos.jpg
+    |           |       Amor.jpg
+    |           |       Amphitrite.jpg
+    |           |       Apollon.jpg
+    |           |       Aquarius.jpg
+    |           |       Aries.jpg
+    |           |       Ascendant.jpg
+    |           |       Ascending Node.jpg
+    |           |       Astraea.jpg
+    |           |       Bellona.jpg
+    |           |       Binovile.jpg
+    |           |       Biquintile.jpg
+    |           |       Biseptile.jpg
+    |           |       Black Moon Lilith.jpg
+    |           |       Cancer.jpg
+    |           |       Capricorn.jpg
+    |           |       Cardinal.jpg
+    |           |       Centile.jpg
+    |           |       Ceres.jpg
+    |           |       Chaos.jpg
+    |           |       Chariklo.jpg
+    |           |       Chiron.jpg
+    |           |       Comet Symbol.jpg
+    |           |       Conjunction.jpg
+    |           |       Cupido.jpg
+    |           |       Cyllarus.jpg
+    |           |       Decile.jpg
+    |           |       Descending Node.jpg
+    |           |       Earth.jpg
+    |           |       Egeria.jpg
+    |           |       Eris.jpg
+    |           |       Eunomia.jpg
+    |           |       Fides.jpg
+    |           |       First Quarter Moon.jpg
+    |           |       Fixed.jpg
+    |           |       Flora.jpg
+    |           |       Fortuna.jpg
+    |           |       Full Moon.jpg
+    |           |       Gemini.jpg
+    |           |       Gonggong.jpg
+    |           |       Hades.jpg
+    |           |       Haumea.jpg
+    |           |       Hebe.jpg
+    |           |       Hygiea.jpg
+    |           |       Hylonome.jpg
+    |           |       Irene.jpg
+    |           |       Iris.jpg
+    |           |       Ixion.jpg
+    |           |       Juno.jpg
+    |           |       Jupiter.jpg
+    |           |       Kronos.jpg
+    |           |       Last Quarter Moon.jpg
+    |           |       Leo.jpg
+    |           |       Leukothea.jpg
+    |           |       Libra.jpg
+    |           |       Lot of Fortune.jpg
+    |           |       Lunar Eclipse.jpg
+    |           |       Makemake.jpg
+    |           |       Mars.jpg
+    |           |       Melpomene.jpg
+    |           |       Mercury.jpg
+    |           |       Metis.jpg
+    |           |       Midheaven.jpg
+    |           |       Moon.jpg
+    |           |       Neptune.jpg
+    |           |       Nessus.jpg
+    |           |       New Moon.jpg
+    |           |       Novile.jpg
+    |           |       Occultation.jpg
+    |           |       Opposition.jpg
+    |           |       Orcus.jpg
+    |           |       Pallas.jpg
+    |           |       Parthenope.jpg
+    |           |       Pholus.jpg
+    |           |       Pisces.jpg
+    |           |       Pluto.jpg
+    |           |       Poseidon.jpg
+    |           |       Proserpina Asteroid.jpg
+    |           |       Proserpina Planet.jpg
+    |           |       Psyche.jpg
+    |           |       Quadranovile.jpg
+    |           |       Quaoar.jpg
+    |           |       Quincunx.jpg
+    |           |       Quintile.jpg
+    |           |       Retrograde Motion.jpg
+    |           |       Ringed Planet.jpg
+    |           |       Sagittarius.jpg
+    |           |       Salacia.jpg
+    |           |       Saturn.jpg
+    |           |       Scorpio.jpg
+    |           |       Sedna.jpg
+    |           |       Semi Square.jpg
+    |           |       Semisextile.jpg
+    |           |       Septile.jpg
+    |           |       Serpent Holder.jpg
+    |           |       Sesquiquadrate.jpg
+    |           |       Sextile.jpg
+    |           |       Solar Apogee.jpg
+    |           |       Square.jpg
+    |           |       Star.jpg
+    |           |       Sun.jpg
+    |           |       Taurus.jpg
+    |           |       Thetis.jpg
+    |           |       Transpluto.jpg
+    |           |       Tredecile.jpg
+    |           |       Trine.jpg
+    |           |       Triseptile.jpg
+    |           |       True Black Moon Lilith.jpg
+    |           |       True White Moon.jpg
+    |           |       Undecile.jpg
+    |           |       Uranus.jpg
+    |           |       Varda.jpg
+    |           |       Varuna.jpg
+    |           |       Venus.jpg
+    |           |       Vertex.jpg
+    |           |       Vesta.jpg
+    |           |       Victoria.jpg
+    |           |       Vigintile.jpg
+    |           |       Virgo.jpg
+    |           |       Volcanus.jpg
+    |           |       Waning Crescent.jpg
+    |           |       Waning Gibbous.jpg
+    |           |       Waxing Crescent.jpg
+    |           |       Waxing Gibbous.jpg
+    |           |       White Moon Selena.jpg
+    |           |       Zeus.jpg
+    |           |       
+    |           +---PNG
+    |           |       Admetos.png
+    |           |       Amor.png
+    |           |       Amphitrite.png
+    |           |       Apollon.png
+    |           |       Aquarius.png
+    |           |       Aries.png
+    |           |       Ascendant.png
+    |           |       Ascending Node.png
+    |           |       Astraea.png
+    |           |       Bellona.png
+    |           |       Binovile.png
+    |           |       Biquintile.png
+    |           |       Biseptile.png
+    |           |       Black Moon Lilith.png
+    |           |       Cancer.png
+    |           |       Capricorn.png
+    |           |       Cardinal.png
+    |           |       Centile.png
+    |           |       Ceres.png
+    |           |       Chaos.png
+    |           |       Chariklo.png
+    |           |       Comet Symbol.png
+    |           |       Conjunction.png
+    |           |       Cupido.png
+    |           |       Cyllarus.png
+    |           |       Decile.png
+    |           |       Descending Node.png
+    |           |       Earth.png
+    |           |       Egeria.png
+    |           |       Eris.png
+    |           |       Eunomia.png
+    |           |       Fides.png
+    |           |       First Quarter Moon.png
+    |           |       Fixed.png
+    |           |       Flora.png
+    |           |       Fortuna.png
+    |           |       Full Moon.png
+    |           |       Gemini.png
+    |           |       Gonggong.png
+    |           |       Hades.png
+    |           |       Haumea.png
+    |           |       Hebe.png
+    |           |       Hygiea.png
+    |           |       Hylonome.png
+    |           |       Irene.png
+    |           |       Iris.png
+    |           |       Ixion.png
+    |           |       Juno.png
+    |           |       Jupiter.png
+    |           |       Kronos.png
+    |           |       Last Quarter Moon.png
+    |           |       Leo.png
+    |           |       Leukothea.png
+    |           |       Libra.png
+    |           |       Lot of Fortune.png
+    |           |       Lunar Eclipse.png
+    |           |       Makemake.png
+    |           |       Mars.png
+    |           |       Melpomene.png
+    |           |       Mercury.png
+    |           |       Metis.png
+    |           |       Midheaven.png
+    |           |       Moon.png
+    |           |       Neptune.png
+    |           |       Nessus.png
+    |           |       New Moon.png
+    |           |       Novile.png
+    |           |       Occultation.png
+    |           |       Opposition.png
+    |           |       Orcus.png
+    |           |       Pallas.png
+    |           |       Parthenope.png
+    |           |       Pholus.png
+    |           |       Pisces.png
+    |           |       Pluto.png
+    |           |       Poseidon.png
+    |           |       Proserpina Asteroid.png
+    |           |       Proserpina Planet.png
+    |           |       Psyche.png
+    |           |       Quadranovile.png
+    |           |       Quaoar.png
+    |           |       Quincunx.png
+    |           |       Quintile.png
+    |           |       Retrograde Motion.png
+    |           |       Ringed Planet.png
+    |           |       Sagittarius.png
+    |           |       Salacia.png
+    |           |       Saturn.png
+    |           |       Scorpio.png
+    |           |       Sedna.png
+    |           |       Semi Square.png
+    |           |       Semisextile.png
+    |           |       Septile.png
+    |           |       Serpent Holder.png
+    |           |       Sesquiquadrate.png
+    |           |       Sextile.png
+    |           |       Solar Apogee.png
+    |           |       Square.png
+    |           |       Star.png
+    |           |       Sun.png
+    |           |       Taurus.png
+    |           |       Thetis.png
+    |           |       Transpluto.png
+    |           |       Tredecile.png
+    |           |       Trine.png
+    |           |       Triseptile.png
+    |           |       True Black Moon Lilith.png
+    |           |       True White Moon.png
+    |           |       Undecile.png
+    |           |       Uranus.png
+    |           |       Varda.png
+    |           |       Varuna.png
+    |           |       Venus.png
+    |           |       Vertex.png
+    |           |       Vesta.png
+    |           |       Victoria.png
+    |           |       Vigintile.png
+    |           |       Virgo.png
+    |           |       Volcanus.png
+    |           |       Waning Crescent.png
+    |           |       Waning Gibbous.png
+    |           |       Waxing Crescent.png
+    |           |       Waxing Gibbous.png
+    |           |       White Moon Selena.png
+    |           |       Zeus.png
+    |           |       
+    |           \---SVG
+    |                   Admetos.svg
+    |                   Amor.svg
+    |                   Amphitrite.svg
+    |                   Apollon.svg
+    |                   Aquarius.svg
+    |                   Aries.svg
+    |                   Ascendant.svg
+    |                   Ascending Node.svg
+    |                   Astraea.svg
+    |                   Bellona.svg
+    |                   Binovile.svg
+    |                   Biquintile.svg
+    |                   Biseptile.svg
+    |                   Black Moon Lilith.svg
+    |                   Cancer.svg
+    |                   Capricorn.svg
+    |                   Cardinal.svg
+    |                   Centile.svg
+    |                   Ceres.svg
+    |                   Chaos.svg
+    |                   Chariklo.svg
+    |                   Comet Symbol.svg
+    |                   Conjunction.svg
+    |                   Cupido.svg
+    |                   Cyllarus.svg
+    |                   Decile.svg
+    |                   Descending Node.svg
+    |                   Earth.svg
+    |                   Egeria.svg
+    |                   Eris.svg
+    |                   Eunomia.svg
+    |                   Fides.svg
+    |                   First Quarter Moon.svg
+    |                   Fixed.svg
+    |                   Flora.svg
+    |                   Fortuna.svg
+    |                   Full Moon.svg
+    |                   Gemini.svg
+    |                   Gonggong.svg
+    |                   Hades.svg
+    |                   Haumea.svg
+    |                   Hebe.svg
+    |                   Hygiea.svg
+    |                   Hylonome.svg
+    |                   Irene.svg
+    |                   Iris.svg
+    |                   Ixion.svg
+    |                   Juno.svg
+    |                   Jupiter.svg
+    |                   Kronos.svg
+    |                   Last Quarter Moon.svg
+    |                   Leo.svg
+    |                   Leukothea.svg
+    |                   Libra.svg
+    |                   Lot of Fortune.svg
+    |                   Lunar Eclipse.svg
+    |                   Makemake.svg
+    |                   Mars.svg
+    |                   Melpomene.svg
+    |                   Mercury.svg
+    |                   Metis.svg
+    |                   Midheaven.svg
+    |                   Moon.svg
+    |                   Neptune.svg
+    |                   Nessus.svg
+    |                   New Moon.svg
+    |                   Novile.svg
+    |                   Occultation.svg
+    |                   Opposition.svg
+    |                   Orcus.svg
+    |                   Pallas.svg
+    |                   Parthenope.svg
+    |                   Pholus.svg
+    |                   Pisces.svg
+    |                   Pluto.svg
+    |                   Poseidon.svg
+    |                   Proserpina Asteroid.svg
+    |                   Proserpina Planet.svg
+    |                   Psyche.svg
+    |                   Quadranovile.svg
+    |                   Quaoar.svg
+    |                   Quincunx.svg
+    |                   Quintile.svg
+    |                   Retrograde Motion.svg
+    |                   Ringed Planet.svg
+    |                   Sagittarius.svg
+    |                   Salacia.svg
+    |                   Saturn.svg
+    |                   Scorpio.svg
+    |                   Sedna.svg
+    |                   Semi Square.svg
+    |                   Semisextile.svg
+    |                   Septile.svg
+    |                   Serpent Holder.svg
+    |                   Sesquiquadrate.svg
+    |                   Sextile.svg
+    |                   Solar Apogee.svg
+    |                   Square.svg
+    |                   Star.svg
+    |                   Sun.svg
+    |                   Taurus.svg
+    |                   Thetis.svg
+    |                   Transpluto.svg
+    |                   Tredecile.svg
+    |                   Trine.svg
+    |                   Triseptile.svg
+    |                   True Black Moon Lilith.svg
+    |                   True White Moon.svg
+    |                   Undecile.svg
+    |                   Uranus.svg
+    |                   Varda.svg
+    |                   Varuna.svg
+    |                   Venus.svg
+    |                   Vertex.svg
+    |                   Vesta.svg
+    |                   Victoria.svg
+    |                   Vigintile.svg
+    |                   Virgo.svg
+    |                   Volcanus.svg
+    |                   Waning Crescent.svg
+    |                   Waning Gibbous.svg
+    |                   Waxing Crescent.svg
+    |                   Waxing Gibbous.svg
+    |                   White Moon Selena.svg
+    |                   Zeus.svg
+    |                   
+    \---js
+            calculate-radix.js
+            chart-renderer.js
+            site.js
+            

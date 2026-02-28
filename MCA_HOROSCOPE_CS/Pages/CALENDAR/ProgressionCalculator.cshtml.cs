@@ -32,9 +32,6 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
 
         public async Task<IActionResult> OnGetAsync()
         {
-            // ⭐ SET LEFT NAV SECTION TO HOROSCOPE
-            ViewData["LeftNavSection"] = "horoscope";
-
             // ⭐ LOAD USER'S BIRTH DATE FROM PROFILE
             await LoadUserBirthDateAsync();
 
@@ -62,9 +59,6 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // ⭐ SET LEFT NAV SECTION TO HOROSCOPE
-            ViewData["LeftNavSection"] = "horoscope";
-
             if (!ModelState.IsValid)
             {
                 await PopulateDropdownsAsync();

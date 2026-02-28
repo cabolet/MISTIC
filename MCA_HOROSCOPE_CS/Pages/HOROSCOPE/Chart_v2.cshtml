@@ -1,0 +1,482 @@
+﻿@page
+@model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.Chart_v2Model
+@{
+    ViewData["Title"] = "D3 Horoscoop Chart v3.9";
+    Layout = "_Global_Layout";
+    ViewData["Section"] = "HOROSCOPE";
+    var chartJsonData = string.IsNullOrEmpty(Model.ChartDataJson) ? "[]" : Model.ChartDataJson;
+}
+
+<div class="container-fluid mt-3">
+    <div class="row">
+        <div class="col-12">
+            @* Combobox & Zoom *@
+            <div class="row mb-3 no-print">
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-dark text-white d-flex justify-content-between">
+                            <strong>Radix Selectie</strong>
+                            <small>v3.9 - Color Sync OK</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-6">
+                                    <select id="radixSelector" class="form-select" onchange="loadRadix(this.value)">
+                                        @foreach (var radix in Model.SavedRadixList)
+                                        {
+                                            <option value="@radix.URD_ID" selected="@(Model.RadixData != null && radix.URD_ID == Model.RadixData.URD_ID)">
+                                                @radix.URD_Name (@radix.URD_BirthDay.ToString("dd-MM-yyyy"))
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-6 text-end">
+                                    <input type="range" class="form-range d-inline-block w-50 me-2" id="chartZoomSlider" min="50" max="200" value="100">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="resetChartZoom()">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-zoom-container" style="width: 100%; height: 85vh; background: #fff; border: 1px solid #ddd; overflow: hidden;">
+                <div id="d3-chart-container" style="width: 100%; height: 100%;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="chart-data-json">@Html.Raw(chartJsonData)</script>
+
+@section Scripts {
+    <script src="~/lib/3D/d3.min.js"></script>
+    <script>
+        // ✅ VERSION 4.0 - Simplified zodiac coloring
+        console.log('🎨 Chart v4.0 - Loading simplified zodiac coloring...');
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const data = JSON.parse(document.getElementById('chart-data-json').textContent);
+            if (!data || data.length === 0) return;
+
+            const container = document.getElementById('d3-chart-container');
+            const w = container.clientWidth, h = container.clientHeight;
+            const size = Math.min(w, h), cx = w / 2, cy = h / 2;
+            const r1 = size * 0.40, r2 = size * 0.34, rHub = size * 0.08;
+
+            const svg = d3.select('#d3-chart-container').append('svg').attr('width', '100%').attr('height', '100%').attr('viewBox', `0 0 ${w} ${h}`);
+            const mainG = svg.append('g');
+
+            const signFiles = { 'Ram':'01_Aries','Stier':'02_Taurus','Tweelingen':'03_Gemini','Kreeft':'04_Cancer','Leeuw':'05_Leo','Maagd':'06_Virgo','Weegschaal':'07_Libra','Schorpioen':'08_Scorpio','Boogschutter':'09_Sagittarius','Steenbok':'10_Capricorn','Waterman':'11_Aquarius','Vissen':'12_Pisces' };
+
+            const colors = { 
+                'fire': '#ffb3b3',    // Vuur - licht rood
+                'earth': '#d4a373',   // Aarde - licht bruin
+                'air': '#b3d9ff',     // Lucht - licht blauw  
+                'water': '#b3f0d9'    // Water - licht groen
+            };
+
+            const ascLong = data[0].long;
+
+            // Ecliptische graad → Chart positie (ASC op 9 uur)
+            function getRad(eclipticDeg) {
+                let chartAngle = 180 - (eclipticDeg - ascLong);
+                while (chartAngle < 0) chartAngle += 360;
+                while (chartAngle >= 360) chartAngle -= 360;
+                return chartAngle * (Math.PI / 180);
+            }
+
+            const arcGenerator = d3.arc().innerRadius(r2).outerRadius(r1);
+
+            const signToElement = {
+                '♈': 'fire',   '♌': 'fire',   '♐': 'fire',
+                '♉': 'earth',  '♍': 'earth',  '♑': 'earth',
+                '♊': 'air',    '♎': 'air',    '♒': 'air',
+                '♋': 'water',  '♏': 'water',  '♓': 'water'
+            };
+
+            // 1. SIMPEL: Elk huis van cusp naar cusp met kleur van cusp-teken
+            const seenSigns = new Set();
+
+            for (let i = 0; i < 12; i++) {
+                const house = data[i];
+                const nextHouse = data[(i + 1) % 12];
+
+                let startAngle = getRad(house.long);
+                let endAngle = getRad(nextHouse.long);
+
+                if (endAngle < startAngle) endAngle += 2 * Math.PI;
+
+                // Kleur: Als teken al gezien, neem volgend teken
+                let colorSign = house.symbol;
+                if (seenSigns.has(house.symbol)) {
+                    const zodiacOrder = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+                    const idx = zodiacOrder.indexOf(house.symbol);
+                    colorSign = zodiacOrder[(idx + 1) % 12];
+                } else {
+                    seenSigns.add(house.symbol);
+                }
+
+                const element = signToElement[colorSign] || 'earth';
+
+                mainG.append('path')
+                     .attr('d', arcGenerator({ startAngle, endAngle }))
+                     .attr('transform', `translate(${cx}, ${cy})`)
+                     .attr('fill', colors[element])
+                     .attr('fill-opacity', 0.5)
+                     .attr('stroke', '#fff')
+                     .attr('stroke-width', 0.5);
+            }
+
+            // 2. Huislijnen op ECHTE cusp posities
+            const getImg = (n) => `/IMAGE/HOROSCOPE/ZODIAC/SVG/${signFiles[n] || n}.svg`;
+            const sSize = size * 0.045, rSym = (r1 + r2) / 2;
+
+            for (let i = 0; i < 12; i++) {
+                const d = data[i];
+                const angle = getRad(d.long);
+
+                mainG.append('line')
+                     .attr('x1', cx).attr('y1', cy)
+                     .attr('x2', cx + r1 * Math.cos(angle))
+                     .attr('y2', cy + r1 * Math.sin(angle))
+                     .attr('stroke', '#444')
+                     .attr('stroke-width', (i % 3 === 0) ? 2 : 0.6);
+
+                // Symbool
+                mainG.append('image')
+                     .attr('href', getImg(d.signName))
+                     .attr('width', sSize).attr('height', sSize)
+                     .attr('x', cx + rSym * Math.cos(angle) - sSize/2)
+                     .attr('y', cy + rSym * Math.sin(angle) - sSize/2);
+
+                // Degree label
+                const angleDeg = angle * 180 / Math.PI;
+                const normalizedAngle = ((angleDeg % 360) + 360) % 360;
+                const isDiagonal = (i === 2 || i === 4 || i === 8 || i === 10);
+                const degRadius = r1 + size * (isDiagonal ? 0.03 : 0.02);
+
+                let textAnchor = 'middle';
+                if (normalizedAngle > 120 && normalizedAngle < 240) textAnchor = 'end';
+                else if (normalizedAngle < 60 || normalizedAngle > 300) textAnchor = 'start';
+
+                mainG.append('text')
+                     .attr('x', cx + degRadius * Math.cos(angle))
+                     .attr('y', cy + degRadius * Math.sin(angle))
+                     .attr('text-anchor', textAnchor)
+                     .attr('dominant-baseline', 'middle')
+                     .style('font-size', `${size * 0.011}px`)
+                     .style('font-weight', 'bold')
+                     .style('fill', '#333')
+                     .text(d.coord);
+            }
+
+            // 3. Intercepted (indien aanwezig)
+            data.filter(d => d.isIntercepted === 1 && d.interceptedSymbol).forEach(d => {
+                const thisHouse = data.find(h => h.nr === d.nr);
+                const nextHouse = data.find(h => h.nr === (d.nr % 12) + 1);
+                if (!thisHouse || !nextHouse) return;
+
+                let startLong = thisHouse.long, endLong = nextHouse.long;
+                if (endLong < startLong) endLong += 360;
+                const midLong = (startLong + endLong) / 2;
+                const midAngle = getRad(midLong % 360);
+
+                mainG.append('image')
+                     .attr('href', getImg(d.interceptedSignName))
+                     .attr('width', sSize * 0.7).attr('height', sSize * 0.7)
+                     .attr('x', cx + rSym * Math.cos(midAngle) - (sSize*0.7)/2)
+                     .attr('y', cy + rSym * Math.sin(midAngle) - (sSize*0.7)/2)
+                     .style('opacity', 0.6);
+            });
+
+            // 4. Hub + huisnummers
+            mainG.append('circle').attr('cx', cx).attr('cy', cy).attr('r', rHub).attr('fill', '#fff').attr('stroke', '#333');
+
+            for (let i = 0; i < 12; i++) {
+                const angle = getRad(data[i].long) - getRad((data[i].long + (data[(i+1)%12].long < data[i].long ? data[(i+1)%12].long + 360 : data[(i+1)%12].long)) / 2);
+                mainG.append('text')
+                     .attr('x', cx + rHub * 1.15 * Math.cos(angle))
+                     .attr('y', cy + rHub * 1.15 * Math.sin(angle))
+                     .attr('text-anchor', 'middle')
+                     .attr('dominant-baseline', 'middle')
+                     .attr('font-size', size * 0.014)
+                     .attr('font-weight', 'bold')
+                     .attr('fill', '#666')
+                     .text(data[i].nr);
+            }
+
+            // 5. Zoom
+            const slider = document.getElementById('chartZoomSlider');
+            slider.addEventListener('input', function() {
+                const s = this.value / 100;
+                mainG.attr('transform', `translate(${cx * (1 - s)}, ${cy * (1 - s)}) scale(${s})`);
+            });
+        });
+
+            const container = document.getElementById('d3-chart-container');
+            const w = container.clientWidth, h = container.clientHeight;
+            const size = Math.min(w, h), cx = w / 2, cy = h / 2;
+            const r1 = size * 0.40, r2 = size * 0.34, rHub = size * 0.08;
+
+            const svg = d3.select('#d3-chart-container').append('svg').attr('width', '100%').attr('height', '100%').attr('viewBox', `0 0 ${w} ${h}`);
+            const mainG = svg.append('g');
+
+            const signFiles = { 'Ram':'01_Aries','Stier':'02_Taurus','Tweelingen':'03_Gemini','Kreeft':'04_Cancer','Leeuw':'05_Leo','Maagd':'06_Virgo','Weegschaal':'07_Libra','Schorpioen':'08_Scorpio','Boogschutter':'09_Sagittarius','Steenbok':'10_Capricorn','Waterman':'11_Aquarius','Vissen':'12_Pisces' };
+
+            // ✅ CORRECTE ELEMENT KLEUREN
+            const colors = { 
+                'fire': '#ffb3b3',    // Vuur - licht rood
+                'earth': '#d4a373',   // Aarde - licht bruin
+                'air': '#b3d9ff',     // Lucht - licht blauw  
+                'water': '#b3f0d9'    // Water - licht groen
+            };
+
+            console.log('✅ Element colors restored to correct values!');
+            
+            const ascLong = data[0].long;
+
+            // ✅ CORRECTE HOEK BEREKENING
+            // Ecliptische graad → Chart positie
+            // ASC staat op 180° (9 uur, links), tekens gaan tegen de klok in
+            function getRad(eclipticDeg) {
+                // Chart angle = 180° - (ecliptic - ASC)
+                let chartAngle = 180 - (eclipticDeg - ascLong);
+
+                // Normaliseer naar 0-360
+                while (chartAngle < 0) chartAngle += 360;
+                while (chartAngle >= 360) chartAngle -= 360;
+
+                return chartAngle * (Math.PI / 180);
+            }
+
+            // ✅ ARC GENERATOR: Definieert de ring tussen inner en outer radius
+            const arcGenerator = d3.arc()
+                .innerRadius(r2)  // Binnenste straal van de zodiac ring
+                .outerRadius(r1); // Buitenste straal van de zodiac ring
+
+            // ✅ Element kleuren mapping
+            const signToElement = {
+                '♈': 'fire',   '♌': 'fire',   '♐': 'fire',
+                '♉': 'earth',  '♍': 'earth',  '♑': 'earth',
+                '♊': 'air',    '♎': 'air',    '♒': 'air',
+                '♋': 'water',  '♏': 'water',  '♓': 'water'
+            };
+
+            // 1. SIMPELE Zodiac Ring - Elk HUIS krijgt kleur van zijn cusp-teken
+            // MAAR: Als 2 huizen hetzelfde teken hebben, krijgt het 2e huis het VOLGENDE teken
+            console.log('🎨 ASC longitude:', ascLong);
+
+            // Track welke tekens we al hebben gezien
+            const seenSigns = new Set();
+
+            for (let i = 0; i < 12; i++) {
+                const house = data[i];
+                const nextHouse = data[(i + 1) % 12];
+
+                // Huis start/eind posities
+                let startAngle = getRad(house.long);
+                let endAngle = getRad(nextHouse.long);
+
+                // ✅ FIX WRAPPING: Als endAngle < startAngle, voeg 2π toe
+                // Dit zorgt dat D3 altijd counter-clockwise tekent (de korte weg)
+                if (endAngle < startAngle) {
+                    endAngle += 2 * Math.PI;
+                }
+
+                console.log(`Huis ${house.nr}: ${(startAngle * 180 / Math.PI).toFixed(1)}° → ${(endAngle * 180 / Math.PI).toFixed(1)}°`);
+
+                // Bepaal welk teken de kleur levert
+                let colorSign = house.symbol;
+
+                // Als dit teken al gebruikt is, neem het VOLGENDE teken
+                if (seenSigns.has(house.symbol)) {
+                    // Bereken volgende teken in zodiac
+                    const zodiacOrder = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+                    const currentIndex = zodiacOrder.indexOf(house.symbol);
+                    const nextIndex = (currentIndex + 1) % 12;
+                    colorSign = zodiacOrder[nextIndex];
+
+                    console.log(`  ⚠️ Dubbel ${house.signName}! Gebruik ${zodiacOrder[nextIndex]}`);
+                } else {
+                    seenSigns.add(house.symbol);
+                }
+
+                // Element kleur
+                const element = signToElement[colorSign] || 'earth';
+                const houseColor = colors[element];
+
+                console.log(`  → ${colorSign} (${element}) → ${houseColor}`);
+
+                // Teken dit huis als 1 gekleurd segment
+                const padData = arcGenerator({
+                    startAngle: startAngle,
+                    endAngle: endAngle
+                });
+
+                mainG.append('path')
+                     .attr('d', padData)
+                     .attr('transform', `translate(${cx}, ${cy})`)
+                     .attr('fill', houseColor)
+                     .attr('fill-opacity', 0.5)
+                     .attr('stroke', '#fff')
+                     .attr('stroke-width', 0.5);
+            }
+
+            // 2. Huislijnen (VASTE 30° intervallen voor Equal House systeem)
+            // MC op 12 uur (90°), ASC op 9 uur (180°), IC op 6 uur (270°), DC op 3 uur (0°)
+            for (let i = 0; i < 12; i++) {
+                const houseAngle = (180 - (i * 30)) * (Math.PI / 180);  // Fixed 30° intervals
+                const isMainAxis = (i % 3 === 0);  // ASC, IC, DSC, MC
+
+                mainG.append('line')
+                     .attr('x1', cx)
+                     .attr('y1', cy)
+                     .attr('x2', cx + r1 * Math.cos(houseAngle))
+                     .attr('y2', cy + r1 * Math.sin(houseAngle))
+                     .attr('stroke', '#444')
+                     .attr('stroke-width', isMainAxis ? 2 : 0.6);
+            }
+
+            // 3. Zodiac Symbolen & Degree Labels (OP de echte cusps!)
+            const getImg = (n) => `/IMAGE/HOROSCOPE/ZODIAC/SVG/${signFiles[n] || n}.svg`;
+            const sSize = size * 0.045, rSym = (r1 + r2) / 2;
+
+            for (let i = 0; i < 12; i++) {
+                const d = data[i];
+
+                // Symbool op ECHTE cusp positie (geroteerd met ASC)
+                const cuspAngle = getRad(d.long);
+
+                mainG.append('image')
+                     .attr('href', getImg(d.signName))
+                     .attr('width', sSize)
+                     .attr('height', sSize)
+                     .attr('x', cx + rSym * Math.cos(cuspAngle) - sSize/2)
+                     .attr('y', cy + rSym * Math.sin(cuspAngle) - sSize/2);
+
+                // Degree labels
+                const angleDeg = cuspAngle * 180 / Math.PI;
+                const normalizedAngle = ((angleDeg % 360) + 360) % 360;
+
+                // Extra distance for diagonal houses (3, 5, 9, 11)
+                const isDiagonal = (i === 2 || i === 4 || i === 8 || i === 10);
+                const baseDist = size * 0.02;
+                const extraDist = isDiagonal ? size * 0.01 : 0;
+                const degRadius = r1 + baseDist + extraDist;
+
+                const degX = cx + degRadius * Math.cos(cuspAngle);  // FIXED: use cuspAngle!
+                const degY = cy + degRadius * Math.sin(cuspAngle);  // FIXED: use cuspAngle!
+
+                // Dynamic text-anchor based on position
+                let textAnchor = 'middle';
+                if (normalizedAngle > 120 && normalizedAngle < 240) {
+                    textAnchor = 'end';  // Left side
+                } else if (normalizedAngle < 60 || normalizedAngle > 300) {
+                    textAnchor = 'start';  // Right side
+                }
+
+                mainG.append('text')
+                     .attr('x', degX)
+                     .attr('y', degY)
+                     .attr('text-anchor', textAnchor)
+                     .attr('dominant-baseline', 'middle')
+                     .style('font-size', `${size * 0.011}px`)
+                     .style('font-weight', 'bold')
+                     .style('fill', '#333')
+                     .text(d.coord);
+            }
+
+            // 4. Intercepted symbolen + gekleurde kegels
+            // GEBRUIK VASTE 30° HUIZEN (niet echte cusp graden!)
+            const interceptedData = data.filter(d => d.isIntercepted === 1 && d.interceptedSymbol);
+
+            // Arc generator voor wedges (van inner naar outer radius)
+            const wedgeGen = d3.arc()
+                .innerRadius(rHub)
+                .outerRadius(r1);
+
+            interceptedData.forEach(d => {
+                // ✅ FIX: Vind de ECHTE positie van dit huis in de data array
+                const houseIndex = data.findIndex(h => h.nr === d.nr);
+
+                if (houseIndex === -1) {
+                    console.warn(`Huis ${d.nr} niet gevonden in data!`);
+                    return;
+                }
+
+                // Huis positie in Equal House systeem
+                const houseStartAngle = (180 - (houseIndex * 30)) * (Math.PI / 180);
+
+                // Midden van het VASTE 30° huis
+                const houseMidAngle = houseStartAngle - (15 * Math.PI / 180);
+
+                // Wedge: 15° breed (±7.5° van midden)
+                const wedgeHalfWidth = 7.5 * (Math.PI / 180);
+                const wedgeStart = houseMidAngle - wedgeHalfWidth;
+                const wedgeEnd = houseMidAngle + wedgeHalfWidth;
+
+                // Kleur van het intercepted teken
+                const interceptElement = signToElement[d.interceptedSymbol] || 'earth';
+                const wedgeColor = colors[interceptElement];
+
+                console.log(`Intercepted huis ${d.nr} (array index ${houseIndex}): ${d.interceptedSignName} op ${(houseMidAngle * 180 / Math.PI).toFixed(1)}° (${interceptElement}) → ${wedgeColor}`);
+
+                // Teken gekleurde kegel/wedge
+                const wedgeData = wedgeGen({
+                    startAngle: wedgeStart,
+                    endAngle: wedgeEnd
+                });
+
+                mainG.append('path')
+                     .attr('d', wedgeData)
+                     .attr('transform', `translate(${cx}, ${cy})`)
+                     .attr('fill', wedgeColor)
+                     .attr('fill-opacity', 0.3)
+                     .attr('stroke', '#999')
+                     .attr('stroke-width', 0.5);
+
+                // Intercepted symbool op vast huismidden
+                mainG.append('image')
+                     .attr('href', getImg(d.interceptedSignName))
+                     .attr('width', sSize * 0.7)
+                     .attr('height', sSize * 0.7)
+                     .attr('x', cx + rSym * Math.cos(houseMidAngle) - (sSize*0.7)/2)
+                     .attr('y', cy + rSym * Math.sin(houseMidAngle) - (sSize*0.7)/2)
+                     .style('opacity', 0.6);
+            });
+
+            // 5. Hub (center circle)
+            mainG.append('circle').attr('cx', cx).attr('cy', cy).attr('r', rHub).attr('fill', '#fff').attr('stroke', '#333');
+
+            // 6. Huisnummers in binnenste cirkel
+            for (let i = 0; i < 12; i++) {
+                const houseNum = i + 1;
+                const houseStartAngle = (180 - (i * 30)) * (Math.PI / 180);  // Fixed 30° interval
+                const houseMidAngle = houseStartAngle - (15 * Math.PI / 180);  // Middle of house
+                const numberRadius = rHub * 1.15;
+                const numX = cx + numberRadius * Math.cos(houseMidAngle);
+                const numY = cy + numberRadius * Math.sin(houseMidAngle);
+
+                mainG.append('text')
+                     .attr('x', numX)
+                     .attr('y', numY)
+                     .attr('text-anchor', 'middle')
+                     .attr('dominant-baseline', 'middle')
+                     .attr('font-size', size * 0.014)
+                     .attr('font-weight', 'bold')
+                     .attr('fill', '#666')
+                     .text(houseNum);
+            }
+
+            // 7. Zoom
+            const slider = document.getElementById('chartZoomSlider');
+            slider.addEventListener('input', function() {
+                const s = this.value / 100;
+                mainG.attr('transform', `translate(${cx * (1 - s)}, ${cy * (1 - s)}) scale(${s})`);
+            });
+        });
+        function resetChartZoom() { document.getElementById('chartZoomSlider').value = 100; document.getElementById('chartZoomSlider').dispatchEvent(new Event('input')); }
+        function loadRadix(id) { window.location.href = `/HOROSCOPE/Chart_v2?urdId=${id}`; }
+    </script>
+}

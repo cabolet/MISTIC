@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.Runtime.Loader;
+using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,9 +12,34 @@ builder.WebHost.UseStaticWebAssets();
 
 // Razor Pages configureren en de andere projecten 'monteren'
 var mvcBuilder = builder.Services.AddRazorPages()
-    .AddRazorRuntimeCompilation();
+    .AddRazorRuntimeCompilation(options =>
+    {
+        // ENABLE RUNTIME COMPILATION FOR APPLICATION PARTS (MCA_HOROSCOPE_CS, MCA_KABALLA_CS)
+        // This makes .cshtml changes visible WITHOUT rebuild during development
+        var basePath = AppDomain.CurrentDomain.BaseDirectory;
+        var horoscopeViewsPath = Path.Combine(basePath, "..", "..", "..", "..", "MCA_HOROSCOPE_CS", "Pages");
+        var kaballaViewsPath = Path.Combine(basePath, "..", "..", "..", "..", "MCA_KABALLA_CS", "Pages");
+
+        if (Directory.Exists(horoscopeViewsPath))
+        {
+            options.FileProviders.Add(new Microsoft.Extensions.FileProviders.PhysicalFileProvider(horoscopeViewsPath));
+            Console.WriteLine($"✓ Added MCA_HOROSCOPE_CS views for runtime compilation: {horoscopeViewsPath}");
+        }
+
+        if (Directory.Exists(kaballaViewsPath))
+        {
+            options.FileProviders.Add(new Microsoft.Extensions.FileProviders.PhysicalFileProvider(kaballaViewsPath));
+            Console.WriteLine($"✓ Added MCA_KABALLA_CS views for runtime compilation: {kaballaViewsPath}");
+        }
+    });
+
+// Enable Controllers for API endpoints
+builder.Services.AddControllers();
 
 // Load ApplicationParts from current bin folder (copied by post-build event)
+Assembly? horoscopeAssembly = null;
+Assembly? kaballaAssembly = null;
+
 try
 {
     var baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -26,7 +52,7 @@ try
 
     if (File.Exists(kaballaPath))
     {
-        var kaballaAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(kaballaPath);
+        kaballaAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(kaballaPath);
         mvcBuilder.AddApplicationPart(kaballaAssembly);
         Console.WriteLine($"✓ Loaded MCA_KABALL_CS");
         Console.WriteLine($"  Assembly: {kaballaAssembly.FullName}");
@@ -44,7 +70,7 @@ try
 
     if (File.Exists(horoscopePath))
     {
-        var horoscopeAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(horoscopePath);
+        horoscopeAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(horoscopePath);
         mvcBuilder.AddApplicationPart(horoscopeAssembly);
         Console.WriteLine($"✓ Loaded MCA_HOROSCOPE_CS");
         Console.WriteLine($"  Assembly: {horoscopeAssembly.FullName}");
@@ -55,6 +81,15 @@ try
             .Take(10);
         Console.WriteLine($"  Page models found: {string.Join(", ", pageTypes)}");
 
+        // Register ProgressionService from the dynamically loaded assembly
+        var progressionServiceInterfaceType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Pages.CALENDAR.IProgressionService");
+        var progressionServiceType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Pages.CALENDAR.ProgressionService");
+        if (progressionServiceInterfaceType != null && progressionServiceType != null)
+        {
+            builder.Services.AddScoped(progressionServiceInterfaceType, progressionServiceType);
+            Console.WriteLine($"  ✓ Registered ProgressionService");
+        }
+
         // Register RadixService from the dynamically loaded assembly
         var radixServiceType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Services.RadixService");
         if (radixServiceType != null)
@@ -63,13 +98,38 @@ try
             Console.WriteLine($"  ✓ Registered RadixService");
         }
 
-        // Register ProgressionService from the dynamically loaded assembly
-        var progressionServiceInterfaceType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Pages.CALENDAR.IProgressionService");
-        var progressionServiceType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Pages.CALENDAR.ProgressionService");
-        if (progressionServiceInterfaceType != null && progressionServiceType != null)
+        // Register PlanetService from the dynamically loaded assembly
+        var planetServiceType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Services.PlanetService");
+        if (planetServiceType != null)
         {
-            builder.Services.AddScoped(progressionServiceInterfaceType, progressionServiceType);
-            Console.WriteLine($"  ✓ Registered ProgressionService");
+            builder.Services.AddScoped(planetServiceType);
+            Console.WriteLine($"  ✓ Registered PlanetService");
+        }
+
+        // Register HoroscopeService from the dynamically loaded assembly
+        var horoscopeServiceType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Services.HoroscopeService");
+        if (horoscopeServiceType != null)
+        {
+            builder.Services.AddScoped(horoscopeServiceType);
+            Console.WriteLine($"  ✓ Registered HoroscopeService");
+        }
+
+        // Register RadixRenderer from the dynamically loaded assembly
+        var radixRendererType = horoscopeAssembly.GetType("MCA_HOROSCOPE_SC.Services.RadixRenderer");
+        if (radixRendererType != null)
+        {
+            builder.Services.AddScoped(radixRendererType, sp =>
+            {
+                // RadixRenderer constructor expects ILogger<RadixRenderer>
+                // Use ILoggerFactory to create the correct generic ILogger<T>
+                var loggerFactory = sp.GetRequiredService<ILoggerFactory>();
+                var createLoggerMethod = typeof(LoggerFactoryExtensions)
+                    .GetMethod("CreateLogger", new[] { typeof(ILoggerFactory) })!
+                    .MakeGenericMethod(radixRendererType);
+                var typedLogger = createLoggerMethod.Invoke(null, new object[] { loggerFactory });
+                return Activator.CreateInstance(radixRendererType, new object[] { typedLogger! })!;
+            });
+            Console.WriteLine($"  ✓ Registered RadixRenderer");
         }
     }
     else
@@ -113,7 +173,26 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
 builder.Services.AddScoped<MCA_Shared.HELPERS.LogonHelper>();
 builder.Services.AddScoped<MCA_Shared.HELPERS.AdminHelper>();
 builder.Services.AddScoped<MCA_Shared.HELPERS.DatabaseHelper>();
-// RadixService is registered dynamically when MCA_HOROSCOPE_CS.dll is loaded
+
+// Register UserRadixDataService from the dynamically loaded assembly
+var userRadixDataServiceType = horoscopeAssembly?.GetType("MCA_HOROSCOPE_CS.Services.UserRadixDataService");
+if (userRadixDataServiceType != null)
+{
+    builder.Services.AddScoped((Type)userRadixDataServiceType, sp =>
+    {
+        var config = sp.GetRequiredService<IConfiguration>();
+        var logger = sp.GetRequiredService<ILogger<Program>>();
+        var connectionString = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(config, logger);
+        if (string.IsNullOrEmpty(connectionString))
+        {
+            throw new InvalidOperationException("Connection string for MCA_HOROSCOPE_CS is null or empty!");
+        }
+        return Activator.CreateInstance((Type)userRadixDataServiceType, new object[] { connectionString })!;
+    });
+    Console.WriteLine($"  ✓ Registered UserRadixDataService");
+}
+
+// RadixService and ProgressionService are registered dynamically when MCA_HOROSCOPE_CS.dll is loaded
 
 // Sessie-beheer (Essentieel voor taal en inloggen)
 builder.Services.AddDistributedMemoryCache();
@@ -149,17 +228,31 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles(); // Laadt CSS/Images uit wwwroot van alle gekoppelde projecten
 app.UseRouting();
+
+// Enable request body buffering to allow multiple reads of the request stream
+// This prevents "The client reset the request stream" errors with HTTP/2 and [FromBody] parameters
+app.Use(async (context, next) =>
+{
+    context.Request.EnableBuffering();
+    await next();
+});
+
 app.UseSession(); // Moet voor de taal-handler staan
 
 // Taal-handler Middleware (Centraal geregeld)
 app.Use(async (context, next) =>
 {
-    if (context.Request.Query["handler"] == "ChangeLanguage")
+    if (context.Request.Query.ContainsKey("setlang"))
     {
-        string? culture = context.Request.Query["culture"];
-        if (!string.IsNullOrEmpty(culture))
+        string? languageNumber = context.Request.Query["setlang"];
+        if (int.TryParse(languageNumber, out int lngId))
         {
-            context.Session.SetString("SelectedLanguage", culture.ToLower());
+            context.Response.Cookies.Append("SelectedLanguage", lngId.ToString(), new CookieOptions
+            {
+                Expires  = DateTimeOffset.UtcNow.AddYears(1),
+                HttpOnly = false,
+                IsEssential = true
+            });
         }
         context.Response.Redirect(context.Request.Path);
         return;
@@ -170,7 +263,38 @@ app.Use(async (context, next) =>
 app.UseAuthentication();
 app.UseAuthorization();
 
+
 app.MapRazorPages();
+app.MapControllers(); // Add this line
+
+// DEBUG ENDPOINT: Show all registered Razor Pages
+app.MapGet("/debug/routes", (Microsoft.AspNetCore.Mvc.Infrastructure.IActionDescriptorCollectionProvider provider) =>
+{
+    var routes = provider.ActionDescriptors.Items
+        .Where(x => x.AttributeRouteInfo != null)
+        .Select(x => new
+        {
+            Template = x.AttributeRouteInfo?.Template,
+            Name = x.AttributeRouteInfo?.Name,
+            DisplayName = x.DisplayName
+        })
+        .OrderBy(x => x.Template)
+        .ToList();
+
+    var html = "<html><head><title>Registered Routes</title></head><body>";
+    html += "<h1>Registered Razor Pages Routes</h1>";
+    html += "<table border='1' cellpadding='5'>";
+    html += "<tr><th>Route Template</th><th>Display Name</th></tr>";
+
+    foreach (var route in routes)
+    {
+        html += $"<tr><td>{route.Template}</td><td>{route.DisplayName}</td></tr>";
+    }
+
+    html += "</table></body></html>";
+
+    return Results.Content(html, "text/html");
+});
 
 // Default route: Ga direct naar de Homepage in het content gedeelte
 app.MapGet("/", context =>

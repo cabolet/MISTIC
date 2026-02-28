@@ -1,0 +1,188 @@
+@page
+@model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.ChartModel
+@{
+    ViewData["Title"] = "Horoscoop Kaart";
+    Layout = "_Global_Layout";
+    ViewData["Section"] = "HOROSCOPE";
+}
+
+<div class="container-fluid mt-3">
+    <div class="row">
+        <div class="col-12">
+            <h2>🌟 Horoscoop Kaart</h2>
+            
+            @* ✅ Error/Success Messages *@
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @Model.ErrorMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            
+            @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @Model.SuccessMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (Model.RadixData != null)
+    {
+        <div class="row mb-3">
+            <div class="col-12">
+                @* ✅ Radix Selector Dropdown *@
+                <div class="card">
+                    <div class="card-header">
+                        <strong>Selecteer Radix</strong>
+                    </div>
+                    <div class="card-body">
+                        <select id="radixSelector" class="form-select" onchange="loadRadix(this.value)">
+                            @foreach (var radix in Model.SavedRadixList)
+                            {
+                                var name = !string.IsNullOrEmpty(radix.URD_Name) ? radix.URD_Name : radix.URD_LastName ?? "Onbekend";
+                                var birthInfo = radix.URD_BirthDay.ToString("dd-MM-yyyy") + " " + (radix.URD_BirthTime?.ToString(@"hh\:mm") ?? "??:??");
+                                var displayText = $"{name} ({birthInfo})";
+                                
+                                <option value="@radix.URD_ID" selected="@(radix.URD_ID == Model.RadixData.URD_ID)">
+                                    @displayText
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                @* ✅ SVG Chart Container *@
+                <div class="card">
+                    <div class="card-header">
+                        <strong>Horoscoop: @Model.RadixData.URD_Name @Model.RadixData.URD_LastName</strong>
+                        <br />
+                        <small>Geboren: @Model.RadixData.URD_BirthDay.ToString("dd MMMM yyyy") om @Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm") te @Model.RadixData.URD_BirthCity</small>
+                    </div>
+
+                    @* ✅ ZOOM CONTROLS *@
+                    <div class="card-body pb-2">
+                        <div class="d-flex justify-content-center align-items-center mb-3 no-print">
+                            <label for="chartZoomSlider" class="form-label me-2 mb-0">
+                                <i class="bi bi-zoom-in"></i> Zoom: <span id="chartZoomValue">100</span>%
+                            </label>
+                            <input type="range" class="form-range" id="chartZoomSlider" min="50" max="200" value="100" step="5" style="width: 250px;">
+                            <button class="btn btn-sm btn-outline-secondary ms-2" onclick="resetChartZoom()">
+                                <i class="bi bi-arrow-counterclockwise"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card-body text-center pt-0">
+                        @* ✅ SVG Container with optimized viewport (wider, less tall) *@
+                        <div class="chart-zoom-container" style="display: inline-block;">
+                            <svg id="horoscopeChart" width="950" height="850" xmlns="http://www.w3.org/2000/svg">
+                                <text x="475" y="425" text-anchor="middle" font-size="20" fill="#999">
+                                    Laden...
+                                </text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="alert alert-warning">
+                    Geen radix data beschikbaar. Ga naar <a href="/RADIX/Calculate">Calculate</a> om een radix aan te maken.
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/chart-renderer.js?v=@DateTime.Now.Ticks"></script>
+    <script~/lib/d3//d3.min.js</script~>
+    <script>
+        // ✅ Load chart when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            const chartData = @Html.Raw(Model.ChartDataJson);
+            console.log('Chart data loaded:', chartData);
+            console.log('chartData type:', typeof chartData);
+            console.log('chartData keys:', chartData ? Object.keys(chartData) : 'null');
+
+            // ✅ Make chartData GLOBAL for debugging
+            window.chartData = chartData;
+
+            // ✅ FIX: JSON property is "urD_ID" (camelCase of URD_ID), not "urdId"
+            if (chartData && chartData.urD_ID && chartData.urD_ID > 0) {
+                console.log('Rendering chart for URD_ID:', chartData.urD_ID);
+
+                try {
+                    renderHoroscopeChart(chartData);
+                    console.log('✅ Chart rendering completed!');
+                } catch (error) {
+                    console.error('❌ CHART RENDERING ERROR:', error);
+                    console.error('Stack:', error.stack);
+                }
+            } else {
+                console.warn('No valid chart data available. chartData:', chartData);
+                // ✅ Show error message in SVG
+                const svg = document.getElementById('horoscopeChart');
+                if (svg) {
+                    svg.innerHTML = '<text x="400" y="400" text-anchor="middle" font-size="16" fill="red">Geen chart data beschikbaar. Selecteer een radix.</text>';
+                }
+            }
+        });
+
+        // ✅ Reload chart when radix selection changes
+        function loadRadix(urdId) {
+            if (urdId) {
+                window.location.href = `/HOROSCOPE/Chart?urdId=${urdId}`;
+            }
+        }
+
+        // ✅ ZOOM FUNCTIONALITY (like AspectMatrix)
+        const chartZoomSlider = document.getElementById('chartZoomSlider');
+        const chartZoomValue = document.getElementById('chartZoomValue');
+        const chartContainer = document.querySelector('.chart-zoom-container');
+
+        if (chartZoomSlider && chartContainer) {
+            chartZoomSlider.addEventListener('input', function() {
+                const zoom = this.value;
+                chartZoomValue.textContent = zoom;
+                chartContainer.style.transform = `scale(${zoom / 100})`;
+                chartContainer.style.transformOrigin = 'top center';  // ✅ CENTERED!
+            });
+        }
+
+        function resetChartZoom() {
+            if (chartZoomSlider && chartContainer) {
+                chartZoomSlider.value = 100;
+                chartZoomValue.textContent = 100;
+                chartContainer.style.transform = 'scale(1)';
+            }
+        }
+    </script>
+
+    <style>
+        /* Zoom transition - CENTERED! */
+        .chart-zoom-container {
+            transition: transform 0.2s ease-in-out;
+            transform-origin: top center;
+        }
+
+        /* Print: hide zoom controls */
+        @@media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+}

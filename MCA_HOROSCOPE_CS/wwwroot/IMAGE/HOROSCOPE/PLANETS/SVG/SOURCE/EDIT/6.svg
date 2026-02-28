@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 135.49001 144.34592"
+   version="1.1"
+   id="svg11"
+   sodipodi:docname="6.svg"
+   width="135.49001"
+   height="144.34592"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs11" />
+  <sodipodi:namedview
+     id="namedview11"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="3.5248737"
+     inkscape:cx="68.371243"
+     inkscape:cy="112.77"
+     inkscape:current-layer="svg11" />
+  <g
+     id="Слой_2"
+     data-name="Слой 2"
+     transform="translate(-45.65,0.03591717)">
+    <g
+       id="Слой_1-2"
+       data-name="Слой 1">
+      <path
+         d="M 141.88,92.48 V 13 H 126.33 V 92.48 H 69.51 l 23.16,-23.39 -5.52,-5.47 5.52,5.47 11.38,-11.49 -0.06,-0.05 a 13.38,13.38 0 0 0 1.26,-1.68 h 0.07 c 0.2,-0.36 0.33,-0.74 0.52,-1.1 0.07,-0.13 0.14,-0.23 0.21,-0.37 V 54.34 A 37.61,37.61 0 0 0 45.65,11.12 l 11,10.94 A 22.07,22.07 0 0 1 92.1,47.56 L 81.62,58.15 v 0 l -33.37,33.69 0.64,0.64 h -0.5 V 108 h 77.94 v 36.31 h 15.55 V 108 h 39.26 V 92.48 Z"
+         id="path1" />
+    </g>
+  </g>
+</svg>

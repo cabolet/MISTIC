@@ -1,0 +1,403 @@
+/* ========================================================================= */
+/* Aspect Grid Matrix Styling - Klassieke jaren '70 formulier stijl */
+/* FIXED VERSION: Vierkant, aligned, Venus/Mercurius bold */
+/* ========================================================================= */
+
+.aspect-grid-container {
+    max-width: 100%;
+    margin: 20px auto;
+    overflow-x: auto;
+}
+
+/* ✅ INTEGRATED TABLE (matrix + planeet posities samen) */
+.aspect-grid-table-integrated {
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+    border-collapse: collapse;
+    border: 2px solid #333;
+    background-color: #fff;
+    font-family: Arial, sans-serif;
+}
+
+/* ✅ Verborgen cellen (bovenste driehoek) - MET GRIDLIJNEN */
+.grid-cell.grid-hidden {
+    background-color: #f8f9fa;  /* Lichtgrijs zodat je ziet dat het disabled is */
+    border: 1px solid #ddd;     /* ✅ Gridlijnen blijven zichtbaar! */
+    opacity: 0.3;               /* Subtiel grijzig */
+}
+
+/* Header cellen (planeet symbolen) */
+.grid-corner {
+    width: 42px;
+    height: 42px;
+    background-color: #f8f9fa;
+    border: 1px solid #333;
+}
+
+.grid-header {
+    width: 42px;  /* ✅ EXACT SAME as grid-cell width! */
+    height: 42px; /* ✅ EXACT SAME as grid-cell height! */
+    text-align: center;
+    vertical-align: middle;
+    font-size: 1.8em;  /* ✅ Groot voor leesbaarheid */
+    font-weight: 600;  /* ✅ Medium bold - scherpe details */
+    background-color: #f8f9fa;  /* ✅ Lichter grijs voor contrast */
+    border: 1px solid #333;
+    padding: 0;
+    line-height: 42px;  /* ✅ Center vertically */
+    /* ✅ Arial Unicode MS heeft beste astrologische symbool support */
+    font-family: 'Arial Unicode MS', 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', Arial, sans-serif;
+    /* ✅ GEEN shadow/stroke - complexe symbolen blijven scherp */
+}
+
+/* ✅ ZEBRA STRIPING voor kolom headers (verticaal) - doorlopend van boven naar beneden */
+.aspect-grid-table-integrated thead tr th.grid-header:nth-child(even),
+.aspect-grid-table-integrated thead tr th:nth-child(even) {
+    background-color: rgba(0, 123, 255, 0.12) !important;  /* Lichtblauw voor even kolommen (iets sterker in header) */
+}
+
+/* ✅ ZEBRA STRIPING voor rij headers (horizontaal) */
+.aspect-grid-table-integrated tbody tr:nth-child(odd) th.grid-header {
+    background-color: rgba(0, 0, 0, 0.03);  /* Lichtgrijs voor oneven rijen */
+}
+
+/* ✅ PLANEET INFO HEADERS (rechts van matrix) */
+.planet-info-header {
+    background-color: #e9ecef;
+    border: 1px solid #333;
+    padding: 5px;
+    text-align: center;
+    font-size: 0.75em;
+    font-weight: bold;
+    height: 42px;  /* ✅ EXACT SAME as grid headers! */
+    vertical-align: middle;
+}
+
+/* ✅ Grid cellen - VIERKANT! */
+.grid-cell {
+    width: 42px;   /* ✅ EXACT SQUARE */
+    height: 42px;  /* ✅ EXACT SQUARE */
+    min-width: 42px;
+    max-width: 42px;
+    min-height: 42px;
+    max-height: 42px;
+    text-align: center;
+    vertical-align: middle;
+    border: 1px solid #ddd;
+    position: relative;
+    padding: 1px;
+    box-sizing: border-box;
+}
+
+/* ✅ ZEBRA STRIPING - Alternatieve kolommen (verticaal) */
+/* Selecteer alle grid cells in oneven kolommen (2, 4, 6, 8, 10, 12) */
+.aspect-grid-table-integrated tbody tr td.grid-cell:nth-child(even) {
+    background-color: rgba(0, 123, 255, 0.03);  /* Zeer lichte blauwe tint */
+}
+
+/* ✅ ZEBRA STRIPING - Alternatieve rijen (horizontaal) - OPTIONEEL */
+/* Selecteer alle rows (oneven rows krijgen subtiele tint) */
+.aspect-grid-table-integrated tbody tr:nth-child(odd) td.grid-cell {
+    background-color: rgba(0, 0, 0, 0.015);  /* Zeer lichte grijze tint */
+}
+
+/* ✅ Combinatie van kolom en rij striping (checkerboard subtiel effect) */
+.aspect-grid-table-integrated tbody tr:nth-child(odd) td.grid-cell:nth-child(even) {
+    background-color: rgba(0, 123, 255, 0.04);  /* Iets meer blauw voor kruising */
+}
+
+/* ✅ Diagonal cells blijven zwart (override striping) */
+.grid-cell.diagonal {
+    background-color: #000 !important;
+    border: 1px solid #333;
+}
+
+/* ✅ Grid-hidden cells behouden hun disabled look MAAR nemen zebra striping over */
+.grid-cell.grid-hidden {
+    opacity: 0.3;
+    border: 1px solid #ddd;
+}
+
+/* Zebra striping voor grid-hidden cells (even kolommen) */
+.aspect-grid-table-integrated tbody tr td.grid-cell.grid-hidden:nth-child(even) {
+    background-color: rgba(0, 123, 255, 0.1) !important;  /* Lichtblauw voor even kolommen */
+}
+
+/* Zebra striping voor grid-hidden cells (oneven kolommen) */
+.aspect-grid-table-integrated tbody tr td.grid-cell.grid-hidden:nth-child(odd) {
+    background-color: #f8f9fa !important;  /* Lichtgrijs (standaard disabled kleur) */
+}
+
+/* ✅ Aspect cells met kleur behouden hun kleur (override striping) */
+.grid-cell.aspect-conjunction,
+.grid-cell.aspect-sextile,
+.grid-cell.aspect-square,
+.grid-cell.aspect-trine,
+.grid-cell.aspect-opposition,
+.grid-cell.aspect-semisextile,
+.grid-cell.aspect-quincunx,
+.grid-cell.aspect-semisquare {
+    /* Aspect colors blijven dominant (zie hieronder) */
+}
+
+/* Lege cel (geen aspect) */
+.grid-cell.empty {
+    /* Geen override - zebra striping blijft zichtbaar */
+}
+
+/* Aspect symbolen in cellen */
+.aspect-symbol {
+    display: block;
+    font-size: 1.3em;
+    font-weight: bold;
+    line-height: 1;
+    margin-top: 2px;
+}
+
+/* Orb waarde (klein onder symbool) */
+.orb-value {
+    display: block;
+    font-size: 0.55em;
+    color: #666;
+    line-height: 1;
+    margin-top: 1px;
+}
+
+/* ✅ PLANEET INFO CELLEN (rechts van matrix) - EXACT SAME HEIGHT! */
+.planet-info-cell {
+    padding: 3px 6px;
+    border: 1px solid #ddd;
+    height: 42px;  /* ✅ EXACT SAME as grid-cell! */
+    min-height: 42px;
+    max-height: 42px;
+    vertical-align: middle;
+    font-size: 0.8em;
+    box-sizing: border-box;
+}
+
+/* ✅ CLEAN PLANET SYMBOLS - Arial Unicode MS voor beste symbool rendering */
+.planet-symbol-bold {
+    font-size: 1.8em !important;
+    font-weight: 600 !important;  /* ✅ Medium bold voor scherpe details */
+    /* ✅ Arial Unicode MS heeft beste astrologische symbool support */
+    font-family: 'Arial Unicode MS', 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', Arial, sans-serif !important;
+    text-align: center;
+    /* ✅ GEEN shadow of stroke - complexe symbolen blijven scherp */
+}
+
+.planet-name-cell {
+    font-size: 0.8em;
+    color: #333;
+}
+
+.sign-symbol-bold {
+    font-size: 1.5em !important;
+    font-weight: 600 !important;  /* ✅ Consistent met planeet symbolen */
+    color: #0066cc;
+    text-align: center;
+    /* ✅ Arial Unicode MS voor consistentie */
+    font-family: 'Arial Unicode MS', 'Segoe UI Symbol', 'Noto Sans Symbols 2', Arial, sans-serif !important;
+    /* ✅ GEEN shadow - scherpe rendering */
+}
+
+.planet-coord-cell {
+    font-family: 'Courier New', monospace;
+    font-size: 0.75em;
+    color: #0066cc;
+    white-space: nowrap;
+}
+
+/* Kleurcodering per aspect type */
+.grid-cell.aspect-conjunction {
+    background-color: #fff9c4;
+}
+
+.grid-cell.aspect-conjunction .aspect-symbol {
+    color: #f57f17;
+}
+
+.grid-cell.aspect-sextile {
+    background-color: #e3f2fd;
+}
+
+.grid-cell.aspect-sextile .aspect-symbol {
+    color: #1565c0;
+}
+
+.grid-cell.aspect-square {
+    background-color: #ffebee;
+}
+
+.grid-cell.aspect-square .aspect-symbol {
+    color: #c62828;
+}
+
+.grid-cell.aspect-trine {
+    background-color: #e8f5e9;
+}
+
+.grid-cell.aspect-trine .aspect-symbol {
+    color: #2e7d32;
+}
+
+.grid-cell.aspect-opposition {
+    background-color: #f3e5f5;
+}
+
+.grid-cell.aspect-opposition .aspect-symbol {
+    color: #6a1b9a;
+}
+
+.grid-cell.aspect-semisextile {
+    background-color: #e1f5fe;
+}
+
+.grid-cell.aspect-semisextile .aspect-symbol {
+    color: #01579b;
+}
+
+.grid-cell.aspect-quincunx {
+    background-color: #f5f5f5;
+}
+
+.grid-cell.aspect-quincunx .aspect-symbol {
+    color: #616161;
+}
+
+.grid-cell.aspect-semisquare {
+    background-color: #fff3e0;
+}
+
+.grid-cell.aspect-semisquare .aspect-symbol {
+    color: #e65100;
+}
+
+.grid-cell.aspect-other {
+    background-color: #fafafa;
+}
+
+.grid-cell.aspect-other .aspect-symbol {
+    color: #757575;
+}
+
+/* Hover effect voor cellen met aspecten */
+.grid-cell:not(.diagonal):not(.empty):not(.grid-hidden):hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+    z-index: 10;
+    cursor: help;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* ✅ LEGENDA - GEEN SCROLLBAR! */
+.aspect-legend {
+    text-align: center;
+    padding: 10px;
+    background-color: #f8f9fa;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin-top: 15px;
+    overflow: visible;  /* ✅ Geen scrollbar! */
+    max-width: 100%;
+}
+
+.aspect-legend small {
+    display: block;
+    line-height: 1.8;
+}
+
+.legend-item {
+    display: inline-block;
+    margin: 5px 8px;
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+.legend-item .aspect-conjunction {
+    color: #f57f17;
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.legend-item .aspect-sextile {
+    color: #1565c0;
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.legend-item .aspect-square {
+    color: #c62828;
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.legend-item .aspect-trine {
+    color: #2e7d32;
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.legend-item .aspect-opposition {
+    color: #6a1b9a;
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.legend-item .aspect-semisextile {
+    color: #01579b;
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.legend-item .aspect-quincunx {
+    color: #616161;
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+/* Print styling */
+@media print {
+    .aspect-grid-table-integrated {
+        font-size: 8pt;
+        page-break-inside: avoid;
+    }
+
+    .grid-cell,
+    .grid-header,
+    .planet-info-cell,
+    .planet-info-header {
+        width: 35px;
+        height: 35px;
+        min-width: 35px;
+        max-width: 35px;
+        min-height: 35px;
+        max-height: 35px;
+    }
+
+    .aspect-symbol {
+        font-size: 1.1em;
+    }
+
+    .orb-value {
+        font-size: 0.5em;
+    }
+
+    .grid-cell:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    .planet-info-cell {
+        font-size: 0.7em;
+    }
+
+    .planet-symbol-bold {
+        font-size: 1.2em !important;
+    }
+}
+
+/* Crosshair highlight: herstel opacity voor highlighted cellen */
+.aspect-grid-table-integrated [data-hl] {
+    opacity: 1 !important;
+}

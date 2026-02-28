@@ -1,14 +1,23 @@
-﻿@{
+﻿@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@{
     string section = ViewData["Section"]?.ToString()?.ToUpper() ?? "";
 }
+@using System.IO
 <!DOCTYPE html>
 <html lang="nl">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - MCA Platform</title>
-    
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
+
+    <!-- Material Icons -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,fill,GRAD@20..48,100..700,0..1,-50..200" />
+
+    <!-- Global and Navigation Styles -->
     <link rel="stylesheet" href="~/css/Global_Layout.css?v=@DateTime.Now.Ticks" />
     <link rel="stylesheet" href="~/css/TOP_MENU/navigation/Layout.css?v=@DateTime.Now.Ticks" />
 
@@ -17,10 +26,37 @@
         @* Forceert elke keer een unieke versie van het bestand *@
         <link rel="stylesheet" href="~/css/KABALLA/Layout_Kaballa.css?v=@DateTime.Now.Ticks" />
     }
+    else if (section == "HOROSCOPE")
+    {
+        @* Forceert elke keer een unieke versie van het bestand *@
+        <link rel="stylesheet" href="~/css/HOROSCOPE/Layout_Horoscope.css?v=@DateTime.Now.Ticks" />
+    }
 
     @RenderSection("Styles", required: false)
 </head>
 <body>
+    <!-- SVG Sprite Sheets for Astrology Icons (Purchased Etsy SVGs) -->
+    @{
+        // ✅ Use WebRootPath instead of GetCurrentDirectory() to find wwwroot files!
+        var svgPath = System.IO.Path.Combine(HostEnvironment.WebRootPath, "images", "astrology-symbols-etsy.svg");
+        if (System.IO.File.Exists(svgPath))
+        {
+            @Html.Raw(System.IO.File.ReadAllText(svgPath))
+            <text><!-- Loaded astrology-symbols-etsy.svg --></text>
+        }
+        else
+        {
+            <text><!-- ERROR: astrology-symbols-etsy.svg NOT FOUND at @svgPath --></text>
+        }
+
+        // Load BOLD version
+        var svgPathBold = System.IO.Path.Combine(HostEnvironment.WebRootPath, "images", "astrology-symbols-etsy-bold.svg");
+        if (System.IO.File.Exists(svgPathBold))
+        {
+            @Html.Raw(System.IO.File.ReadAllText(svgPathBold))
+            <text><!-- Loaded astrology-symbols-etsy-bold.svg --></text>
+        }
+    }
 
     <div class="page-layout">
 
@@ -33,6 +69,10 @@
             else if (section == "KABALLA")
             {
                 <partial name="/Pages/FRAMESET/LEFT_NAV/LN_Kaballa.cshtml" />
+            }
+            else if (section == "HOROSCOPE")
+            {
+                <partial name="/Pages/FRAMESET/LEFT_NAV/LN_Horoscope.cshtml" />
             }
             else
             {
@@ -48,7 +88,7 @@
 
             @* In de _Global_Layout.cshtml *@
             <main class="CONTENT_NAV">
-                @if (ViewData["Title"] != null)
+                @if (!string.IsNullOrWhiteSpace(ViewData["Title"]?.ToString()))
                 {
                     <div class="content-header">
                         <h2 class="content-title">@ViewData["Title"]</h2>
@@ -91,6 +131,10 @@
         </div>
     </div>
 
+    <!-- Bootstrap JS Bundle (includes Popper) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom Scripts -->
     <script src="~/js/Language_Selector.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

@@ -143,7 +143,10 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
         {
             try
             {
-                string sql = $"SELECT ProgressDate = dbo.fn_Astro_GetProgressionDate('{birthDate:yyyy-MM-dd}', {targetYear}, {(useGielesMethod ? 2 : 1)})";
+                // SQL function expects: 1 = normal method, 2 = Gieles method (1 day less)
+                int gielesFlag = useGielesMethod ? 2 : 1;
+
+                string sql = $"SELECT HOR.fn_Astro_GetProgressionDate('{birthDate:yyyy-MM-dd}', {targetYear}, {gielesFlag})";
 
                 using var connection = new SqlConnection(_connectionString);
                 using var command = new SqlCommand(sql, connection) { CommandType = CommandType.Text };
@@ -151,9 +154,11 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
                 await connection.OpenAsync();
                 var result = await command.ExecuteScalarAsync();
 
-                return result != null && result != DBNull.Value
+                DateTime? calculatedDate = result != null && result != DBNull.Value
                     ? Convert.ToDateTime(result)
                     : null;
+
+                return calculatedDate;
             }
             catch (Exception ex)
             {

@@ -8,24 +8,38 @@
 <div class="admin-nav-container">
     <div class="admin-nav-title">HOROSCOPE</div>
 
-    @* DEBUG: Show what URL would be generated *@
+    @* DEBUG: Show what URL would be generated
     <div style="background: yellow; padding: 5px; margin: 5px; font-size: 10px;">
         <strong>DEBUG URLs:</strong><br />
         Radix: @Url.Page("/RADIX/CalculateRadix")<br />
         Horoscope: @Url.Page("/HOROSCOPE/Horoscope")<br />
         Calendar: @Url.Page("/CALENDAR/ProgressionCalculator")<br />
     </div>
-
-    <a asp-page="/RADIX/CalculateRadix"
+    *@
+    <a asp-page="/RADIX/Calculate"
        class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Radix" ? "active" : "")">
         RADIX
     </a>
-
-    <a asp-page="/HOROSCOPE/Horoscope"
-       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Horoscope" ? "active" : "")">
-        Horoscope
+    <a asp-page="/PLANETS/Planets"
+           class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Planets" ? "active" : "")">
+        PLANETS
     </a>
-
+    <a asp-page="/ASPECTS/Aspects"
+           class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Aspects" ? "active" : "")">
+        ASPECTS
+    </a>
+    <a asp-page="/ASPECTS/AspectMatrix"
+           class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "AspectMatrix" ? "active" : "")">
+        ASPECT MATRIX
+    </a>
+    <a asp-page="/HOROSCOPE/Chart_Wrapper"
+           class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Chart" ? "active" : "")">
+        CHART
+    </a>
+    <a asp-page="/HOROSCOPE/Horoscope"
+           class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Horoscope" ? "active" : "")">
+        HOROSCOPE
+    </a>
     <a asp-page="/CALENDAR/ProgressionCalculator"
        class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Calendar" ? "active" : "")">
         Calendar

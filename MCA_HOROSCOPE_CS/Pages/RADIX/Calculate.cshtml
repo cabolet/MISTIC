@@ -1,123 +1,2211 @@
-@page
-@model MCA_Horoscope_Web.Pages.RADIX.CalculateModel
+@page   
+@using MCA_HOROSCOPE_SC.Models
+@using Microsoft.Data.SqlClient
+@using System.Data
+@model MCA_HOROSCOPE_CS.Pages.RADIX.CalculateModel
 @{
+    Layout = "_Global_Layout";
     ViewData["Title"] = "Calculate Radix";
+    ViewData["Section"] = "HOROSCOPE";
+    ViewData["ProjectCSS"] = "HOROSCOPE/Layout_Horoscope?v=" + DateTime.Now.Ticks;
+
+    // Force no cache
+    Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
+    Response.Headers["Pragma"] = "no-cache";
+    Response.Headers["Expires"] = "0";
+
+    // Get labels for JavaScript (future LCM migration point)
+    var labels = ViewData["Labels"] as Dictionary<string, string> ?? new Dictionary<string, string>();
 }
 
-<div class="container mt-4">
-    <h2>📊 Radix Berekening</h2>
-    <p class="text-muted">Bereken een horoscoop radix chart met planeten, huizen en aspecten</p>
+<!-- ✅ LABELS FOR JAVASCRIPT - Future LCM migration point -->
+<script>
+    // Global labels object - all UI text in one place (for client-side use if needed)
+    window.PageLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels));
+</script>
 
-    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <strong>Error:</strong> @Model.ErrorMessage
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
+<div class="container-fluid mt-2 px-2">
+    <form method="post" class="needs-validation" novalidate id="radixForm">
+        <!-- Main Container with Border (same style as RadixResult) -->
+        <div class="radix-container">
+            <table class="main-layout-table">
+                <tr>
+                    <td colspan="3">
+                        <!-- ✅ MESSAGE CONTAINER - Server-side rendering (no JavaScript message building!) -->
+                        <div id="GlobalMessageContainer" 
+                             class="alert @(string.IsNullOrEmpty(Model.ErrorMessage) && string.IsNullOrEmpty(Model.SuccessMessage) ? "alert-info" : (!string.IsNullOrEmpty(Model.ErrorMessage) ? "alert-danger" : "alert-success")) mb-2" 
+                             role="alert" 
+                             style="min-height: 45px; display: flex; align-items: center; position: relative; @(string.IsNullOrEmpty(Model.ErrorMessage) && string.IsNullOrEmpty(Model.SuccessMessage) ? "visibility: hidden;" : "")">
+                            <strong id="GlobalMessageIcon" style="margin-right: 8px;">
+                                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                                {
+                                    @:⚠
+                                }
+                                else if (!string.IsNullOrEmpty(Model.SuccessMessage))
+                                {
+                                    @:✓
+                                }
+                                else
+                                {
+                                    @:ℹ
+                                }
+                            </strong>
+                            <span id="GlobalMessageText">
+                                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                                {
+                                    @Model.ErrorMessage
+                                }
+                                else if (!string.IsNullOrEmpty(Model.SuccessMessage))
+                                {
+                                    @Model.SuccessMessage
+                                }
+                                else
+                                {
+                                    @:&nbsp;
+                                }
+                            </span>
+                            <button type="button" class="btn-close" onclick="hideGlobalMessage()" style="position: absolute; right: 10px;"></button>
+                        </div>
 
-    <form method="post" class="needs-validation" novalidate>
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">Geboorte Gegevens</h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="BirthDate" class="form-label">Geboortedatum</label>
-                            <input type="date" class="form-control" id="BirthDate" name="BirthDate" 
-                                   value="@Model.BirthDate.ToString("yyyy-MM-dd")" required />
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="BirthTime" class="form-label">Geboortetijd</label>
-                            <input type="time" class="form-control" id="BirthTime" name="BirthTime" 
-                                   value="@Model.BirthTime.ToString(@"hh\:mm")" required />
-                        </div>
-                    </div>
-                </div>
+                        <!-- Action Buttons & Radix ID -->
+                        <div class="mb-2 d-flex align-items-center">
+                            <!-- Radix ID Display - LINKS -->
+                            <div class="d-flex align-items-center me-3">
+                                <label class="form-label mb-0 me-2 small fw-bold" style="color: #6c757d; white-space: nowrap;">@labels.GetValueOrDefault("lab_URD_ID", "Radix ID"):</label>
+                                <input type="text" class="form-control form-control-sm text-center" id="CurrentURD_ID_Display" 
+                                       value="@(Model.CurrentURD_ID == 0 ? labels.GetValueOrDefault("lbl_New", "Nieuw") : Model.CurrentURD_ID.ToString("D6"))" 
+                                       readonly 
+                                       style="width: 80px; background-color: #e8f4f8; border: 2px solid #0066cc; color: #0066cc; font-weight: bold; font-family: 'Courier New', monospace;" />
+                            </div>
 
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="mb-3">
-                            <label for="CityName" class="form-label">Geboorteplaats</label>
-                            <input type="text" class="form-control" id="CityName" name="CityName" 
-                                   value="@Model.CityName" placeholder="Bijv. Dusseldorf, Amsterdam" required />
-                            <small class="form-text text-muted">
-                                Voer de stadsnaam in zoals deze in de database staat
-                            </small>
-                        </div>
-                    </div>
-                </div>
+                            <!-- Action Buttons - MIDDEN -->
+                            <button type="button" class="btn btn-primary btn-sm me-2" onclick="submitRadix()">
+                                @labels.GetValueOrDefault("btn_Calculate", "🔮 Bereken Radix")
+                            </button>
+                            <button type="button" class="btn btn-info btn-sm me-2" onclick="newRadix()">
+                                @labels.GetValueOrDefault("btn_New", "🆕 Nieuw")
+                            </button>
+                            <button type="button" class="btn btn-success btn-sm me-2" onclick="saveRadixData()">
+                                @labels.GetValueOrDefault("btn_Save", "💾 Opslaan")
+                            </button>
 
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="HouseSystemType" class="form-label">Huizen Systeem</label>
-                            <select class="form-select" id="HouseSystemType" name="HouseSystemType">
-                                <option value="1" selected>Placidus</option>
-                                <option value="2">Koch</option>
-                                <option value="3">Whole Sign</option>
-                                <option value="4">Equal House (ASC)</option>
-                                <option value="5">Equal House (MC)</option>
-                                <option value="6">Porphyry</option>
-                            </select>
+                            <!-- Delete Button - RECHTS -->
+                            <button type="button" class="btn btn-danger btn-sm ms-auto" onclick="deleteRadixData()">
+                                @labels.GetValueOrDefault("btn_Delete", "🗑️ Verwijderen")
+                            </button>
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="LanguageCode" class="form-label">Taal</label>
-                            <select class="form-select" id="LanguageCode" name="LanguageCode">
-                                <option value="1">English</option>
-                                <option value="2" selected>Nederlands</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
 
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="IsDST" name="IsDST" 
-                                   @(Model.IsDST ? "checked" : "") />
-                            <label class="form-check-label" for="IsDST">
-                                Zomertijd actief (DST)
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="card-footer">
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-calculator"></i> Bereken Radix
-                </button>
-                <button type="button" class="btn btn-secondary" onclick="loadTestData()">
-                    <i class="bi bi-file-earmark-text"></i> Test Data Laden
-                </button>
-            </div>
-        </div>
-    </form>
+                        <!-- Hidden Fields -->
+                        <input type="hidden" id="LanguageCode" name="LanguageCode" value="2" />
+                        <input type="hidden" id="UTTimeHidden" name="UTTimeHidden" value="" />
+                        <input type="hidden" id="CurrentURD_ID" name="CurrentURD_ID" value="@Model.CurrentURD_ID" />
+                        <input type="hidden" id="LatitudeDecimal" name="LatitudeDecimal" value="@Model.LatitudeDecimal" />
+                        <input type="hidden" id="LongitudeDecimal" name="LongitudeDecimal" value="@Model.LongitudeDecimal" />
+
+                        <!-- Original WCC coordinates (for ManualCoordinate detection) -->
+                        <input type="hidden" id="OriginalWCC_Lat" value="" />
+                        <input type="hidden" id="OriginalWCC_Long" value="" />
+
+                        <!-- Saved Radix Dropdown Section - ALTIJD ZICHTBAAR -->
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="4" class="section-header">@labels.GetValueOrDefault("hdr_SavedRadix", "OPGESLAGEN RADIXEN")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="3">
+                                        <select class="form-select form-select-sm" id="SavedRadixDropdown" onchange="loadSelectedRadix()">
+                                            <option value="0">@labels.GetValueOrDefault("btn_SelectRadix", "-- Selecteer een opgeslagen radix --")</option>
+                            @if (Model.SavedRadixList.Any())
+                            {
+                                @foreach (var radix in Model.SavedRadixList)
+                                {
+                                    var displayName = "";
+                                    if (!string.IsNullOrEmpty(radix.URD_Name))
+                                    {
+                                        displayName = radix.URD_Name;
+                                        if (!string.IsNullOrEmpty(radix.URD_MiddleName))
+                                        {
+                                            displayName += " " + radix.URD_MiddleName;
+                                        }
+                                        if (!string.IsNullOrEmpty(radix.URD_LastName))
+                                        {
+                                            displayName += " " + radix.URD_LastName;
+                                        }
+                                    }
+                                    else if (!string.IsNullOrEmpty(radix.URD_LastName))
+                                    {
+                                        displayName = radix.URD_LastName;
+                                    }
+                                    else
+                                    {
+                                        displayName = "Onbekend";
+                                    }
+
+                                    var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
+                                    if (!string.IsNullOrEmpty(radix.URD_BirthCity))
+                                    {
+                                        birthInfo += $" - {radix.URD_BirthCity}";
+                                    }
+
+                                                            <option value="@radix.URD_ID">@displayName @birthInfo</option>
+                                }
+                            }
+                            else
+                            {
+                                                            <option value="0" disabled>-- Geen opgeslagen radixen --</option>
+                            }
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+
+                                    <!-- Personal Data Section -->
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th colspan="3" class="section-header">@labels.GetValueOrDefault("hdr_PersonalData", "PERSOONLIJKE GEGEVENS")</th>
+                                            </tr>
+                                            <tr class="column-headers">
+                                                <th style="width: var(--td-width-col1);">@labels.GetValueOrDefault("lab_URD_Name", "Voornaam")</th>
+                                                <th style="width: var(--td-width-col2);">@labels.GetValueOrDefault("lab_URD_MiddleName", "Tussenvoegsel")</th>
+                                                <th style="width: var(--td-width-col3);">@labels.GetValueOrDefault("lab_URD_LastName", "Achternaam")</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td class="value-cell" style="width: var(--td-width-col1);">
+                                        <input type="text" class="form-control form-control-sm fw-bold" id="Name" autocomplete="new-password" name="Name"
+                                                           value="@Model.Name" maxlength="30" />
+                                                </td>
+                                                <td class="value-cell" style="width: var(--td-width-col2);">
+                                        <input type="text" class="form-control form-control-sm fw-bold" id="MiddleName" autocomplete="new-password" name="MiddleName"
+                                                           value="@Model.MiddleName" maxlength="30" />
+                                                </td>
+                                                <td class="value-cell" style="width: var(--td-width-col3);">
+                                                    <input type="text" class="form-control form-control-sm fw-bold" id="LastName" autocomplete="new-password" name="LastName" 
+                                                           value="@Model.LastName" maxlength="40" />
+                                                </td>
+                                            </tr>
+                                <tr>
+                                    <td colspan="3">
+                                        <small id="nameValidationMessage" class="text-danger" style="display: none;">
+                                            @labels.GetValueOrDefault("val_NameRequiredShort", "⚠ Vul minimaal voornaam OF achternaam in")
+                                        </small>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Birth Date & Time Section -->
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="3" class="section-header">@labels.GetValueOrDefault("hdr_BirthData", "GEBOORTEGEGEVENS")</th>
+                                </tr>
+                                <tr class="column-headers">
+                                    <th style="width: var(--td-width-col1);">@labels.GetValueOrDefault("lab_URD_BirthDay", "Geboortedatum")</th>
+                                    <th style="width: var(--td-width-col2);">@labels.GetValueOrDefault("lab_URD_BirthTime", "Geboortetijd (lokaal)")</th>
+                                    <th style="width: var(--td-width-col3);">@labels.GetValueOrDefault("lab_URD_GMT", "GMT/UTC")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="value-cell" style="width: var(--td-width-col1);">
+                                        <input type="date" class="form-control form-control-sm fw-bold" id="BirthDate" name="BirthDate" 
+                                               value="@Model.BirthDate.ToString("yyyy-MM-dd")" required />
+                                    </td>
+                                    <td class="value-cell" style="width: var(--td-width-col2);">
+                                        <input type="time" class="form-control form-control-sm fw-bold" id="BirthTime" name="BirthTime" 
+                                               value="@Model.BirthTime.ToString(@"hh\:mm")" required onchange="calculateUTTime()" />
+                                    </td>
+                                    <td class="value-cell" style="width: var(--td-width-col3);">
+                                        <!-- ✅ GMT now EDITABLE with manual override -->
+                                        <input type="time" class="form-control form-control-sm fw-bold" id="UTTime" 
+                                               value="@(Model.GMT?.ToString(@"hh\:mm") ?? "")"
+                                               onchange="onGMTManualChange()"
+                                               title="GMT/UTC tijd - Handmatig aanpasbaar (>= 24:00 of < 00:00 wijzigt datum)"
+                                               style="background-color: #fff3cd; color: #856404; border: 1px solid #ffc107;" />
+                                        <!-- Effective date display (readonly, berekend van GMT) -->
+                                        <small style="display: block; margin-top: 2px; font-size: 0.75rem;">
+                                            <span style="color: #6c757d;">Effectieve datum:</span>
+                                            <input type="text" id="EffectiveBirthDate" readonly 
+                                                   value="@Model.BirthDate.ToString("dd-MM-yyyy")"
+                                                   style="border: none; background: transparent; font-weight: bold; width: 90px; padding: 0;" />
+                                        </small>
+                                    </td>
+                                </tr>
+                                <!-- Hidden field for complete GMT datetime (date + time) -->
+                                <tr style="display: none;">
+                                    <td colspan="3">
+                                        <input type="hidden" id="GMTDateTimeHidden" name="GMTDateTime" value="" />
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Location Section -->
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="3" class="section-header">@labels.GetValueOrDefault("hdr_BirthPlace", "GEBOORTEPLAATS")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="2" class="value-cell">
+                                        <input type="text" class="form-control form-control-sm fw-bold" id="CitySearchText" 
+                                               placeholder="Zoek stad..." />
+                                    </td>
+                                    <td class="value-cell">
+                                        <button type="button" class="btn btn-sm btn-primary w-100" onclick="searchCities()">
+                                            <i class="bi bi-search"></i> Zoeken
+                                        </button>
+                                    </td>
+                                </tr>
+                        <tr>
+                            <td colspan="3" class="value-cell">
+                                <select class="form-select form-select-sm" id="CityDropdown" onchange="onCitySelected()">
+                                    <option value="0">-- Zoek eerst naar een stad --</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr class="column-headers">
+                            <th style="width: var(--td-width-col1);">Stad</th>
+                            <th style="width: var(--td-width-col2);">Land</th>
+                            <th style="width: var(--td-width-col3);">Regio</th>
+                        </tr>
+                        <tr>
+                            <td class="value-cell" style="width: var(--td-width-col1);">
+                                <input type="text" class="form-control form-control-sm fw-bold" id="CityName" name="CityName" 
+                                       value="@Model.CityName" required placeholder="Stad" />
+                            </td>
+                            <td class="value-cell" style="width: var(--td-width-col2);">
+                                <input type="text" class="form-control form-control-sm fw-bold" id="Country" name="Country" 
+                                       value="@Model.Country" placeholder="Land" />
+                            </td>
+                            <td class="value-cell" style="width: var(--td-width-col3);">
+                                <input type="text" class="form-control form-control-sm fw-bold" id="Region" name="Region" 
+                                       value="@Model.Region" placeholder="Regio" />
+                            </td>
+                        </tr>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Coordinates Section -->
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="3" class="section-header">COÖRDINATEN</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Display row: Decimal coordinates (read-only) -->
+                                <tr>
+                                    <td colspan="3" style="padding: 6px; background-color: #f8f9fa;">
+                                        <div style="display: flex; gap: 20px;">
+                                            <div style="flex: 1;">
+                                                <label class="form-label small mb-1" style="color: #6c757d;">
+                                                    <i>@labels.GetValueOrDefault("lab_URD_Latitude_Decimal", "Latitude (decimal °)"):</i>
+                                                </label>
+                                                <div id="LatitudeDecimalDisplay" style="font-family: 'Courier New', monospace; font-size: 0.85rem; padding: 3px; background-color: white; border: 1px solid #0066cc; border-radius: 3px; color: #0066cc; font-weight: bold;">
+                                                    @if (Model.LatitudeDecimal.HasValue)
+                                                    {
+                                                        <span>@Model.LatitudeDecimal.Value.ToString("F8")° @Model.Lat_NS</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span style="color: #adb5bd;">-- niet ingevuld --</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <label class="form-label small mb-1" style="color: #6c757d;">
+                                                    <i>@labels.GetValueOrDefault("lab_URD_Longitude_Decimal", "Longitude (decimal °)"):</i>
+                                                </label>
+                                                <div id="LongitudeDecimalDisplay" style="font-family: 'Courier New', monospace; font-size: 0.85rem; padding: 3px; background-color: white; border: 1px solid #0066cc; border-radius: 3px; color: #0066cc; font-weight: bold;">
+                                                    @if (Model.LongitudeDecimal.HasValue)
+                                                    {
+                                                        <span>@Model.LongitudeDecimal.Value.ToString("F8")° @Model.Long_EW</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span style="color: #adb5bd;">-- niet ingevuld --</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                        <!-- Input row: All 8 fields on one line -->
+                        <tr>
+                            <td colspan="3">
+                                <div style="display: flex; gap: 5px; align-items: center; flex-wrap: nowrap;">
+                                    <!-- Latitude -->
+                                    <label style="font-size: 0.85rem; font-weight: bold; white-space: nowrap;">Lat:</label>
+                                    <input type="number" class="form-control form-control-sm" id="LatDegrees" name="LatDegrees" 
+                                           value="@Model.LatDegrees" min="0" max="90" placeholder="°" 
+                                           oninput="validateDMSInput(this, 2, 90)" 
+                                           style="width: 50px; text-align: center;" />
+                                    <span style="font-size: 0.8rem;">°</span>
+                                    <input type="number" class="form-control form-control-sm" id="LatMinutes" name="LatMinutes" 
+                                           value="@Model.LatMinutes" min="0" max="59" placeholder="'" 
+                                           oninput="validateDMSInput(this, 2, 59)" 
+                                           style="width: 50px; text-align: center;" />
+                                    <span style="font-size: 0.8rem;">'</span>
+                                    <input type="number" class="form-control form-control-sm" id="LatSeconds" name="LatSeconds" 
+                                           value="@Model.LatSeconds" min="0" max="59" placeholder="&quot;" 
+                                           oninput="validateDMSInput(this, 2, 59)" 
+                                           style="width: 50px; text-align: center;" />
+                                    <span style="font-size: 0.8rem;">"</span>
+                                    <input type="text" class="form-control form-control-sm text-center text-uppercase" id="Lat_NS" name="Lat_NS" 
+                                           value="@Model.Lat_NS" maxlength="1" placeholder="N/S"
+                                           onkeypress="return /[NSns]/.test(event.key)"
+                                           onchange="validateLatNS(this)" 
+                                           style="font-weight: bold; width: 45px;" />
+
+                                    <!-- Separator -->
+                                    <span style="margin: 0 10px; color: #6c757d;">|</span>
+
+                                    <!-- Longitude -->
+                                    <label style="font-size: 0.85rem; font-weight: bold; white-space: nowrap;">Long:</label>
+                                    <input type="number" class="form-control form-control-sm" id="LongDegrees" name="LongDegrees" 
+                                           value="@Model.LongDegrees" min="0" max="180" placeholder="°" 
+                                           oninput="validateDMSInput(this, 3, 180)" 
+                                           style="width: 60px; text-align: center;" />
+                                    <span style="font-size: 0.8rem;">°</span>
+                                    <input type="number" class="form-control form-control-sm" id="LongMinutes" name="LongMinutes" 
+                                           value="@Model.LongMinutes" min="0" max="59" placeholder="'" 
+                                           oninput="validateDMSInput(this, 2, 59)" 
+                                           style="width: 50px; text-align: center;" />
+                                    <span style="font-size: 0.8rem;">'</span>
+                                    <input type="number" class="form-control form-control-sm" id="LongSeconds" name="LongSeconds" 
+                                           value="@Model.LongSeconds" min="0" max="59" placeholder="&quot;" 
+                                           oninput="validateDMSInput(this, 2, 59)" 
+                                           style="width: 50px; text-align: center;" />
+                                    <span style="font-size: 0.8rem;">"</span>
+                                    <input type="text" class="form-control form-control-sm text-center text-uppercase" id="Long_EW" name="Long_EW" 
+                                           value="@Model.Long_EW" maxlength="1" placeholder="E/W"
+                                           onkeypress="return /[EWew]/.test(event.key)"
+                                           onchange="onLongEWChanged(this)" 
+                                           style="font-weight: bold; width: 45px;" />
+                                </div>
+                            </td>
+                        </tr>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+
+                                            <!-- Timezone & House System Section -->
+                                            <table class="data-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th colspan="3" class="section-header">TIJDZONE & HUIZENSYSTEEM</th>
+                                                    </tr>
+                                                    <tr class="column-headers">
+                                                        <th style="width: var(--td-width-col1);">Huizensysteem</th>
+                                                        <th style="width: var(--td-width-col2);">Tijdzone</th>
+                                                        <th style="width: var(--td-width-col3);">Zomertijd</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <td class="value-cell" style="width: var(--td-width-col1);">
+                                                            @if (Model.HouseSystemList.Any())
+                                                            {
+                                                                <select class="form-select form-select-sm" id="HouseSystemType" name="HouseSystemType" asp-for="HouseSystemType">
+                                                                    @foreach (var houseSystem in Model.HouseSystemList.OrderBy(h => h.HST_Order ?? 999))
+                                                                    {
+                                                                        <option value="@houseSystem.HST_ID" selected="@(houseSystem.HST_ID == Model.HouseSystemType)">
+                                                                            @houseSystem.HST_Name
+                                                                        </option>
+                                                                    }
+                                                                </select>
+                                                            }
+                                                            else
+                                                            {
+                                                                <div class="alert alert-danger mb-0 p-2">
+                                                                    <strong>⚠ DATABASE FOUT:</strong><br />
+                                                                    Huizensystemen kunnen niet worden geladen.<br />
+                                                                    <strong>Check de Output/Console logs voor exacte foutmelding!</strong><br />
+                                                                    <small>Verwachte stored procedure call:</small><br />
+                                                                    <code style="font-size: 0.75rem;">EXEC [HOR].[prc_HOR_RadixData] @@iMethod='GET_HOUSE_SYSTEM', @@LNG=[session taal ID]</code>
+                                                                </div>
+                                                            }
+                                                        </td>
+                                                        <td class="value-cell" style="width: var(--td-width-col2);">
+                                                            <input type="number" class="form-control form-control-sm fw-bold" id="TimeZoneOffset" name="TimeZoneOffset"
+                                                                   value="@Model.TimeZoneOffset" step="0.5" min="0" max="14"
+                                                                   onchange="validateTimezoneOffset(this)"
+                                                                   placeholder="bijv. 1 of 5.5" 
+                                                                   title="Tijdzone offset ALTIJD POSITIEF (bijv. 1, 5.5, 9)" />
+                                                            <input type="hidden" id="DSTOffsetValue" name="DSTOffsetValue" value="0" />
+                                                        </td>
+                                                        <td class="value-cell" style="width: var(--td-width-col3); vertical-align: middle; text-align: center;">
+                                                            <div class="form-check" style="margin: 0; padding: 0; display: flex; justify-content: center; align-items: center;">
+                                                                <input class="form-check-input" type="checkbox" id="IsDST" name="IsDST" 
+                                                                       @(Model.IsDST ? "checked" : "") onchange="onDSTChanged()" 
+                                                                       style="width: 24px; height: 24px; cursor: pointer;" 
+                                                                       title="Zomertijd (DST) aan/uit" />
+                                                                <label class="form-check-label" for="IsDST" style="cursor: pointer; margin-left: 8px; user-select: none;">
+                                                                    @(Model.IsDST ? "Aan" : "Uit")
+                                                                </label>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+
+                                            <!-- INFO FIELDS (readonly) - Always shown, updated via JavaScript -->
+                                            <table class="data-table mt-2" id="DatabaseInfoSection">
+                                                <thead>
+                                                    <tr>
+                                                        <th colspan="3" class="section-header" style="background-color: #e3f2fd;">📊 DATABASE INFO</th>
+                                                    </tr>
+                                                    <tr class="column-headers">
+                                                        <th style="width: var(--td-width-col1);">WCC_ID</th>
+                                                        <th style="width: var(--td-width-col2);">Sidereal Time</th>
+                                                        <th style="width: var(--td-width-col3);">Handmatig Aangepast</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <td class="value-cell" style="width: var(--td-width-col1);">
+                                                            <input type="text" class="form-control form-control-sm" 
+                                                                   id="WCC_ID_Display"
+                                                                   value="@(Model.WCC_ID?.ToString() ?? "n.v.t.")" 
+                                                                   readonly style="background-color: #f0f8ff; font-weight: bold; color: #0066cc;" />
+                                                        </td>
+                                                        <td class="value-cell" style="width: var(--td-width-col2);">
+                                                            <input type="text" class="form-control form-control-sm" 
+                                                                   id="SiderealTime_Display"
+                                                                   value="@(Model.SiderealTime.HasValue ? $"{Model.SiderealTime.Value:F6} hrs" : "n.v.t.")" 
+                                                                   readonly style="background-color: #f0f8ff; font-weight: bold; color: #0066cc;" />
+                                                        </td>
+                                                        <td class="value-cell" style="width: var(--td-width-col3); text-align: center; vertical-align: middle;">
+                                                            <span id="ManualCoordinate_Display" style="font-size: 1.5rem;">
+                                                                @if (Model.ManualCoordinate)
+                                                                {
+                                                                    <span style="color: #ff6600;" title="Coördinaten zijn handmatig aangepast">✏️ JA</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span style="color: #009900;" title="Coördinaten zijn van WCC lookup">✅ NEE</span>
+                                                                }
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </form>
 </div>
 
 <script>
-    // Load Maurice Privé test data
-    function loadTestData() {
-        document.getElementById('BirthDate').value = '1954-02-14';
-        document.getElementById('BirthTime').value = '15:48';
-        document.getElementById('CityName').value = 'Dusseldorf';
-        document.getElementById('HouseSystemType').value = '1';
-        document.getElementById('LanguageCode').value = '2';
-        document.getElementById('IsDST').checked = false;
+// CACHE BUSTER - Build: @DateTime.Now.ToString("yyyyMMddHHmmss")
+console.log('Calculate.cshtml JavaScript loaded - Timestamp:', '@DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")');
+
+// TEST FUNCTION - Call this from console to verify script loaded
+window.testRadixScript = function() {
+    console.log('✓ Radix script is loaded and working!');
+    alert('Radix script is loaded!');
+};
+
+let citiesData = [];
+let previousLongEW = '@Model.Long_EW' || 'E'; // Track previous value to detect changes, initialize from model
+
+// Validate that at least Name OR LastName is filled
+function validateNameFields() {
+    const name = document.getElementById('Name').value.trim();
+    const lastName = document.getElementById('LastName').value.trim();
+    const validationMessage = document.getElementById('nameValidationMessage');
+
+    if (!name && !lastName) {
+        validationMessage.style.display = 'block';
+        document.getElementById('Name').classList.add('is-invalid');
+        document.getElementById('LastName').classList.add('is-invalid');
+        return false; // Prevent form submission
     }
+
+    validationMessage.style.display = 'none';
+    document.getElementById('Name').classList.remove('is-invalid');
+    document.getElementById('LastName').classList.remove('is-invalid');
+    return true; // Allow form submission
+}
+
+// Validate DMS input fields (degrees, minutes, seconds)
+// Enforces max digits and max value in real-time
+function validateDMSInput(input, maxDigits, maxValue) {
+    let value = input.value;
+
+    // Remove any non-digit characters (except minus at start)
+    value = value.replace(/[^\d-]/g, '');
+
+    // Remove minus signs (coordinates should be positive, direction is separate)
+    value = value.replace(/-/g, '');
+
+    // Limit to max digits
+    if (value.length > maxDigits) {
+        value = value.substring(0, maxDigits);
+    }
+
+    // Convert to number and check max value
+    let numValue = parseInt(value) || 0;
+    if (numValue > maxValue) {
+        numValue = maxValue;
+        value = numValue.toString();
+    }
+
+    // Update input value
+    input.value = value;
+
+    // Add visual feedback if value was corrected
+    if (input.value !== input.dataset.lastValue) {
+        input.classList.add('is-warning');
+        setTimeout(() => input.classList.remove('is-warning'), 500);
+    }
+    input.dataset.lastValue = input.value;
+
+    // AUTO-CALCULATE DECIMAL COORDINATES
+    calculateDecimalCoordinates();
+}
+
+// Convert DMS to decimal coordinates (JavaScript version)
+function dmsToDecimal(degrees, minutes, seconds, direction) {
+    const deg = parseInt(degrees) || 0;
+    const min = parseInt(minutes) || 0;
+    const sec = parseInt(seconds) || 0;
+
+    // Calculate decimal: degrees + (minutes / 60) + (seconds / 3600)
+    let decimal = Math.abs(deg) + (min / 60.0) + (sec / 3600.0);
+
+    // Apply direction (S and W are negative)
+    if (direction === 'S' || direction === 'W') {
+        decimal = -decimal;
+    }
+
+    return decimal;
+}
+
+// Calculate and update decimal coordinate hidden fields
+function calculateDecimalCoordinates() {
+    // Get latitude DMS values
+    const latDeg = document.getElementById('LatDegrees').value;
+    const latMin = document.getElementById('LatMinutes').value;
+    const latSec = document.getElementById('LatSeconds').value;
+    const latNS = document.getElementById('Lat_NS').value;
+
+    // Get longitude DMS values
+    const longDeg = document.getElementById('LongDegrees').value;
+    const longMin = document.getElementById('LongMinutes').value;
+    const longSec = document.getElementById('LongSeconds').value;
+    const longEW = document.getElementById('Long_EW').value;
+
+    // DEBUG: Log what we're reading from the fields
+    console.log('[DECIMAL CALC DEBUG] Input values:');
+    console.log(`  LatDegrees: "${latDeg}" (empty=${!latDeg})`);
+    console.log(`  LatMinutes: "${latMin}" (empty=${!latMin})`);
+    console.log(`  LatSeconds: "${latSec}" (empty=${!latSec})`);
+    console.log(`  Lat_NS: "${latNS}" (empty=${!latNS})`);
+
+    // Calculate decimal values
+    if (latDeg && latNS) {
+        const latDecimal = dmsToDecimal(latDeg, latMin, latSec, latNS);
+        // Update hidden field
+        document.getElementById('LatitudeDecimal').value = latDecimal.toFixed(8);
+        // Update display
+        document.getElementById('LatitudeDecimalDisplay').innerHTML = `<span>${latDecimal.toFixed(8)}° ${latNS}</span>`;
+        console.log(`[DECIMAL CALC] Latitude: ${latDeg}° ${latMin || '0'}' ${latSec || '0'}" ${latNS} = ${latDecimal.toFixed(8)}°`);
+    }
+
+    if (longDeg && longEW) {
+        const longDecimal = dmsToDecimal(longDeg, longMin, longSec, longEW);
+        // Update hidden field
+        document.getElementById('LongitudeDecimal').value = longDecimal.toFixed(8);
+        // Update display
+        document.getElementById('LongitudeDecimalDisplay').innerHTML = `<span>${longDecimal.toFixed(8)}° ${longEW}</span>`;
+        console.log(`[DECIMAL CALC] Longitude: ${longDeg}° ${longMin || '0'}' ${longSec || '0'}" ${longEW} = ${longDecimal.toFixed(8)}°`);
+    }
+
+    // ✅ CHECK IF COORDINATES WERE MANUALLY CHANGED
+    checkManualCoordinateChange();
+}
+
+// Validate DMS coordinates logic before saving
+// Rules:
+// - If degrees = 90, then minutes and seconds must be 0
+// - If minutes = 180, then seconds must be 0
+function validateDMSCoordinates() {
+    const latDeg = parseInt(document.getElementById('LatDegrees').value) || 0;
+    const latMin = parseInt(document.getElementById('LatMinutes').value) || 0;
+    const latSec = parseInt(document.getElementById('LatSeconds').value) || 0;
+
+    const longDeg = parseInt(document.getElementById('LongDegrees').value) || 0;
+    const longMin = parseInt(document.getElementById('LongMinutes').value) || 0;
+    const longSec = parseInt(document.getElementById('LongSeconds').value) || 0;
+
+    // Latitude validation
+    if (latDeg === 90) {
+        if (latMin !== 0 || latSec !== 0) {
+            showMessage('error', 'Als de latitude graden 90° zijn, moeten minuten en seconden 0 zijn.');
+            document.getElementById('LatMinutes').classList.add('is-invalid');
+            document.getElementById('LatSeconds').classList.add('is-invalid');
+            return false;
+        }
+    }
+
+    // Longitude validation
+    if (longDeg === 180) {
+        if (longMin !== 0 || longSec !== 0) {
+            showMessage('error', 'Als de longitude graden 180° zijn, moeten minuten en seconden 0 zijn.');
+            document.getElementById('LongMinutes').classList.add('is-invalid');
+            document.getElementById('LongSeconds').classList.add('is-invalid');
+            return false;
+        }
+    }
+
+    // Clear any previous validation errors
+    document.getElementById('LatMinutes').classList.remove('is-invalid');
+    document.getElementById('LatSeconds').classList.remove('is-invalid');
+    document.getElementById('LongMinutes').classList.remove('is-invalid');
+    document.getElementById('LongSeconds').classList.remove('is-invalid');
+
+    return true;
+}
+
+// Load selected radix from dropdown
+async function loadSelectedRadix() {
+    const dropdown = document.getElementById('SavedRadixDropdown');
+    const urdId = parseInt(dropdown.value);
+
+    if (!urdId || urdId === 0) {
+        return; // Nothing selected
+    }
+
+    try {
+        const response = await fetch(`/RADIX/Calculate?handler=LoadRadix&urdId=${urdId}`);
+        if (!response.ok) {
+            throw new Error('Failed to load radix data');
+        }
+
+        const result = await response.json();
+
+        if (result.success && result.data) {
+            // Fill all form fields
+            document.getElementById('CurrentURD_ID').value = result.data.urdId || 0;
+            document.getElementById('CurrentURD_ID_Display').value = formatUrdId(result.data.urdId);
+            document.getElementById('Name').value = result.data.name || '';
+            document.getElementById('MiddleName').value = result.data.middleName || '';
+            document.getElementById('LastName').value = result.data.lastName || '';
+            document.getElementById('BirthDate').value = result.data.birthDate;
+            document.getElementById('BirthTime').value = result.data.birthTime;
+            document.getElementById('UTTime').value = result.data.gmt;
+            document.getElementById('CityName').value = result.data.cityName || '';
+            document.getElementById('Country').value = result.data.country || '';
+            document.getElementById('Region').value = result.data.region || '';
+
+            // Fill DMS integer fields directly from server response
+            document.getElementById('LatDegrees').value = result.data.latDegrees || '';
+            document.getElementById('LatMinutes').value = result.data.latMinutes || '';
+            document.getElementById('LatSeconds').value = result.data.latSeconds || '';
+            document.getElementById('Lat_NS').value = result.data.lat_NS || '';
+
+            document.getElementById('LongDegrees').value = result.data.longDegrees || '';
+            document.getElementById('LongMinutes').value = result.data.longMinutes || '';
+            document.getElementById('LongSeconds').value = result.data.longSeconds || '';
+            document.getElementById('Long_EW').value = result.data.long_EW || '';
+
+            // IMPORTANT: Calculate decimal coordinates from loaded DMS values!
+            calculateDecimalCoordinates();
+
+            document.getElementById('TimeZoneOffset').value = result.data.timeZoneOffset || '';
+            document.getElementById('IsDST').checked = result.data.isDST;
+            document.getElementById('DSTOffsetValue').value = result.data.dstOffset || 0;
+            document.getElementById('HouseSystemType').value = result.data.houseSystemType;
+            document.getElementById('LanguageCode').value = result.data.languageCode;
+
+            // Update previousLongEW tracking variable
+            previousLongEW = result.data.long_EW || 'E';
+
+            // ✅ UPDATE DATABASE INFO FIELDS
+            if (result.data.wccId) {
+                document.getElementById('WCC_ID_Display').value = result.data.wccId;
+            } else {
+                document.getElementById('WCC_ID_Display').value = 'n.v.t.';
+            }
+
+            if (result.data.siderealTime) {
+                document.getElementById('SiderealTime_Display').value = result.data.siderealTime.toFixed(6) + ' hrs';
+            } else {
+                document.getElementById('SiderealTime_Display').value = 'n.v.t.';
+            }
+
+            // Update ManualCoordinate display
+            updateManualCoordinateDisplay(result.data.manualCoordinate || false);
+
+            // ✅ STORE ORIGINAL WCC COORDINATES (from database)
+            // Use latitudeDecimal/longitudeDecimal as the "original" baseline
+            storeOriginalWCCCoordinates(result.data.latitudeDecimal, result.data.longitudeDecimal);
+
+            // Recalculate UTC/GMT time based on loaded data
+            calculateUTTime();
+
+            console.log('Radix data loaded successfully:', result.data);
+
+            // ✅ SHOW MESSAGE FROM SERVER (already built with placeholders filled!)
+            // Server has: 1. Loaded URD data
+            //            2. Loaded LCM labels
+            //            3. Built message: "Radix geladen: Maurice Privé Prive"
+            showMessage('success', result.message);  // Use server-built message!
+        } else {
+            showMessage('error', result.message || 'Fout bij laden radix data');
+        }
+    } catch (error) {
+        console.error('Error loading radix:', error);
+        showMessage('error', 'Fout bij laden radix data');
+    }
+}
+
+// Parse DMS string and fill degree/minute/second fields
+function parseDMSAndFillFields(dmsString, prefix) {
+    // Clear fields first
+    document.getElementById(prefix + 'Degrees').value = '';
+    document.getElementById(prefix + 'Minutes').value = '';
+    document.getElementById(prefix + 'Seconds').value = '';
+
+    if (!dmsString) return;
+
+    try {
+        // Parse format: "52° 4' 35""
+        const cleanDms = dmsString.replace(/"/g, '').trim();
+
+        // Extract degrees
+        const degreeMatch = cleanDms.match(/^(-?\d+)°/);
+        if (degreeMatch) {
+            document.getElementById(prefix + 'Degrees').value = Math.abs(parseInt(degreeMatch[1]));
+        }
+
+        // Extract minutes
+        const minuteMatch = cleanDms.match(/°\s*(\d+)'/);
+        if (minuteMatch) {
+            document.getElementById(prefix + 'Minutes').value = parseInt(minuteMatch[1]);
+        }
+
+        // Extract seconds
+        const secondMatch = cleanDms.match(/'\\s*([\\d.]+)/);
+        if (secondMatch) {
+            document.getElementById(prefix + 'Seconds').value = Math.round(parseFloat(secondMatch[1]));
+        }
+    } catch (error) {
+        console.error('Error parsing DMS:', dmsString, error);
+    }
+}
+
+// Initialize previousLongEW from current field value on page load
+window.addEventListener('DOMContentLoaded', function() {
+    const longEwInput = document.getElementById('Long_EW');
+    if (longEwInput && longEwInput.value) {
+        previousLongEW = longEwInput.value.toUpperCase();
+        console.log('[INIT] previousLongEW initialized to:', previousLongEW);
+    }
+
+    // Calculate GMT/UTC time if birth time and timezone are already filled (from loaded radix data)
+    // BUT ONLY if UTTime field is empty (don't overwrite loaded GMT value)
+    const birthTimeInput = document.getElementById('BirthTime');
+    const timezoneInput = document.getElementById('TimeZoneOffset');
+    const utTimeInput = document.getElementById('UTTime');
+
+    if (birthTimeInput && birthTimeInput.value && timezoneInput && timezoneInput.value) {
+        // Only calculate if UTTime is empty (not loaded from database)
+        if (!utTimeInput || !utTimeInput.value) {
+            console.log('[INIT] No GMT loaded - calculating UTC time from birth time and timezone');
+            calculateUTTime();
+        } else {
+            console.log('[INIT] GMT already loaded from database:', utTimeInput.value);
+            // Also set the hidden field with the loaded GMT value
+            const utTimeHidden = document.getElementById('UTTimeHidden');
+            if (utTimeHidden) {
+                utTimeHidden.value = utTimeInput.value;
+            }
+        }
+    }
+});
+
+// Validate Lat_NS input (only N or S allowed)
+function validateLatNS(input) {
+    const value = input.value.toUpperCase().trim();
+    if (value !== 'N' && value !== 'S') {
+        alert('Alleen N (Noord) of S (Zuid) toegestaan');
+        input.value = 'N'; // Default to N
+    } else {
+        input.value = value; // Ensure uppercase
+    }
+
+    // Recalculate decimal coordinates
+    calculateDecimalCoordinates();
+}
+
+// Handle Long_EW change - flip timezone and DST offset signs
+function onLongEWChanged(input) {
+    const value = input.value.toUpperCase().trim();
+
+    // Validate input
+    if (value !== 'E' && value !== 'W') {
+        alert('Alleen E (Oost) of W (West) toegestaan');
+        input.value = previousLongEW; // Revert to previous value
+        return;
+    }
+
+    input.value = value; // Ensure uppercase
+
+    // ✅ Visuele feedback: OOST = blauw, WEST = groen
+    if (value === 'E') {
+        input.style.backgroundColor = '#cce5ff'; // Licht blauw
+        input.style.color = '#004085';           // Donker blauw
+    } else {
+        input.style.backgroundColor = '#d4edda'; // Licht groen
+        input.style.color = '#155724';           // Donker groen
+    }
+
+    // Check if value actually changed
+    if (value !== previousLongEW) {
+        console.log(`Long_EW changed from ${previousLongEW} to ${value}`);
+
+        // ✅ BELANGRIJK: Timezone blijft ALTIJD positief!
+        // De richting (E/W) bepaalt alleen of we + of - doen in calculateUTTime()
+        const timezoneInput = document.getElementById('TimeZoneOffset');
+        const currentTimezone = parseFloat(timezoneInput.value) || 0;
+
+        // Zorg dat timezone positief is
+        if (currentTimezone < 0) {
+            timezoneInput.value = Math.abs(currentTimezone);
+            console.log(`[onLongEWChanged] Corrected negative timezone ${currentTimezone} to ${Math.abs(currentTimezone)}`);
+        }
+
+        // Update previous value
+        previousLongEW = value;
+
+        // Recalculate UTC time
+        calculateUTTime();
+    }
+
+    // Recalculate decimal coordinates
+    calculateDecimalCoordinates();
+}
+
+// Validate timezone offset: ALTIJD POSITIEF, min 0, max +14
+function validateTimezoneOffset(input) {
+    let value = parseFloat(input.value);
+
+    // Check if valid number
+    if (isNaN(value)) {
+        console.log('[validateTimezoneOffset] Invalid number, resetting to 1');
+        input.value = 1;
+        calculateUTTime();
+        return;
+    }
+
+    // ✅ ASTROLOGISCHE REGEL: Timezone is ALTIJD positief!
+    // Negatieve waarden automatisch omzetten naar positief
+    if (value < 0) {
+        value = Math.abs(value);
+        console.log(`[validateTimezoneOffset] Corrected negative timezone to positive: ${value}`);
+    }
+
+    // Clamp to valid range [0, 14]
+    if (value > 14) {
+        console.log(`[validateTimezoneOffset] Clamping ${value} to max 14`);
+        value = 14;
+    }
+
+    input.value = value;
+    calculateUTTime();
+}
+
+// Handle DST checkbox change - automatically add/subtract 1 hour
+function onDSTChanged() {
+    const isDSTCheckbox = document.getElementById('IsDST');
+    const isDST = isDSTCheckbox.checked;
+    console.log('[onDSTChanged] DST checkbox changed to:', isDST);
+
+    // ✅ Update label text
+    const label = document.querySelector('label[for="IsDST"]');
+    if (label) {
+        label.textContent = isDST ? 'Aan' : 'Uit';
+    }
+
+    // ASTROLOGISCHE REGEL voor DST:
+    // Als DST actief is, is de lokale klok 1 uur vooruit gezet
+    // Om GMT te berekenen moeten we die extra uur AFTREKKEN
+    // DST offset = +1 (we trekken deze waarde af in calculateUTTime)
+    document.getElementById('DSTOffsetValue').value = isDST ? 1 : 0;
+
+    // Recalculate GMT time
+    calculateUTTime();
+}
+
+// ✅ NEW: Handle manual GMT time changes with automatic date adjustment
+function onGMTManualChange() {
+    const gmtInput = document.getElementById('UTTime');
+    const gmtValue = gmtInput.value; // Format: "HH:MM"
+    const birthDateInput = document.getElementById('BirthDate');
+    const effectiveDateInput = document.getElementById('EffectiveBirthDate');
+
+    console.log('[onGMTManualChange] GMT manually changed to:', gmtValue);
+
+    if (!gmtValue || !birthDateInput.value) {
+        // Reset effective date to birth date
+        effectiveDateInput.value = birthDateInput.value;
+        effectiveDateInput.style.color = '#212529';
+        return;
+    }
+
+    try {
+        // Parse GMT time
+        const [hours, minutes] = gmtValue.split(':').map(Number);
+
+        // Parse birth date
+        const birthDate = new Date(birthDateInput.value);
+
+        // Calculate date offset based on GMT hours
+        let dateOffset = 0;
+        let normalizedHours = hours;
+
+        if (hours >= 24) {
+            // GMT >= 24:00 → Next day(s)
+            dateOffset = Math.floor(hours / 24);
+            normalizedHours = hours % 24;
+            console.log(`[onGMTManualChange] GMT >= 24:00 detected: ${hours}:${minutes} → +${dateOffset} day(s)`);
+        } else if (hours < 0) {
+            // GMT < 00:00 → Previous day(s)
+            dateOffset = Math.ceil(hours / 24) - 1;
+            normalizedHours = 24 + (hours % 24);
+            console.log(`[onGMTManualChange] GMT < 00:00 detected: ${hours}:${minutes} → ${dateOffset} day(s)`);
+        }
+
+        // Calculate effective date
+        const effectiveDate = new Date(birthDate);
+        effectiveDate.setDate(effectiveDate.getDate() + dateOffset);
+
+        // Format effective date for display (dd-MM-yyyy)
+        const day = String(effectiveDate.getDate()).padStart(2, '0');
+        const month = String(effectiveDate.getMonth() + 1).padStart(2, '0');
+        const year = effectiveDate.getFullYear();
+        const formattedDate = `${day}-${month}-${year}`;
+
+        // Update display
+        effectiveDateInput.value = formattedDate;
+
+        if (dateOffset !== 0) {
+            // Date changed - show in red
+            effectiveDateInput.style.color = '#dc3545';
+            effectiveDateInput.style.fontWeight = 'bold';
+            console.log(`[onGMTManualChange] Effective date changed: ${formattedDate} (offset: ${dateOffset} days)`);
+        } else {
+            // Same date - normal color
+            effectiveDateInput.style.color = '#212529';
+            effectiveDateInput.style.fontWeight = 'normal';
+        }
+
+        // Update hidden field with just time portion (HH:MM)
+        const normalizedTime = `${String(normalizedHours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        document.getElementById('UTTimeHidden').value = normalizedTime;
+
+        console.log(`[onGMTManualChange] Normalized GMT time: ${normalizedTime}, Effective date: ${formattedDate}`);
+
+    } catch (error) {
+        console.error('[onGMTManualChange] Error calculating effective date:', error);
+        effectiveDateInput.value = birthDateInput.value;
+        effectiveDateInput.style.color = '#212529';
+    }
+}
+
+// Calculate UT/GMT time from local time, timezone, and DST
+function calculateUTTime() {
+    const birthDateInput = document.getElementById('BirthDate').value;
+    const birthTime = document.getElementById('BirthTime').value;
+    const timeZone = parseFloat(document.getElementById('TimeZoneOffset').value) || 0;
+    const isDST = document.getElementById('IsDST').checked;
+    const dstOffset = parseFloat(document.getElementById('DSTOffsetValue').value) || 0;
+
+    console.log('[calculateUTTime] birthDate:', birthDateInput, 'birthTime:', birthTime, 'timeZone:', timeZone, 'dstOffset:', dstOffset);
+
+    if (!birthTime || !birthDateInput) {
+        document.getElementById('UTTime').value = '';
+        document.getElementById('UTTimeHidden').value = '';
+        const gmtDateInfo = document.getElementById('GMTDateInfo');
+        if (gmtDateInfo) gmtDateInfo.textContent = '';
+        return;
+    }
+
+    // Parse birth date and time as JavaScript Date object
+    const [hours, minutes] = birthTime.split(':').map(Number);
+    const birthDateTime = new Date(birthDateInput);
+    birthDateTime.setHours(hours, minutes, 0, 0);
+
+    console.log('[calculateUTTime] Local DateTime:', birthDateTime.toISOString());
+
+    // ASTROLOGISCHE REGEL - Check Long_EW veld (niet het teken van longitude!):
+    // EAST (Long_EW = 'E'): GMT = Lokale tijd - TZ - DST (aftrekken)
+    // WEST (Long_EW = 'W'): GMT = Lokale tijd + TZ + DST (optellen)
+
+    const longEW = document.getElementById('Long_EW')?.value?.toUpperCase() || 'E';
+    const isEast = (longEW === 'E');
+
+    // ✅ ASTROLOGISCHE REGEL:
+    // Timezone is ALTIJD positief (input veld)
+    // Long_EW bepaalt de richting:
+    // - EAST: GMT = Lokale tijd - TZ - DST (aftrekken)
+    // - WEST: GMT = Lokale tijd + TZ + DST (optellen)
+    const totalOffset = Math.abs(timeZone) + (isDST ? Math.abs(dstOffset) : 0);
+    const offsetMs = totalOffset * 60 * 60 * 1000;  // ✅ Declareer EENMAAL buiten if/else
+    let gmtDateTime;
+
+    if (isEast) {
+        // EAST: Aftrekken (Europa, Azië, etc.)
+        gmtDateTime = new Date(birthDateTime.getTime() - offsetMs);
+        console.log('[calculateUTTime] EAST: Lokale', birthTime, '- TZ', totalOffset, '→ GMT:', gmtDateTime.toISOString());
+    } else {
+        // WEST: Optellen (Amerika, etc.)
+        gmtDateTime = new Date(birthDateTime.getTime() + offsetMs);
+        console.log('[calculateUTTime] WEST: Lokale', birthTime, '+ TZ', totalOffset, '→ GMT:', gmtDateTime.toISOString());
+    }
+
+    // Format GMT time (only time, not date)
+    const gmtHours = String(gmtDateTime.getHours()).padStart(2, '0');
+    const gmtMinutes = String(gmtDateTime.getMinutes()).padStart(2, '0');
+    const utTime = `${gmtHours}:${gmtMinutes}`;
+
+    // Update GMT time field (just time, format: HH:MM)
+    const utTimeField = document.getElementById('UTTime');
+    utTimeField.value = utTime;
+    utTimeField.style.backgroundColor = '#fff'; // Normal background (auto-calculated)
+    utTimeField.style.color = '#0066cc'; // Blue text
+    utTimeField.style.border = '1px solid #ced4da'; // Normal border
+
+    // Hidden field stores time for form submission
+    document.getElementById('UTTimeHidden').value = utTime;
+
+    // ✅ Update effective date display
+    onGMTManualChange();
+
+    console.log('[calculateUTTime] Auto-calculated GMT time:', utTime);
+}
+
+// Search for cities
+async function searchCities() {
+    const searchText = document.getElementById('CitySearchText').value.trim();
+    if (!searchText) {
+        alert('Voer een stadsnaam in');
+        return;
+    }
+
+    const birthDate = document.getElementById('BirthDate').value;
+
+    try {
+        const response = await fetch(`/api/city/search?cityName=${encodeURIComponent(searchText)}&birthDate=${birthDate}`);
+        if (!response.ok) throw new Error('Stad zoeken mislukt');
+
+        citiesData = await response.json();
+        console.log('First city:', JSON.stringify(citiesData[0], null, 2));
+        const dropdown = document.getElementById('CityDropdown');
+        dropdown.innerHTML = ''; // Clear dropdown, no manual entry option
+
+        citiesData.forEach((city) => {
+            const option = document.createElement('option');
+            option.value = city.wccId;  // FIXED: camelCase property name
+
+            const latDir = city.latNS;
+            const lonDir = city.longEW;
+            const latAbs = Math.abs(city.lat).toFixed(2);
+            const lonAbs = Math.abs(city.long).toFixed(2);
+            const countryCode = (city.isoCode2 || '??').toUpperCase();
+
+            // Build display name: "City, Region Country (ISO2)"
+            const region = city.regionName && city.regionName !== 'NULL' ? city.regionName + ', ' : '';
+            option.textContent = `${city.city}, ${region}${city.country} (${countryCode}) - ${latAbs}°${latDir}, ${lonAbs}°${lonDir}`;
+            dropdown.appendChild(option);
+        });
+
+        if (citiesData.length === 0) {
+            alert('Geen steden gevonden');
+            dropdown.innerHTML = '<option value="0">-- ? --</option>';
+        } else {
+            // Always auto-load the first city (most relevant result)
+            const firstCity = citiesData[0];
+            dropdown.selectedIndex = 0;
+            dropdown.value = firstCity.wccId;  // FIXED: camelCase property name
+            console.log('[AUTO-SELECT] Auto-loading first city:', firstCity.city, 'WCC_ID:', firstCity.wccId);  // FIXED: camelCase property name
+
+            // Load the first city's details immediately
+            onCitySelected();
+
+            // If multiple cities, show dropdown for alternative selection
+            if (citiesData.length > 1) {
+                dropdown.focus();
+                dropdown.size = Math.min(citiesData.length, 10);
+                console.log('[MULTI-SELECT] Showing', citiesData.length, 'cities, dropdown size:', dropdown.size);
+            }
+        }
+    } catch (error) {
+        console.error('Error searching cities:', error);
+        alert('Fout bij zoeken: ' + error.message);
+    }
+}
+
+// Handle city selection
+async function onCitySelected() {
+    console.log('🔵 [onCitySelected] FUNCTION CALLED!');
+
+    const dropdown = document.getElementById('CityDropdown');
+    const wccId = parseInt(dropdown.value);
+
+    console.log('[onCitySelected] Called with WCC_ID:', wccId, 'dropdown.value:', dropdown.value);
+
+    if (!wccId || wccId === 0) {
+        console.log('[onCitySelected] Invalid WCC_ID, exiting');
+        return; // Do nothing if placeholder is selected
+    }
+
+    // ✅ CHECK IF COORDINATES WERE MANUALLY CHANGED
+    console.log('[onCitySelected] Checking if coordinates are manually changed...');
+    const isManual = isCurrentlyManual();
+    console.log(`[onCitySelected] isManual result: ${isManual}`);
+
+    if (isManual) {
+        console.log('[onCitySelected] ⚠️ Manual coordinates detected - showing confirmation dialog');
+
+        // Show custom confirmation dialog with JA/NEE buttons
+        const userConfirmed = await showConfirmDialog(
+            '⚠️ COÖRDINATEN OVERSCHRIJVEN?',
+            'U heeft de coördinaten handmatig aangepast.\n\n' +
+            'Wilt u deze wijzigingen overschrijven met de nieuwe stad gegevens?'
+        );
+
+        console.log(`[onCitySelected] User confirmation result: ${userConfirmed ? 'JA' : 'NEE'}`);
+
+        if (!userConfirmed) {
+            console.log('[onCitySelected] User chose NEE - keeping manual coordinates');
+
+            // Reset dropdown to previous selection (first option = placeholder)
+            dropdown.selectedIndex = 0;
+
+            return; // STOP - don't load city data!
+        }
+
+        console.log('[onCitySelected] User chose JA - loading new city data');
+    }
+
+    const birthDate = document.getElementById('BirthDate').value;
+
+    try {
+        console.log('[onCitySelected] Fetching city details for WCC_ID:', wccId);
+        const response = await fetch(`/api/city/details/${wccId}?birthDate=${birthDate}`);
+        if (!response.ok) throw new Error('Stad gegevens ophalen mislukt');
+
+        const details = await response.json();
+
+        // Debug: Log the complete details object
+        console.log('City details received:', JSON.stringify(details, null, 2));
+        console.log('DST Offset value:', details.dstOffset);
+        console.log('Lat_NS value:', details.lat_NS);
+        console.log('Long_EW value:', details.long_EW);
+
+        document.getElementById('CityName').value = details.city;
+        document.getElementById('Country').value = details.country;
+        document.getElementById('Region').value = details.region || '';
+
+        // Parse and fill latitude fields
+        parseDMSAndFillFields(details.latDMS, 'Lat');
+
+        // Set Lat_NS text input value
+        const latNsInput = document.getElementById('Lat_NS');
+        // Calculate correct direction if database value is wrong or missing
+        let latNS = details.lat_NS || '';
+        if (!latNS || (latNS !== 'N' && latNS !== 'S')) {
+            // Fallback: Calculate from numeric latitude value if available
+            const latDMS = details.latDMS || '';
+            const latMatch = latDMS.match(/^(-?\d+)/);
+            if (latMatch) {
+                const latValue = parseInt(latMatch[1]);
+                latNS = latValue >= 0 ? 'N' : 'S';
+                console.log('[FALLBACK] Calculated Lat_NS from DMS:', latNS, 'from', latDMS);
+            } else {
+                latNS = 'N'; // Default
+            }
+        }
+        latNsInput.value = latNS.toUpperCase();
+        console.log('Set Lat_NS to:', latNsInput.value);
+
+        // Parse and fill longitude fields
+        parseDMSAndFillFields(details.longDMS, 'Long');
+
+        // Set Long_EW text input value
+        const longEwInput = document.getElementById('Long_EW');
+        // Calculate correct direction if database value is wrong or missing
+        let longEW = details.long_EW || '';
+        if (!longEW || (longEW !== 'E' && longEW !== 'W')) {
+            // Fallback: Calculate from numeric longitude value if available
+            const longDMS = details.longDMS || '';
+            const longMatch = longDMS.match(/^(-?\d+)/);
+            if (longMatch) {
+                const longValue = parseInt(longMatch[1]);
+                longEW = longValue >= 0 ? 'E' : 'W';
+                console.log('[FALLBACK] Calculated Long_EW from DMS:', longEW, 'from', longDMS);
+            } else {
+                longEW = 'E'; // Default
+            }
+        }
+        const newLongEW = longEW.toUpperCase();
+        longEwInput.value = newLongEW;
+        previousLongEW = newLongEW; // Update tracking variable
+        console.log('Set Long_EW to:', longEwInput.value);
+
+        document.getElementById('TimeZoneOffset').value = details.standardOffset;
+
+        // Set DST checkbox based on DST offset from database (non-zero means DST is active)
+        const isDST = details.dstOffset && details.dstOffset !== 0;
+        document.getElementById('IsDST').checked = isDST;
+
+        // ASTROLOGISCHE REGEL: DST offset moet positief zijn voor aftrekken in GMT berekening
+        // Als DST actief is → offset = 1 (wordt afgetrokken van lokale tijd)
+        document.getElementById('DSTOffsetValue').value = isDST ? 1 : 0;
+
+        console.log('Setting IsDST checkbox to:', isDST, '(database dstOffset:', details.dstOffset, ', using astrologische regel:', isDST ? 1 : 0, ')');
+
+        // Set decimal coordinates directly from API (NO conversion needed!)
+        // API returns lat/long as decimal numbers
+        if (details.lat !== undefined && details.long !== undefined) {
+            // Update hidden fields
+            document.getElementById('LatitudeDecimal').value = details.lat.toFixed(8);
+            document.getElementById('LongitudeDecimal').value = details.long.toFixed(8);
+
+            // Update display divs
+            const latNS = latNsInput.value;
+            const longEW = newLongEW;
+            document.getElementById('LatitudeDecimalDisplay').innerHTML = `<span>${details.lat.toFixed(8)}° ${latNS}</span>`;
+            document.getElementById('LongitudeDecimalDisplay').innerHTML = `<span>${details.long.toFixed(8)}° ${longEW}</span>`;
+
+            console.log('[onCitySelected] Set decimal coordinates:', details.lat.toFixed(8), details.long.toFixed(8));
+        }
+
+        // ✅ STORE ORIGINAL WCC COORDINATES (from API response)
+        storeOriginalWCCCoordinates(details.lat, details.long);
+
+        // ✅ RESET ManualCoordinate flag (fresh city data loaded)
+        updateManualCoordinateDisplay(false);
+
+        // ✅ UPDATE DATABASE INFO FIELDS
+        if (details.wccId) {
+            document.getElementById('WCC_ID_Display').value = details.wccId;
+        }
+
+        console.log('[onCitySelected] ✅ City data loaded, WCC coordinates stored, ManualCoordinate flag reset');
+
+        calculateUTTime();
+
+        // Reset dropdown to normal size after successful selection
+        if (dropdown.size > 1) {
+            dropdown.size = 1;
+            console.log('[onCitySelected] Reset dropdown size to 1');
+        }
+    } catch (error) {
+        console.error('Error loading city details:', error);
+        alert('Fout bij laden gegevens: ' + error.message);
+    }
+}
+
+function clearLocationFields() {
+    document.getElementById('CityName').value = '';
+    document.getElementById('Country').value = '';
+    document.getElementById('Region').value = '';
+    document.getElementById('LatitudeDMS').value = '';
+    document.getElementById('LongitudeDMS').value = '';
+    document.getElementById('TimeZoneOffset').value = '';
+}
+
+function loadTestData() {
+    document.getElementById('BirthDate').value = '1954-02-14';
+    document.getElementById('BirthTime').value = '15:48';
+    document.getElementById('CitySearchText').value = 'Dusseldorf';
+
+    searchCities().then(() => {
+        const dropdown = document.getElementById('CityDropdown');
+        for (let i = 0; i < dropdown.options.length; i++) {
+            if (dropdown.options[i].textContent.includes('Dusseldorf')) {
+                dropdown.selectedIndex = i;
+                onCitySelected();
+                break;
+            }
+        }
+    });
+
+    document.getElementById('HouseSystemType').value = '1';
+    document.getElementById('LanguageCode').value = '2';
+    document.getElementById('IsDST').checked = false;
+}
+
+// Save radix data via AJAX (no page refresh)
+async function saveRadixData() {
+    // Validate house system is available
+    const houseSystemDropdown = document.getElementById('HouseSystemType');
+    if (!houseSystemDropdown) {
+        showMessage('error', 'KRITIEKE FOUT: Huizensystemen kunnen niet worden geladen. Neem contact op met de beheerder.');
+        return;
+    }
+
+    // Validate name fields first
+    if (!validateNameFields()) {
+        showMessage('error', 'Vul minimaal een voornaam OF achternaam in voordat je opslaat.');
+        // Scroll to name fields
+        document.getElementById('Name').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return; // Don't save if validation fails
+    }
+
+    // ✅ AANGEPAST: Check of DECIMALE coördinaten zijn berekend (readonly velden)
+    // Dit werkt voor ZOWEL city search ALS handmatige DMS invoer!
+    const latDecimal = document.getElementById('LatitudeDecimal').value;
+    const longDecimal = document.getElementById('LongitudeDecimal').value;
+
+    if (!latDecimal || !longDecimal) {
+        showMessage('error', 'Vul coördinaten in via stad opzoeken OF handmatig (graden/minuten/seconden + richting).');
+        document.getElementById('LatDegrees').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+
+    // Validate DMS coordinates logic
+    if (!validateDMSCoordinates()) {
+        return; // Don't save if validation fails
+    }
+
+    try {
+        // Collect form data
+        const formData = new FormData();
+        formData.append('Name', document.getElementById('Name').value);
+        formData.append('MiddleName', document.getElementById('MiddleName').value);
+        formData.append('LastName', document.getElementById('LastName').value);
+        formData.append('BirthDate', document.getElementById('BirthDate').value);
+        formData.append('BirthTime', document.getElementById('BirthTime').value);
+        formData.append('CityName', document.getElementById('CityName').value);
+        formData.append('Country', document.getElementById('Country').value);
+        formData.append('Region', document.getElementById('Region').value);
+
+        // NEW: Send separate DMS integer fields instead of string
+        formData.append('LatDegrees', document.getElementById('LatDegrees').value || '');
+        formData.append('LatMinutes', document.getElementById('LatMinutes').value || '');
+        formData.append('LatSeconds', document.getElementById('LatSeconds').value || '');
+        formData.append('Lat_NS', document.getElementById('Lat_NS').value);
+
+        formData.append('LongDegrees', document.getElementById('LongDegrees').value || '');
+        formData.append('LongMinutes', document.getElementById('LongMinutes').value || '');
+        formData.append('LongSeconds', document.getElementById('LongSeconds').value || '');
+        formData.append('Long_EW', document.getElementById('Long_EW').value);
+
+        // IMPORTANT: Send calculated decimal coordinates
+        formData.append('LatitudeDecimal', document.getElementById('LatitudeDecimal').value || '');
+        formData.append('LongitudeDecimal', document.getElementById('LongitudeDecimal').value || '');
+
+        formData.append('TimeZoneOffset', document.getElementById('TimeZoneOffset').value);
+        formData.append('DSTOffset', document.getElementById('DSTOffsetValue').value);
+        formData.append('IsDST', document.getElementById('IsDST').checked);
+        formData.append('HouseSystemType', document.getElementById('HouseSystemType').value);
+        formData.append('LanguageCode', document.getElementById('LanguageCode').value);
+        formData.append('UTTimeHidden', document.getElementById('UTTimeHidden').value);
+        formData.append('CurrentURD_ID', document.getElementById('CurrentURD_ID').value || '0'); // BELANGRIJK: Voor UPDATE scenario!
+
+        console.log('[saveRadixData] CurrentURD_ID:', document.getElementById('CurrentURD_ID').value);
+        console.log('[saveRadixData] LatitudeDecimal:', document.getElementById('LatitudeDecimal').value);
+        console.log('[saveRadixData] LongitudeDecimal:', document.getElementById('LongitudeDecimal').value);
+
+        // POST to save handler
+        const response = await fetch('/RADIX/Calculate?handler=SaveRadixData', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+            }
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Server error: ${response.status} - ${errorText}`);
+        }
+
+        const result = await response.json();
+
+        if (result.success) {
+            // Update CurrentURD_ID with saved/returned ID
+            document.getElementById('CurrentURD_ID').value = result.urdId || 0;
+            document.getElementById('CurrentURD_ID_Display').value = formatUrdId(result.urdId);
+
+            // Refresh the dropdown to show the newly saved radix
+            await refreshRadixDropdown(result.urdId);
+
+            // Show success message (already formatted from server with ID and name)
+            showMessage('success', result.message);
+        } else {
+            showMessage('error', result.message || 'Fout bij opslaan van gegevens');
+        }
+    } catch (error) {
+        console.error('Error saving radix data:', error);
+        showMessage('error', 'Fout bij opslaan: ' + error.message);
+    }
+}
+
+// Refresh the saved radix dropdown after save/delete
+async function refreshRadixDropdown(selectUrdId = null) {
+    try {
+        const response = await fetch('/RADIX/Calculate?handler=RefreshRadixList');
+        if (!response.ok) {
+            throw new Error('Failed to refresh radix list');
+        }
+
+        const result = await response.json();
+
+        if (result.success && result.radixList) {
+            const dropdown = document.getElementById('SavedRadixDropdown');
+
+            // Clear current options
+            dropdown.innerHTML = '<option value="0">-- Selecteer een opgeslagen radix --</option>';
+
+            // Add all radix options
+            result.radixList.forEach(radix => {
+                const option = document.createElement('option');
+                option.value = radix.urdId;
+                option.textContent = `${radix.displayName} ${radix.birthInfo}`;
+                dropdown.appendChild(option);
+            });
+
+            // If a specific URD_ID should be selected, select it
+            if (selectUrdId && selectUrdId > 0) {
+                dropdown.value = selectUrdId;
+            }
+
+            console.log('Radix dropdown refreshed successfully');
+        }
+    } catch (error) {
+        console.error('Error refreshing radix dropdown:', error);
+    }
+}
+
+// Delete radix data via AJAX (with confirmation)
+async function deleteRadixData() {
+    // Get URD_ID
+    const urdId = parseInt(document.getElementById('CurrentURD_ID').value);
+
+    if (!urdId || urdId === 0) {
+        showMessage('error', 'Geen radix data geselecteerd om te verwijderen.');
+        return;
+    }
+
+    // Confirm deletion
+    const name = document.getElementById('Name').value;
+    const lastName = document.getElementById('LastName').value;
+    const birthDate = document.getElementById('BirthDate').value;
+    const city = document.getElementById('CityName').value;
+
+    const displayName = name || lastName || 'Onbekend';
+    const confirmMessage = `Weet je zeker dat je de radix voor "${displayName}" (${birthDate}, ${city}) wilt verwijderen?\n\nDeze actie kan niet ongedaan worden gemaakt!`;
+
+    if (!confirm(confirmMessage)) {
+        return; // User cancelled
+    }
+
+    try {
+        // Send URD_ID to delete handler
+        const formData = new FormData();
+        formData.append('CurrentURD_ID', urdId);
+
+        // POST to delete handler
+        const response = await fetch('/RADIX/Calculate?handler=DeleteRadixData', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+            }
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Server error: ${response.status} - ${errorText}`);
+        }
+
+        const result = await response.json();
+        console.log('[deleteRadixData] Result:', result);
+
+        // Process based on action from server
+        if (result.success) {
+            // Show success message
+            showMessage('success', result.message);
+
+            // Check action
+            if (result.action === 'load' && result.data) {
+                // Server already loaded the next radix data - fill form directly (no second AJAX call!)
+                console.log('[deleteRadixData] Loading next radix from response data:', result.data);
+
+                // Wait a bit for user to read message
+                await new Promise(resolve => setTimeout(resolve, 1500));
+
+                // Fill form with data from response
+                document.getElementById('CurrentURD_ID').value = result.data.urdId || 0;
+                document.getElementById('CurrentURD_ID_Display').value = formatUrdId(result.data.urdId);
+                document.getElementById('Name').value = result.data.name || '';
+                document.getElementById('MiddleName').value = result.data.middleName || '';
+                document.getElementById('LastName').value = result.data.lastName || '';
+                document.getElementById('BirthDate').value = result.data.birthDate;
+                document.getElementById('BirthTime').value = result.data.birthTime;
+                document.getElementById('UTTime').value = result.data.gmt;
+                document.getElementById('CityName').value = result.data.cityName || '';
+                document.getElementById('Country').value = result.data.country || '';
+                document.getElementById('Region').value = result.data.region || '';
+
+                // Fill DMS fields
+                document.getElementById('LatDegrees').value = result.data.latDegrees || '';
+                document.getElementById('LatMinutes').value = result.data.latMinutes || '';
+                document.getElementById('LatSeconds').value = result.data.latSeconds || '';
+                document.getElementById('Lat_NS').value = result.data.lat_NS || '';
+                document.getElementById('LongDegrees').value = result.data.longDegrees || '';
+                document.getElementById('LongMinutes').value = result.data.longMinutes || '';
+                document.getElementById('LongSeconds').value = result.data.longSeconds || '';
+                document.getElementById('Long_EW').value = result.data.long_EW || '';
+
+                // Calculate decimal coordinates
+                calculateDecimalCoordinates();
+
+                document.getElementById('TimeZoneOffset').value = result.data.timeZoneOffset || '';
+                document.getElementById('IsDST').checked = result.data.isDST;
+                document.getElementById('DSTOffsetValue').value = result.data.dstOffset || 0;
+                document.getElementById('HouseSystemType').value = result.data.houseSystemType;
+                document.getElementById('LanguageCode').value = result.data.languageCode;
+
+                previousLongEW = result.data.long_EW || 'E';
+                calculateUTTime();
+
+                // Refresh dropdown and select loaded record
+                await refreshRadixDropdown(result.data.urdId);
+                document.getElementById('SavedRadixDropdown').value = result.data.urdId;
+
+                console.log('[deleteRadixData] Next radix loaded successfully');
+            } else if (result.action === 'new') {
+                // No more records or URD_ID didn't exist - reset form for new radix
+                console.log('[deleteRadixData] No more records - resetting form');
+
+                // Wait a bit for user to read message
+                await new Promise(resolve => setTimeout(resolve, 1500));
+
+                // Clear form and prepare for new radix
+                newRadix();
+
+                // Refresh dropdown (should be empty now or show remaining radixes)
+                await refreshRadixDropdown();
+            }
+            // else action === 'none': just show the error message, don't do anything
+        } else {
+            // Error
+            showMessage('error', result.message || 'Fout bij verwijderen van gegevens');
+        }
+    } catch (error) {
+        console.error('Error deleting radix data:', error);
+        showMessage('error', 'Fout bij verwijderen: ' + error.message);
+    }
+}
+
+// Create new radix (reset form)
+function newRadix() {
+    // Reset all form fields to empty values
+    document.getElementById('CurrentURD_ID').value = '0';
+    document.getElementById('CurrentURD_ID_Display').value = 'Nieuw';
+    document.getElementById('SavedRadixDropdown').value = '0';
+    document.getElementById('Name').value = '';
+    document.getElementById('MiddleName').value = '';
+    document.getElementById('LastName').value = '';
+    document.getElementById('BirthDate').value = '';
+    document.getElementById('BirthTime').value = '';
+    document.getElementById('UTTime').value = '';
+    document.getElementById('UTTimeHidden').value = '';
+    document.getElementById('CityName').value = '';
+    document.getElementById('Country').value = '';
+    document.getElementById('Region').value = '';
+    document.getElementById('LatDegrees').value = '';
+    document.getElementById('LatMinutes').value = '';
+    document.getElementById('LatSeconds').value = '';
+    document.getElementById('Lat_NS').value = '';
+    document.getElementById('LongDegrees').value = '';
+    document.getElementById('LongMinutes').value = '';
+    document.getElementById('LongSeconds').value = '';
+    document.getElementById('Long_EW').value = '';
+    document.getElementById('LatitudeDecimal').value = '';
+    document.getElementById('LongitudeDecimal').value = '';
+    document.getElementById('LatitudeDecimalDisplay').innerHTML = '<span style="color: #adb5bd;">-- niet ingevuld --</span>';
+    document.getElementById('LongitudeDecimalDisplay').innerHTML = '<span style="color: #adb5bd;">-- niet ingevuld --</span>';
+    document.getElementById('TimeZoneOffset').value = '';
+    document.getElementById('IsDST').checked = false;
+    document.getElementById('DSTOffsetValue').value = '0';
+    document.getElementById('HouseSystemType').value = '1';
+    document.getElementById('LanguageCode').value = '2';
+
+    // Clear city search fields
+    const citySearchText = document.getElementById('CitySearchText');
+    if (citySearchText) {
+        citySearchText.value = '';
+    }
+    const cityDropdown = document.getElementById('CityDropdown');
+    if (cityDropdown) {
+        cityDropdown.innerHTML = '<option value="0">-- Zoek eerst een stad --</option>';
+    }
+
+    // Clear validation messages
+    const validationMessage = document.getElementById('nameValidationMessage');
+    if (validationMessage) {
+        validationMessage.style.display = 'none';
+    }
+    document.getElementById('Name').classList.remove('is-invalid');
+    document.getElementById('LastName').classList.remove('is-invalid');
+
+    // Reset previousLongEW tracking
+    previousLongEW = 'E';
+
+    console.log('Form reset - all fields cleared');
+    showMessage('success', 'Formulier gereset voor nieuwe radix berekening');
+}
+
+// Submit form in new tab for Radix calculation using AJAX
+// ✅ Submit radix calculation form (opens result in CURRENT window)
+async function submitRadix() {
+    console.log('[submitRadix] Starting...');
+
+    // Validate house system is available
+    const houseSystemDropdown = document.getElementById('HouseSystemType');
+    if (!houseSystemDropdown) {
+        console.log('[submitRadix] House system validation failed');
+        showMessage('error', 'KRITIEKE FOUT: Huizensystemen kunnen niet worden geladen. Neem contact op met de beheerder.');
+        return false;
+    }
+
+    // Validate name fields first
+    if (!validateNameFields()) {
+        console.log('[submitRadix] Name validation failed');
+        showMessage('error', 'Vul minimaal een voornaam OF achternaam in voordat je een radix kunt berekenen.');
+        // Scroll to name fields
+        document.getElementById('Name').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
+    }
+
+    // ✅ AANGEPAST: Check of DECIMALE coördinaten zijn berekend (readonly velden)
+    // Dit werkt voor ZOWEL city search ALS handmatige DMS invoer!
+    const latDecimal = document.getElementById('LatitudeDecimal').value;
+    const longDecimal = document.getElementById('LongitudeDecimal').value;
+
+    if (!latDecimal || !longDecimal) {
+        console.log('[submitRadix] Decimal coordinates validation failed - LatitudeDecimal:', latDecimal, 'LongitudeDecimal:', longDecimal);
+        showMessage('error', 'Vul coördinaten in via stad opzoeken OF handmatig (graden/minuten/seconden + richting).');
+        document.getElementById('LatDegrees').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
+    }
+
+    // Get the form
+    const form = document.getElementById('radixForm');
+
+    // Validate form
+    if (!form.checkValidity()) {
+        console.log('[submitRadix] Form validation failed');
+        form.classList.add('was-validated');
+        return false;
+    }
+
+    // Validate DMS coordinates
+    if (!validateDMSCoordinates()) {
+        console.log('[submitRadix] DMS validation failed');
+        return false;
+    }
+
+    try {
+        // Show loading message
+        showMessage('info', 'Radix data wordt opgeslagen...');
+        console.log('[submitRadix] Preparing form data...');
+
+        // First, save the radix data to database
+        const formData = new FormData();
+        formData.append('Name', document.getElementById('Name').value);
+        formData.append('MiddleName', document.getElementById('MiddleName').value);
+        formData.append('LastName', document.getElementById('LastName').value);
+        formData.append('BirthDate', document.getElementById('BirthDate').value);
+        formData.append('BirthTime', document.getElementById('BirthTime').value);
+        formData.append('CityName', document.getElementById('CityName').value);
+        formData.append('Country', document.getElementById('Country').value);
+        formData.append('Region', document.getElementById('Region').value);
+
+        formData.append('LatDegrees', document.getElementById('LatDegrees').value || '');
+        formData.append('LatMinutes', document.getElementById('LatMinutes').value || '');
+        formData.append('LatSeconds', document.getElementById('LatSeconds').value || '');
+        formData.append('Lat_NS', document.getElementById('Lat_NS').value);
+
+        formData.append('LongDegrees', document.getElementById('LongDegrees').value || '');
+        formData.append('LongMinutes', document.getElementById('LongMinutes').value || '');
+        formData.append('LongSeconds', document.getElementById('LongSeconds').value || '');
+        formData.append('Long_EW', document.getElementById('Long_EW').value);
+
+        // IMPORTANT: Send calculated decimal coordinates
+        formData.append('LatitudeDecimal', document.getElementById('LatitudeDecimal').value || '');
+        formData.append('LongitudeDecimal', document.getElementById('LongitudeDecimal').value || '');
+
+        formData.append('TimeZoneOffset', document.getElementById('TimeZoneOffset').value);
+        formData.append('DSTOffset', document.getElementById('DSTOffsetValue').value);
+        formData.append('IsDST', document.getElementById('IsDST').checked);
+        formData.append('HouseSystemType', document.getElementById('HouseSystemType').value);
+        formData.append('LanguageCode', document.getElementById('LanguageCode').value);
+        formData.append('UTTimeHidden', document.getElementById('UTTimeHidden').value);
+        formData.append('CurrentURD_ID', document.getElementById('CurrentURD_ID').value || '0'); // BELANGRIJK: Voor UPDATE scenario!
+
+        console.log('[submitRadixInNewTab] CurrentURD_ID:', document.getElementById('CurrentURD_ID').value);
+        console.log('[submitRadixInNewTab] LatitudeDecimal:', document.getElementById('LatitudeDecimal').value);
+        console.log('[submitRadixInNewTab] LongitudeDecimal:', document.getElementById('LongitudeDecimal').value);
+        console.log('[submitRadixInNewTab] Sending POST request...');
+
+        // Save to database
+        const response = await fetch('/RADIX/Calculate?handler=SaveRadixData', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+            }
+        });
+
+        console.log('[submitRadixInNewTab] Response status:', response.status);
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('[submitRadixInNewTab] Server error:', response.status, errorText);
+            throw new Error(`Server error: ${response.status}`);
+        }
+
+        const result = await response.json();
+        console.log('[submitRadixInNewTab] Result:', result);
+
+        if (result.success && result.urdId) {
+            console.log('[submitRadixInNewTab] URD_ID received:', result.urdId);
+
+            // Data saved successfully - now open RadixResult in new tab with URD_ID
+            const resultUrl = `/RADIX/RadixResult?id=${result.urdId}`;
+            console.log('[submitRadixInNewTab] Opening new tab:', resultUrl);
+
+            // ✅ AANGEPAST: Open in HUIDIGE venster/tab (geen nieuwe tabs meer!)
+            console.log('[submitRadix] Redirecting to result in current window...');
+
+            // Update CurrentURD_ID in form with newly saved ID BEFORE navigating away
+            document.getElementById('CurrentURD_ID').value = result.urdId;
+            document.getElementById('CurrentURD_ID_Display').value = result.urdId;
+
+            // Navigate in current window (escapes frames if any)
+            window.top.location.href = resultUrl;
+
+            // Note: Code after this won't execute because page is navigating away
+        } else {
+            console.error('[submitRadix] No URD_ID in response or success=false:', result);
+            showMessage('error', result.message || 'Fout bij opslaan van radix data');
+        }
+    } catch (error) {
+        console.error('[submitRadix] Exception:', error);
+        showMessage('error', 'Fout bij opslaan: ' + error.message);
+    }
+
+    return false;
+}
+
+// Format URD_ID as 6-digit number (e.g., "000024")
+function formatUrdId(urdId) {
+    if (!urdId || urdId === 0) {
+        return 'Nieuw';
+    }
+    return String(urdId).padStart(6, '0');
+}
+
+// Show message - GEEN auto-dismiss, GEEN page shifts!
+function showMessage(type, message) {
+    console.log(`[showMessage] Type: ${type}, Message: ${message}`);
+
+    const messageContainer = document.getElementById('GlobalMessageContainer');
+    const messageIcon = document.getElementById('GlobalMessageIcon');
+    const messageText = document.getElementById('GlobalMessageText');
+
+    if (!messageContainer || !messageIcon || !messageText) {
+        console.error('Global message container not found! Falling back to alert()');
+        alert(`${type.toUpperCase()}: ${message}`);
+        return;
+    }
+
+    // Set message content
+    messageText.textContent = message;
+
+    // Set icon and color based on type
+    if (type === 'success') {
+        messageIcon.textContent = '✓';
+        messageContainer.className = 'alert alert-success mb-2';
+    } else if (type === 'info') {
+        messageIcon.textContent = 'ℹ';
+        messageContainer.className = 'alert alert-info mb-2';
+    } else {
+        messageIcon.textContent = '⚠';
+        messageContainer.className = 'alert alert-danger mb-2';
+    }
+
+    // Make visible (GEEN display toggle - altijd zichtbaar!)
+    messageContainer.style.visibility = 'visible';
+    messageContainer.style.minHeight = '45px';
+
+    // Smooth fade-in
+    messageContainer.style.opacity = '0';
+    setTimeout(() => {
+        messageContainer.style.transition = 'opacity 0.3s';
+        messageContainer.style.opacity = '1';
+    }, 10);
+
+    // ✅ GEEN AUTO-DISMISS - Message blijft staan tot volgende message!
+}
+
+// Hide global message (alleen via × knop)
+function hideGlobalMessage() {
+    const messageContainer = document.getElementById('GlobalMessageContainer');
+    const messageText = document.getElementById('GlobalMessageText');
+
+    if (messageContainer) {
+        // Verberg visueel maar behoud ruimte (geen page shift!)
+        messageContainer.style.visibility = 'hidden';
+        messageText.textContent = '\u00A0'; // Non-breaking space
+
+        console.log('[hideGlobalMessage] Message hidden (but space reserved)');
+    }
+}
+
+
+// ==============================================================================
+// REAL-TIME COORDINATE MONITORING - Update decimal values and ManualCoordinate flag
+// ==============================================================================
+
+// Update decimal coordinates from DMS fields
+function updateDecimalCoordinates() {
+    // Get DMS values
+    const latDeg = document.getElementById('LatDegrees')?.value || 0;
+    const latMin = document.getElementById('LatMinutes')?.value || 0;
+    const latSec = document.getElementById('LatSeconds')?.value || 0;
+    const latNS = document.getElementById('Lat_NS')?.value || 'N';
+
+    const longDeg = document.getElementById('LongDegrees')?.value || 0;
+    const longMin = document.getElementById('LongMinutes')?.value || 0;
+    const longSec = document.getElementById('LongSeconds')?.value || 0;
+    const longEW = document.getElementById('Long_EW')?.value || 'E';
+
+    // Calculate decimal values
+    const latDecimal = dmsToDecimal(latDeg, latMin, latSec, latNS);
+    const longDecimal = dmsToDecimal(longDeg, longMin, longSec, longEW);
+
+    // Update hidden fields
+    document.getElementById('LatitudeDecimal').value = latDecimal;
+    document.getElementById('LongitudeDecimal').value = longDecimal;
+
+    // Check if coordinates are manually adjusted
+    checkManualCoordinateChange();
+}
+
+// Check if coordinates differ from original WCC values
+function checkManualCoordinateChange() {
+    const currentLat = parseFloat(document.getElementById('LatitudeDecimal')?.value || 0);
+    const currentLong = parseFloat(document.getElementById('LongitudeDecimal')?.value || 0);
+
+    const originalLat = parseFloat(document.getElementById('OriginalWCC_Lat')?.value || 0);
+    const originalLong = parseFloat(document.getElementById('OriginalWCC_Long')?.value || 0);
+
+    // If no original WCC coordinates set, it's manual
+    if (originalLat === 0 && originalLong === 0) {
+        updateManualCoordinateDisplay(true);
+        return;
+    }
+
+    // Compare with tolerance of 0.01 degrees (~1km)
+    const latDiff = Math.abs(currentLat - originalLat);
+    const longDiff = Math.abs(currentLong - originalLong);
+
+    const isManual = (latDiff > 0.01 || longDiff > 0.01);
+
+    console.log(`[checkManualCoordinateChange] Current: ${currentLat}, ${currentLong} | Original: ${originalLat}, ${originalLong} | Manual: ${isManual}`);
+
+    updateManualCoordinateDisplay(isManual);
+}
+
+// Update the ManualCoordinate display (checkbox/icon)
+function updateManualCoordinateDisplay(isManual) {
+    const displayElement = document.getElementById('ManualCoordinate_Display');
+    if (!displayElement) return;
+
+    if (isManual) {
+        displayElement.innerHTML = '<span style="color: #ff6600;" title="Coördinaten zijn handmatig aangepast">✏️ JA</span>';
+    } else {
+        displayElement.innerHTML = '<span style="color: #009900;" title="Coördinaten zijn van WCC lookup">✅ NEE</span>';
+    }
+}
+
+// Store original WCC coordinates when city is selected
+function storeOriginalWCCCoordinates(lat, long) {
+    document.getElementById('OriginalWCC_Lat').value = lat || 0;
+    document.getElementById('OriginalWCC_Long').value = long || 0;
+    console.log(`[storeOriginalWCCCoordinates] Stored: Lat=${lat}, Long=${long}`);
+}
+
+// ✅ WRAPPER: Fill city data with confirmation check for manual changes
+async function fillCityDataWithConfirmation(cityData) {
+    // Check if coordinates have been manually adjusted
+    const currentManualFlag = isCurrentlyManual();
+
+    if (currentManualFlag) {
+        // Show confirmation popup (NEE is default)
+        const userConfirmed = confirm(
+            '⚠️ U heeft de coördinaten handmatig aangepast.\n\n' +
+            'Wilt u deze wijzigingen overschrijven met de nieuwe stad gegevens?\n\n' +
+            '• JA = Overschrijf met nieuwe stad\n' +
+            '• NEE = Behoud huidige coördinaten (aanbevolen)'
+        );
+
+        if (!userConfirmed) {
+            console.log('[fillCityDataWithConfirmation] User chose NO - keeping manual coordinates');
+
+            // Only update NON-coordinate fields
+            document.getElementById('CityName').value = cityData.cityName || '';
+            document.getElementById('Country').value = cityData.country || '';
+            document.getElementById('Region').value = cityData.region || '';
+            document.getElementById('TimeZoneOffset').value = cityData.timeZone || '';
+
+            showMessage('info', 'Handmatig aangepaste coördinaten behouden. Alleen stad/land/tijdzone bijgewerkt.');
+            return; // STOP - don't update coordinates!
+        }
+
+        console.log('[fillCityDataWithConfirmation] User chose YES - overwriting with city data');
+    }
+
+    // Fill ALL data (including coordinates)
+    fillCityData(cityData);
+
+    // Store as original WCC coordinates
+    storeOriginalWCCCoordinates(cityData.lat, cityData.long);
+
+    // Reset ManualCoordinate flag
+    updateManualCoordinateDisplay(false);
+}
+
+// Helper: Check if ManualCoordinate flag is currently set
+function isCurrentlyManual() {
+    const displayElement = document.getElementById('ManualCoordinate_Display');
+    if (!displayElement) return false;
+
+    // Check if it contains the "JA" (manual) icon
+    return displayElement.innerHTML.includes('✏️ JA');
+}
+
+// Core function to fill all city data fields
+function fillCityData(cityData) {
+    console.log('[fillCityData] Filling city data:', cityData);
+
+    document.getElementById('CityName').value = cityData.cityName || '';
+    document.getElementById('Country').value = cityData.country || '';
+    document.getElementById('Region').value = cityData.region || '';
+
+    // Fill coordinates
+    if (cityData.latDegrees !== undefined) {
+        document.getElementById('LatDegrees').value = cityData.latDegrees || '';
+        document.getElementById('LatMinutes').value = cityData.latMinutes || '';
+        document.getElementById('LatSeconds').value = cityData.latSeconds || '';
+        document.getElementById('Lat_NS').value = cityData.lat_NS || 'N';
+    }
+
+    if (cityData.longDegrees !== undefined) {
+        document.getElementById('LongDegrees').value = cityData.longDegrees || '';
+        document.getElementById('LongMinutes').value = cityData.longMinutes || '';
+        document.getElementById('LongSeconds').value = cityData.longSeconds || '';
+        document.getElementById('Long_EW').value = cityData.long_EW || 'E';
+    }
+
+    // Fill timezone
+    document.getElementById('TimeZoneOffset').value = cityData.timeZone || '';
+
+    // Update decimal coordinates
+    updateDecimalCoordinates();
+}
+
+// Attach event listeners to all coordinate input fields
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('[DOMContentLoaded] Attaching coordinate change listeners...');
+
+    // List of coordinate input field IDs
+    const coordinateFields = [
+        'LatDegrees', 'LatMinutes', 'LatSeconds', 'Lat_NS',
+        'LongDegrees', 'LongMinutes', 'LongSeconds', 'Long_EW'
+    ];
+
+    coordinateFields.forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            field.addEventListener('input', function() {
+                console.log(`[${fieldId}] Value changed to: ${this.value}`);
+                updateDecimalCoordinates();
+            });
+            field.addEventListener('change', function() {
+                updateDecimalCoordinates();
+            });
+        } else {
+            console.warn(`[DOMContentLoaded] Field ${fieldId} not found!`);
+        }
+    });
+
+    console.log('[DOMContentLoaded] Coordinate listeners attached successfully');
+});
+
+// ==============================================================================
+// CUSTOM CONFIRM DIALOG - JA/NEE buttons (not OK/Cancel)
+// ==============================================================================
+function showConfirmDialog(title, message) {
+    return new Promise((resolve) => {
+        // Create modal backdrop
+        const backdrop = document.createElement('div');
+        backdrop.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 9998;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        `;
+
+        // Create modal dialog
+        const dialog = document.createElement('div');
+        dialog.style.cssText = `
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            z-index: 9999;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        `;
+
+        dialog.innerHTML = `
+            <div style="margin-bottom: 20px;">
+                <h3 style="margin: 0 0 15px 0; color: #ff6600; font-size: 18px;">
+                    ${title}
+                </h3>
+                <p style="margin: 0; color: #333; font-size: 14px; line-height: 1.5; white-space: pre-wrap;">
+                    ${message}
+                </p>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button id="confirmDialogNee" style="
+                    background-color: #6c757d;
+                    color: white;
+                    border: none;
+                    padding: 10px 30px;
+                    border-radius: 5px;
+                    cursor: pointer;
+                    font-size: 14px;
+                    font-weight: bold;
+                    transition: background-color 0.2s;
+                ">
+                    NEE
+                </button>
+                <button id="confirmDialogJa" style="
+                    background-color: #0066cc;
+                    color: white;
+                    border: none;
+                    padding: 10px 30px;
+                    border-radius: 5px;
+                    cursor: pointer;
+                    font-size: 14px;
+                    font-weight: bold;
+                    transition: background-color 0.2s;
+                ">
+                    JA
+                </button>
+            </div>
+        `;
+
+        backdrop.appendChild(dialog);
+        document.body.appendChild(backdrop);
+
+        // Button hover effects
+        const neeButton = dialog.querySelector('#confirmDialogNee');
+        const jaButton = dialog.querySelector('#confirmDialogJa');
+
+        neeButton.addEventListener('mouseenter', () => neeButton.style.backgroundColor = '#5a6268');
+        neeButton.addEventListener('mouseleave', () => neeButton.style.backgroundColor = '#6c757d');
+
+        jaButton.addEventListener('mouseenter', () => jaButton.style.backgroundColor = '#0052a3');
+        jaButton.addEventListener('mouseleave', () => jaButton.style.backgroundColor = '#0066cc');
+
+        // Button click handlers
+        neeButton.addEventListener('click', () => {
+            backdrop.remove();
+            resolve(false); // User chose NEE
+        });
+
+        jaButton.addEventListener('click', () => {
+            backdrop.remove();
+            resolve(true); // User chose JA
+        });
+
+        // ESC key closes dialog (default: NEE)
+        const escHandler = (e) => {
+            if (e.key === 'Escape') {
+                backdrop.remove();
+                document.removeEventListener('keydown', escHandler);
+                resolve(false);
+            }
+        };
+        document.addEventListener('keydown', escHandler);
+
+        // Focus on NEE button (default)
+        setTimeout(() => neeButton.focus(), 100);
+    });
+}
+
+// ✅ Initialize page: Set visual feedback for Long_EW + Effective Date
+document.addEventListener('DOMContentLoaded', function() {
+    const longEWInput = document.getElementById('Long_EW');
+    if (longEWInput && longEWInput.value) {
+        const value = longEWInput.value.toUpperCase();
+        if (value === 'E') {
+            longEWInput.style.backgroundColor = '#cce5ff'; // Licht blauw (OOST)
+            longEWInput.style.color = '#004085';
+        } else if (value === 'W') {
+            longEWInput.style.backgroundColor = '#d4edda'; // Licht groen (WEST)
+            longEWInput.style.color = '#155724';
+        }
+    }
+
+    // Zorg dat timezone positief is
+    const timezoneInput = document.getElementById('TimeZoneOffset');
+    if (timezoneInput) {
+        const tz = parseFloat(timezoneInput.value) || 1;
+        if (tz < 0) {
+            timezoneInput.value = Math.abs(tz);
+            console.log('[Init] Corrected negative timezone to:', Math.abs(tz));
+        }
+    }
+
+    // ✅ Initialize effective date display
+    const gmtInput = document.getElementById('UTTime');
+    if (gmtInput && gmtInput.value) {
+        onGMTManualChange(); // Calculate initial effective date
+    }
+});
+
 </script>
 
-<style>
-    .card {
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-    }
-    .form-label {
-        font-weight: 500;
-    }
-</style>

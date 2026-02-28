@@ -1,0 +1,666 @@
+﻿@page
+@model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.Chart_WrapperModel
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"]   = "";
+    ViewData["Section"] = "HOROSCOPE";
+}
+<style>
+    .cw-page { position:fixed; top:56px; left:220px; right:0; bottom:0; display:flex; flex-direction:column; overflow:hidden; }
+    .cw-header { flex-shrink:0; height:50px; border-bottom:2px solid #333; display:flex; align-items:flex-start; padding:5px 12px 0 12px; gap:10px; }
+    .cw-body { flex:1; display:flex; width:100%; overflow:hidden; min-height:0; }
+    .cw-chart { flex:1; overflow:hidden; }
+    .cw-frame { width:100%; height:100%; border:none; display:block; }
+    .cw-right { flex-shrink:0; width:300px; border-left:2px solid #333; overflow-y:auto; padding:6px 4px; font-size:11px; }
+    .cw-right h6 { font-size:10px; font-weight:bold; background:#e9ecef; padding:2px 4px; margin:0 0 2px 0; position:sticky; top:0; z-index:1; }
+    .info-table { width:100%; border-collapse:collapse; font-size:11px; }
+    .info-table th { background:#f8f9fa; padding:2px 3px; border-bottom:1px solid #dee2e6; font-weight:600; }
+    .info-table td { padding:2px 3px; border-bottom:1px solid #f0f0f0; white-space:nowrap; }
+    .info-table tr:hover td { background:#f0f7ff; }
+    #aspectPopup table { width:100%; border-collapse:collapse; font-size:10px; }
+    #aspectPopup td { padding:2px 3px; border-bottom:1px solid #f0f0f0; vertical-align:middle; white-space:nowrap; }
+    #aspectPopup tr:hover td { background:#f0f7ff; }
+    #aspectPopup .asp-h { color:#666; font-size:9px; }
+</style>
+
+<div class="cw-page">
+    <div class="cw-header">
+        @if (Model.SavedRadixList.Any())
+        {
+            <select id="radixSelect" class="form-select form-select-sm" style="max-width:220px">
+                @foreach (var radix in Model.SavedRadixList)
+                {
+                    var rn = $"{radix.URD_Name} {radix.URD_LastName}".Trim();
+                    if (string.IsNullOrWhiteSpace(rn)) rn = "Onbekend";
+                    <option value="@radix.URD_ID"
+                            selected="@(Model.CurrentRadix != null && radix.URD_ID == Model.CurrentRadix.URD_ID)">
+                        @rn (@radix.URD_BirthDay.ToString("dd-MM-yyyy"))
+                    </option>
+                }
+            </select>
+        }
+        else { <span class="text-muted small">Geen radix gevonden</span> }
+
+        <div class="d-flex align-items-center gap-1">
+            <small class="text-muted">🔍</small>
+            <input type="range" id="zoomSlider" min="50" max="200" value="100" step="5" class="form-range" style="width:90px">
+            <small id="zoomValue" class="text-muted" style="min-width:36px">100%</small>
+            <button id="zoomReset" class="btn btn-sm btn-outline-secondary" title="Zoom reset">↺</button>
+        </div>
+
+        <select id="versionSelect" class="form-select form-select-sm" style="width:70px">
+            <option value="1">v1</option><option value="2">v2</option>
+            <option value="3">v3</option><option value="4" selected>v4</option>
+        </select>
+
+        <button id="aspectToggle"     class="btn btn-sm btn-outline-secondary" title="Aspecten">☌</button>
+        <button id="allHousesBtn"     class="btn btn-sm btn-outline-secondary" title="Toon alle 12 huizen">⌂ All Signs</button>
+        <button id="saveHousePosBtn"  class="btn btn-sm btn-outline-secondary" title="Huisposities opslaan" disabled>💾</button>
+        <button id="allPlanetsBtn"    class="btn btn-sm btn-outline-secondary" title="Toon alle planeten">⊙ All Planets</button>
+        <button id="savePlanetPosBtn" class="btn btn-sm btn-outline-secondary" title="Planeetposities opslaan" disabled>💾</button>
+    </div>
+
+    <div class="cw-body">
+        <div class="cw-chart">
+            <iframe id="chartFrame" class="cw-frame"
+                    src="/HOROSCOPE/Chart_v4?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber"></iframe>
+        </div>
+        <div class="cw-right">
+            <h6>PLANETEN</h6>
+            <table class="info-table">
+                <thead><tr><th></th><th></th><th>Positie</th><th>H</th><th></th></tr></thead>
+                <tbody id="cwPlanetBody"></tbody>
+            </table>
+            <h6 class="mt-1">HUIZEN</h6>
+            <table class="info-table">
+                <thead><tr><th>H</th><th></th><th>Positie</th><th></th></tr></thead>
+                <tbody id="cwCuspBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="aspectPopup"
+     style="display:none;position:fixed;left:10px;top:55px;width:315px;
+            max-height:calc(100vh - 120px);overflow-y:auto;background:#fff;
+            border:1px solid #ccc;border-radius:6px;box-shadow:3px 4px 16px rgba(0,0,0,.25);z-index:1000;">
+    <div style="display:flex;justify-content:space-between;align-items:center;
+                padding:5px 8px;background:#f0f0f0;border-bottom:1px solid #ddd;
+                font-weight:bold;font-size:12px;border-radius:6px 6px 0 0;">
+        <span>Aspecten</span>
+        <button id="aspectClose" style="border:none;background:none;cursor:pointer;font-size:16px;line-height:1">×</button>
+    </div>
+    <div id="aspectList"></div>
+</div>
+
+@Html.AntiForgeryToken()
+<script>
+    var _savedHousePositions  = @Html.Raw(Model.SavedHouseTipPositionsJson);
+    var _savedPlanetPositions = @Html.Raw(Model.SavedPlanetTipPositionsJson);
+    var _currentLng = @Model.LanguageNumber;
+    var _houseTipPos   = {};
+    var _planetTipPos  = {};  // { 'Sun': { x, y }, ... } absolute screen coords
+    var _planetChartPos = {}; // { 'Sun': { iframeX, iframeY }, ... } SVG-positie uit chart
+    var _chartData     = null;
+    var _pinnedPlanets = new Set();
+    var _pinnedHouses  = new Set();
+    var _planetTips    = {};
+
+    // ── helpers ──────────────────────────────────────────────
+    function sPos(lon) {
+        var d  = ((lon % 360) + 360) % 360;
+        var si = Math.floor(d / 30);
+        var dg = Math.floor(d % 30);
+        var mn = Math.floor((d % 1) * 60);
+        var sc = Math.floor(((d % 1) * 60 - mn) * 60);
+        return { si:si, dg:dg, mn:mn, sc:sc };
+    }
+    function getHouse(lon, cusps) {
+        var l = ((lon % 360) + 360) % 360;
+        for (var i = 0; i < 12; i++) {
+            var s = ((cusps[i]          % 360) + 360) % 360;
+            var e = ((cusps[(i+1) % 12] % 360) + 360) % 360;
+            if (s <= e) { if (l >= s && l < e) return i+1; }
+            else        { if (l >= s || l < e) return i+1; }
+        }
+        return 1;
+    }
+    function _updateSaveBtn() {
+        var btn = document.getElementById('saveHousePosBtn');
+        if (btn) btn.disabled = (_pinnedHouses.size === 0);
+    }
+    function _updateSavePlanetBtn() {
+        var btn = document.getElementById('savePlanetPosBtn');
+        if (btn) btn.disabled = (_pinnedPlanets.size === 0);
+    }
+
+    // ── gemeenschappelijke drag-helper ────────────────────────
+    function _makeDraggable(tip, onDragEnd) {
+        tip.addEventListener('mousedown', function (ev) {
+            if (ev.button !== 0) return;
+            ev.preventDefault();
+            // verwijder transform, zet expliciete positie
+            var cr = tip.getBoundingClientRect();
+            tip.style.right     = '';          // ← NIEUW: wis right als die was gezet
+            tip.style.transform = 'none';
+            tip.style.left = cr.left + 'px';
+            tip.style.top  = cr.top  + 'px';
+            var origL = cr.left, origT = cr.top;
+            var origX = ev.clientX, origY = ev.clientY;
+            // blokkeer iframe EN zijpaneel zodat niets muis-events steelt
+            var frame = document.getElementById('chartFrame');
+            var panel = document.querySelector('.cw-right');
+            if (frame) frame.style.pointerEvents = 'none';
+            if (panel) panel.style.pointerEvents = 'none';
+            function onMove(mv) {
+                tip.style.left = (origL + mv.clientX - origX) + 'px';
+                tip.style.top  = (origT + mv.clientY - origY) + 'px';
+            }
+            function onUp() {
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup',   onUp);
+                if (frame) frame.style.pointerEvents = '';
+                if (panel) panel.style.pointerEvents = '';
+                if (onDragEnd) onDragEnd(tip);
+            }
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup',   onUp);
+        });
+    }
+
+    // ── planet tips ───────────────────────────────────────────
+    var _plImgBase  = '/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/';
+    var _zodImgBase = '/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/';
+    var _plImgMap = { Sun:1, Moon:2, Mercury:3, Venus:4, Mars:5, Jupiter:6, Saturn:7,
+                      Uranus:8, Neptune:9, Pluto:10, NNode:11, Chiron:12, SNode:14, Fortune:15 };
+
+    function _showPlanetTip(pName, btnEl, lon, spd, h) {
+        if (_planetTips[pName]) return;
+        var pos   = sPos(lon);
+        var signs = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+        var coord = pos.dg + '°' + String(pos.mn).padStart(2,'0') + "'" +
+                    String(pos.sc).padStart(2,'0') + '"' + (spd < 0 ? ' ℞' : '');
+        var tip = document.createElement('div');
+        tip.style.cssText =
+            'position:fixed;border-radius:5px;cursor:move;user-select:none;' +
+            'padding:5px 10px;font-size:12px;font-weight:bold;font-family:sans-serif;' +
+            'z-index:9998;box-shadow:2px 3px 8px rgba(0,0,0,.25);white-space:nowrap;' +
+            'background:#fff8e1;color:#333;border:1px solid #e67e22;';
+        tip.innerHTML =
+            '<img src="' + _zodImgBase + (pos.si+1) + '.svg" width="20" height="20" style="vertical-align:middle">' +
+            '&nbsp;&nbsp;<span>' + coord + (spd < 0 ? '&nbsp;<span style="color:#e74c3c;font-size:10px">℞</span>' : '') + '&nbsp;&nbsp;H' + h + '</span>';
+        document.body.appendChild(tip);
+
+        var _saved = _planetTipPos[pName];
+        if (_saved && (_saved.x !== 0 || _saved.y !== 0)) {
+            // restore saved position
+            tip.style.left      = _saved.x + 'px';
+            tip.style.top       = _saved.y + 'px';
+            tip.style.right     = '';
+            tip.style.transform = 'none';
+        } else if (_planetChartPos[pName]) {
+            // fallback: gebruik SVG-positie van de planeet in de radix
+            var fr  = document.getElementById('chartFrame').getBoundingClientRect();
+            var cpx = fr.left + _planetChartPos[pName].iframeX;
+            var cpy = fr.top  + _planetChartPos[pName].iframeY;
+            var isLeft = _planetChartPos[pName].iframeX < (fr.width / 2);
+            tip.style.left      = isLeft ? (cpx - 14) + 'px' : (cpx + 14) + 'px';
+            tip.style.top       = (cpy - 10) + 'px';
+            tip.style.right     = '';
+            tip.style.transform = isLeft ? 'translateX(-100%)' : 'none';
+        } else {
+            // default: left of the sidebar button
+            var r = btnEl.getBoundingClientRect();
+            tip.style.left  = 'auto';
+            tip.style.right = (window.innerWidth - r.left + 8) + 'px';
+            tip.style.top   = (r.top - 4) + 'px';
+        }
+
+        _makeDraggable(tip, function(t) {
+            var r2 = t.getBoundingClientRect();
+            _planetTipPos[pName] = { x: Math.round(r2.left), y: Math.round(r2.top) };
+        });
+        _planetTips[pName] = tip;
+    }
+    function _hidePlanetTip(pName) {
+        if (_planetTips[pName]) { _planetTips[pName].remove(); delete _planetTips[pName]; }
+    }
+
+    // ── close all ─────────────────────────────────────────────
+    function _closeAllHouseTips() {
+        for (var i = 1; i <= 12; i++) {
+            var t = document.getElementById('_htip_' + i);
+            if (t) t.remove();
+        }
+        _pinnedHouses.clear();
+        _pinnedPlanets.clear();
+        _houseTipPos  = {};
+        _planetTipPos = {};
+        document.querySelectorAll('#cwCuspBody button[data-house]').forEach(function(b) {
+            b.style.background = 'none'; b.style.color = '#e67e22';
+        });
+        document.querySelectorAll('#cwPlanetBody button[data-planet]').forEach(function(b) {
+            b.style.background = 'none'; b.style.color = '#e67e22';
+        });
+        Object.keys(_planetTips).forEach(function(k) { _hidePlanetTip(k); });
+        _updateSaveBtn();
+        _updateSavePlanetBtn();
+    }
+
+    // ── load saved positions ──────────────────────────────────
+    async function _loadSavedPositions(urdId) {
+        try {
+            var resp = await fetch('?handler=LoadTipPositions&urdId=' + urdId);
+            if (!resp.ok) return;
+            var saved = await resp.json();
+            var hasData = saved.some(function(p) { return p.x !== 0 || p.y !== 0; });
+            if (hasData) {
+                _houseTipPos = {};
+                saved.forEach(function(p) {
+                    if (p.x !== 0 || p.y !== 0)
+                        _houseTipPos[p.houseNr] = { dx: p.x, dy: p.y };
+                });
+            }
+        } catch(ex) {}
+    }
+
+    async function _loadSavedPlanetPositions(urdId) {
+        try {
+            var resp = await fetch('?handler=LoadPlanetTipPositions&urdId=' + urdId);
+            if (!resp.ok) return;
+            var saved = await resp.json();
+            _planetTipPos = {};
+            saved.forEach(function(p) {
+                if (p.x !== null && p.y !== null && (p.x !== 0 || p.y !== 0)) {
+                    var pName = Object.keys(_plImgMap).find(function(k) { return _plImgMap[k] === p.apn; });
+                    if (pName) _planetTipPos[pName] = { x: p.x, y: p.y };
+                }
+            });
+        } catch(ex) {}
+    }
+
+    // ── updateChart ───────────────────────────────────────────
+    async function updateChart() {
+        _closeAllHouseTips();
+        var urdId   = parseInt(document.getElementById('radixSelect')?.value || 0);
+        var version = document.getElementById('versionSelect').value;
+        await fetch('?handler=SetCurrentRadix&urdId=' + urdId);
+        await _loadSavedPositions(urdId);
+        await _loadSavedPlanetPositions(urdId);
+        document.getElementById('chartFrame').src = '/HOROSCOPE/Chart_v' + version + '?frame=1&urdId=' + urdId + '&lng=' + _currentLng;
+    }
+    document.getElementById('radixSelect')?.addEventListener('change', updateChart);
+    document.getElementById('versionSelect').addEventListener('change', updateChart);
+
+    document.getElementById('zoomSlider').addEventListener('input', function () {
+        var z = this.value;
+        document.getElementById('zoomValue').textContent = z + '%';
+        document.getElementById('chartFrame').contentWindow.postMessage({ type:'zoom', value:z }, '*');
+    });
+    document.getElementById('zoomReset').addEventListener('click', function () {
+        document.getElementById('zoomSlider').value = 100;
+        document.getElementById('zoomValue').textContent = '100%';
+        document.getElementById('chartFrame').contentWindow.postMessage({ type:'zoom', value:100 }, '*');
+    });
+
+    var PO = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn',
+              'Uranus','Neptune','Pluto','NNode','SNode','Chiron','Fortune'];
+
+    // ── chartData van iframe ──────────────────────────────────
+    window.addEventListener('message', function (e) {
+        if (e.data?.type === 'planetChartPositions') {
+            _planetChartPos = e.data.positions || {};
+            return;
+        }
+        if (e.data?.type !== 'chartData') return;
+        var data = e.data.data;
+        _chartData = data;
+        _pinnedPlanets.clear();
+        _pinnedHouses.clear();
+
+        var pop = document.getElementById('aspectPopup');
+        if (pop && pop.style.display !== 'none' && pop.style.display !== '') renderAspects();
+
+        // planeten
+        var pb = document.getElementById('cwPlanetBody');
+        pb.innerHTML = '';
+        PO.forEach(function(name) {
+            if (!data.planets[name]) return;
+            var lon = data.planets[name][0], spd = data.planets[name][1];
+            var p = sPos(lon), h = getHouse(lon, data.cusps);
+            var pImg  = _plImgMap[name]
+                ? '<img src="' + _plImgBase + _plImgMap[name] + '.svg" width="18" height="18" style="vertical-align:middle">'
+                : '?';
+            var siImg = '<img src="' + _zodImgBase + (p.si+1) + '.svg" width="16" height="16" style="vertical-align:middle">';
+            var coord = p.dg + '\u00b0' + String(p.mn).padStart(2,'0') + "'" +
+                        String(p.sc).padStart(2,'0') + '"' +
+                        (spd < 0 ? ' <span style="color:#e74c3c;font-size:9px">℞</span>' : '');
+            var tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td>' + pImg + '</td><td>' + siImg + '</td>' +
+                '<td style="font-size:10px">' + coord + '</td>' +
+                '<td><strong>H' + h + '</strong></td>' +
+                '<td><button style="border:1px solid #e67e22;background:none;color:#e67e22;' +
+                    'border-radius:3px;padding:0 4px;font-size:12px;cursor:pointer" ' +
+                    'data-planet="' + name + '" data-lon="' + lon + '" data-spd="' + spd + '" data-h="' + h + '">⊙</button></td>';
+            pb.appendChild(tr);
+        });
+        pb.querySelectorAll('button[data-planet]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var pName = this.dataset.planet;
+                var lon   = parseFloat(this.dataset.lon);
+                var spd   = parseFloat(this.dataset.spd);
+                var h     = parseInt(this.dataset.h);
+                if (_pinnedPlanets.has(pName)) {
+                    _pinnedPlanets.delete(pName);
+                    this.style.background = 'none'; this.style.color = '#e67e22';
+                    _hidePlanetTip(pName);
+                } else {
+                    _pinnedPlanets.add(pName);
+                    this.style.background = '#e67e22'; this.style.color = '#fff';
+                    _showPlanetTip(pName, this, lon, spd, h);
+                }
+                _updateSavePlanetBtn();
+            });
+        });
+
+        // huizen
+        var cb = document.getElementById('cwCuspBody');
+        cb.innerHTML = '';
+        data.cusps.forEach(function(lon, i) {
+            var p = sPos(lon);
+            var siImg = '<img src="' + _zodImgBase + (p.si+1) + '.svg" width="14" height="14" style="vertical-align:middle">';
+            var tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td><strong>' + (i+1) + '</strong></td><td>' + siImg + '</td>' +
+                '<td style="font-size:10px">' + p.dg + '\u00b0' +
+                    String(p.mn).padStart(2,'0') + "'" + String(p.sc).padStart(2,'0') + '"</td>' +
+                '<td><button style="border:1px solid #e67e22;background:none;color:#e67e22;' +
+                    'border-radius:3px;padding:0 4px;font-size:12px;cursor:pointer" ' +
+                    'data-house="' + (i+1) + '">⊙</button></td>';
+            cb.appendChild(tr);
+        });
+        cb.querySelectorAll('button[data-house]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var hNum = parseInt(this.dataset.house);
+                if (_pinnedHouses.has(hNum)) {
+                    _pinnedHouses.delete(hNum);
+                    this.style.background = 'none'; this.style.color = '#e67e22';
+                    document.getElementById('chartFrame').contentWindow
+                        .postMessage({ type:'pinHouse', house:hNum, active:false }, '*');
+                } else {
+                    _pinnedHouses.add(hNum);
+                    this.style.background = '#e67e22'; this.style.color = '#fff';
+                    document.getElementById('chartFrame').contentWindow
+                        .postMessage({ type:'pinHouse', house:hNum, active:true }, '*');
+                }
+                _updateSaveBtn();
+            });
+        });
+    });
+
+    // ── houseTip van iframe ───────────────────────────────────
+    window.addEventListener('message', function (e) {
+        if (e.data?.type !== 'houseTip') return;
+        var hNum  = parseInt(e.data.id.replace('_htip_', ''));
+        var tipId = e.data.id;
+        var tip   = document.getElementById(tipId);
+        if (!e.data.show) { if (tip) tip.remove(); return; }
+
+        var fr      = document.getElementById('chartFrame').getBoundingClientRect();
+        var anchorX = fr.left + e.data.iframeX;
+        var anchorY = fr.top  + e.data.iframeY;
+        var baseText = e.data.text;
+
+        if (!tip) {
+            tip = document.createElement('div');
+            tip.id = tipId;
+            tip.style.cssText =
+                'position:fixed;border-radius:5px;cursor:move;user-select:none;' +
+                'padding:6px 10px;font-size:13px;font-weight:bold;font-family:sans-serif;' +
+                'z-index:9999;box-shadow:2px 3px 8px rgba(0,0,0,.25);white-space:pre;line-height:1.6;';
+            document.body.appendChild(tip);
+            _makeDraggable(tip, function(t) {
+                var r2 = t.getBoundingClientRect();
+                var hn = parseInt(t.dataset.hNum);
+                _houseTipPos[hn] = {
+                    dx: Math.round(r2.left - parseFloat(t.dataset.anchorX)),
+                    dy: Math.round(r2.top  - parseFloat(t.dataset.anchorY))
+                };
+            });
+        }
+
+        tip.dataset.anchorX  = anchorX;
+        tip.dataset.anchorY  = anchorY;
+        tip.dataset.baseText = baseText;
+        tip.dataset.hNum     = hNum;
+        tip.textContent      = baseText;
+        tip.style.background = e.data.bg;
+        tip.style.color      = e.data.color;
+        tip.style.border     = e.data.border;
+
+        if (_houseTipPos[hNum]) {
+            tip.style.left      = (anchorX + _houseTipPos[hNum].dx) + 'px';
+            tip.style.top       = (anchorY + _houseTipPos[hNum].dy) + 'px';
+            tip.style.transform = 'none';
+        } else {
+            var a   = Math.atan2(e.data.outDy, e.data.outDx);
+            var oct = Math.round(a / (Math.PI / 4));
+            var txPct, tyPct;
+            switch (oct) {
+                case  0:          txPct=   0; tyPct= -50; break;
+                case  1:          txPct=   0; tyPct=   0; break;
+                case  2:          txPct= -50; tyPct=   0; break;
+                case  3:          txPct=-100; tyPct=   0; break;
+                case  4: case -4: txPct=-100; tyPct= -50; break;
+                case -3:          txPct=-100; tyPct=-100; break;
+                case -2:          txPct= -50; tyPct=-100; break;
+                case -1:          txPct=   0; tyPct=-100; break;
+                default:          txPct=-100; tyPct= -50; break;
+            }
+            tip.style.left      = anchorX + 'px';
+            tip.style.top       = anchorY + 'px';
+            tip.style.transform = 'translate(' + txPct + '%, ' + tyPct + '%)';
+        }
+    });
+
+    // ── aspect popup ──────────────────────────────────────────
+    var _aspDefs = [
+        { degree:  0, orbit:8, color:'#555',    sym:'☌', img:'conjunction.svg'    },
+        { degree:180, orbit:8, color:'#e74c3c', sym:'☍', img:'opposition.svg'     },
+        { degree:120, orbit:8, color:'#2980b9', sym:'△', img:'trine.svg'          },
+        { degree: 90, orbit:7, color:'#e74c3c', sym:'□', img:'square.svg'         },
+        { degree: 60, orbit:6, color:'#2980b9', sym:'✶', img:'sextile.svg'        },
+        { degree:150, orbit:5, color:'#f39c12', sym:'⚻', img:'quincunx.svg'       },
+        { degree: 30, orbit:2, color:'#27ae60', sym:'⚺', img:'Semisextile.svg'    },
+        { degree: 45, orbit:2, color:'#8e44ad', sym:'∠', img:'SemiSquare.svg'     },
+        { degree:135, orbit:2, color:'#8e44ad', sym:'⚼', img:'sesquiquadrate.svg' }
+    ];
+    var _aspImgP = '/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/';
+    var _aspImgZ = '/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/';
+    var _aspImgA = '/IMAGE/HOROSCOPE/ASPECTS/';
+
+    function _aspCoord(lon) {
+        var d = ((lon%360)+360)%360, dg=Math.floor(d%30), mn=Math.floor((d%1)*60), sc=Math.floor(((d%1)*60-mn)*60);
+        return dg+'\u00b0'+String(mn).padStart(2,'0')+"'"+String(sc).padStart(2,'0')+'"';
+    }
+    function _aspImg(name) {
+        var n=_plImgMap[name];
+        return n ? '<img src="'+_aspImgP+n+'.svg" width="16" height="16">' : name;
+    }
+    function _aspSignImg(si) { return '<img src="'+_aspImgZ+(si+1)+'.svg" width="14" height="14" style="vertical-align:middle">'; }
+    function _aspAspImg(asp) {
+        return '<img src="'+_aspImgA+asp.img+'" width="16" height="16" style="vertical-align:middle" '+
+               'onerror="this.style.display=\'none\';this.insertAdjacentHTML(\'afterend\',\'<span style=\\\'font-size:13px;font-weight:bold;color:'+asp.color+'\\\'>'+asp.sym+'</span>\')">';
+    }
+    function renderAspects() {
+        if (!_chartData) {
+            document.getElementById('aspectList').innerHTML = '<div style="padding:8px;color:#888">Wacht op chart data...</div>';
+            return;
+        }
+        var pl=_chartData.planets, cu=_chartData.cusps, names=Object.keys(pl);
+        var html='<table><tbody>';
+        for (var i=0;i<names.length;i++) for (var j=i+1;j<names.length;j++) {
+            var n1=names[i],n2=names[j],l1=pl[n1][0],l2=pl[n2][0];
+            var diff=Math.abs(((l1%360)+360)%360-((l2%360)+360)%360);
+            if (diff>180) diff=360-diff;
+            for (var k=0;k<_aspDefs.length;k++) {
+                var asp=_aspDefs[k];
+                if (Math.abs(diff-asp.degree)<=asp.orbit) {
+                    var si1=Math.floor(((l1%360)+360)%360/30), si2=Math.floor(((l2%360)+360)%360/30);
+                    var orb=Math.abs(diff-asp.degree);
+                    var orbColor=orb<1?'#27ae60':orb<3?'#e67e22':'#e74c3c';
+                    html+='<tr><td>'+_aspImg(n1)+'</td><td>'+_aspSignImg(si1)+'</td><td>'+_aspCoord(l1)+'</td>'+
+                          '<td class="asp-h">H'+getHouse(l1,cu)+'</td>'+
+                          '<td style="text-align:center">'+_aspAspImg(asp)+'</td>'+
+                          '<td style="text-align:center;font-size:9px;font-weight:bold;color:'+orbColor+'">'+orb.toFixed(1)+'\u00b0</td>'+
+                          '<td>'+_aspImg(n2)+'</td><td>'+_aspSignImg(si2)+'</td><td>'+_aspCoord(l2)+'</td>'+
+                          '<td class="asp-h">H'+getHouse(l2,cu)+'</td></tr>';
+                    break;
+                }
+            }
+        }
+        html+='</tbody></table>';
+        document.getElementById('aspectList').innerHTML = html || '<div style="padding:8px;color:#888">Geen aspecten</div>';
+    }
+
+    document.getElementById('aspectToggle').addEventListener('click', function () {
+        var pop=document.getElementById('aspectPopup');
+        if (pop.style.display==='none'||pop.style.display==='') { renderAspects(); pop.style.display='block'; }
+        else pop.style.display='none';
+    });
+    document.getElementById('aspectClose').addEventListener('click', function () {
+        document.getElementById('aspectPopup').style.display='none';
+    });
+
+    // draggable aspect popup
+    (function () {
+        var popup=document.getElementById('aspectPopup'), handle=popup.querySelector('div');
+        var drag=false, ox=0, oy=0;
+        handle.style.cursor='grab';
+        handle.addEventListener('mousedown', function(e) {
+            drag=true; ox=e.clientX-popup.getBoundingClientRect().left; oy=e.clientY-popup.getBoundingClientRect().top;
+            handle.style.cursor='grabbing'; e.preventDefault();
+        });
+        document.addEventListener('mousemove', function(e) {
+            if (!drag) return;
+            popup.style.left=(e.clientX-ox)+'px'; popup.style.top=(e.clientY-oy)+'px'; popup.style.right='auto';
+        });
+        document.addEventListener('mouseup', function() { drag=false; handle.style.cursor='grab'; });
+    }());
+
+    // ── alle planeten button ──────────────────────────────────
+    document.getElementById('allPlanetsBtn').addEventListener('click', function () {
+        var availablePlanets = Array.from(document.querySelectorAll('#cwPlanetBody button[data-planet]'));
+        var showAll = _pinnedPlanets.size < availablePlanets.length;
+        availablePlanets.forEach(function(btn) {
+            var pName = btn.dataset.planet;
+            var lon   = parseFloat(btn.dataset.lon);
+            var spd   = parseFloat(btn.dataset.spd);
+            var h     = parseInt(btn.dataset.h);
+            if (showAll && !_pinnedPlanets.has(pName)) {
+                _pinnedPlanets.add(pName);
+                btn.style.background = '#e67e22'; btn.style.color = '#fff';
+                _showPlanetTip(pName, btn, lon, spd, h);
+            } else if (!showAll && _pinnedPlanets.has(pName)) {
+                _pinnedPlanets.delete(pName);
+                btn.style.background = 'none'; btn.style.color = '#e67e22';
+                _hidePlanetTip(pName);
+            }
+        });
+        _updateSavePlanetBtn();
+    });
+
+    // ── planeet posities opslaan ──────────────────────────────
+    document.getElementById('savePlanetPosBtn').addEventListener('click', async function () {
+        var positions = [];
+        var urdId = parseInt(document.getElementById('radixSelect')?.value || 0);
+        _pinnedPlanets.forEach(function(pName) {
+            var apn = _plImgMap[pName];
+            if (!apn) return;
+            var tip = _planetTips[pName];
+            if (tip) {
+                var r = tip.getBoundingClientRect();
+                _planetTipPos[pName] = { x: Math.round(r.left), y: Math.round(r.top) };
+            }
+            if (_planetTipPos[pName])
+                positions.push({ apn: apn, x: _planetTipPos[pName].x, y: _planetTipPos[pName].y });
+        });
+        try {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            var resp  = await fetch('?handler=SavePlanetTipPositions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                body: JSON.stringify({ urdId: urdId, positions: positions })
+            });
+            if (resp.ok) { this.textContent = '✓'; setTimeout(() => { this.textContent = '🪐'; }, 1500); }
+        } catch { alert('Opslaan mislukt'); }
+    });
+
+    // init saved planet positions
+    if (Array.isArray(_savedPlanetPositions)) {
+        _savedPlanetPositions.forEach(function(p) {
+            if (p.x !== null && p.y !== null && (p.x !== 0 || p.y !== 0)) {
+                var pName = Object.keys(_plImgMap).find(function(k) { return _plImgMap[k] === p.apn; });
+                if (pName) _planetTipPos[pName] = { x: p.x, y: p.y };
+            }
+        });
+    }
+        // init saved house positions
+        if (Array.isArray(_savedHousePositions)) {
+            _savedHousePositions.forEach(function(p) {
+                if (p.x !== null && p.y !== null)
+                    _houseTipPos[p.houseNr] = { dx: p.x, dy: p.y };
+            });
+        }
+        _updateSaveBtn();
+
+    // ── alle huizen button ────────────────────────────────────
+    document.getElementById('allHousesBtn').addEventListener('click', async function () {
+        var showAll = _pinnedHouses.size < 12;
+        var fr = document.getElementById('chartFrame');
+        if (showAll) {
+            var urdId = document.getElementById('radixSelect')?.value || 0;
+            try {
+                var resp = await fetch('?handler=LoadTipPositions&urdId=' + urdId);
+                if (resp.ok) {
+                    var saved = await resp.json();
+                    var hasData = saved.some(function(p) { return p.x!==0||p.y!==0; });
+                    if (hasData) {
+                        _houseTipPos = {};
+                        saved.forEach(function(p) { if (p.x!==0||p.y!==0) _houseTipPos[p.houseNr]={dx:p.x,dy:p.y}; });
+                    }
+                }
+            } catch(ex) {}
+        }
+        document.querySelectorAll('#cwCuspBody button[data-house]').forEach(function(btn) {
+            var h = parseInt(btn.dataset.house);
+            if (showAll && !_pinnedHouses.has(h)) {
+                _pinnedHouses.add(h); btn.style.background='#e67e22'; btn.style.color='#fff';
+                fr.contentWindow.postMessage({ type:'pinHouse', house:h, active:true }, '*');
+            } else if (!showAll && _pinnedHouses.has(h)) {
+                _pinnedHouses.delete(h); btn.style.background='none'; btn.style.color='#e67e22';
+                fr.contentWindow.postMessage({ type:'pinHouse', house:h, active:false }, '*');
+            }
+        });
+        _updateSaveBtn();
+    });
+
+    // ── opslaan button ────────────────────────────────────────
+    document.getElementById('saveHousePosBtn').addEventListener('click', async function () {
+        var positions = [];
+        var urdId = parseInt(document.getElementById('radixSelect')?.value || 0);
+        for (var h=1; h<=12; h++) {
+            if (_houseTipPos[h]) positions.push({ houseNr:h, x:_houseTipPos[h].dx, y:_houseTipPos[h].dy });
+        }
+        try {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            var resp  = await fetch('?handler=SaveTipPositions', {
+                method:'POST',
+                headers:{ 'Content-Type':'application/json', 'RequestVerificationToken':token },
+                body:JSON.stringify({ urdId:urdId, positions:positions })
+            });
+            if (resp.ok) { this.textContent='✓'; setTimeout(() => { this.textContent='💾'; }, 1500); }
+        } catch { alert('Opslaan mislukt'); }
+    });
+</script>

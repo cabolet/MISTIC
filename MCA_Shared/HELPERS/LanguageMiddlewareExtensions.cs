@@ -9,18 +9,33 @@ namespace MCA_Shared.Helpers
         {
             return app.Use(async (context, next) =>
             {
-                if (context.Request.Query["handler"] == "ChangeLanguage")
+                // Ensure LanguageNumber is always set in session.
+                // Priority: session (already set) → MCA_Language cookie → default 1
+                if (!context.Session.GetInt32("LanguageNumber").HasValue)
                 {
-                    string? culture = context.Request.Query["culture"];
-                    if (!string.IsNullOrEmpty(culture))
+                    int lngNumber = 1;
+
+                    if (context.Request.Cookies.TryGetValue("MCA_Language", out var cookieVal)
+                        && int.TryParse(cookieVal, out var cookieNum)
+                        && cookieNum > 0)
                     {
-                        context.Session.SetString("SelectedLanguage", culture.ToLower());
+                        lngNumber = cookieNum;
                     }
 
-                    // Redirect naar de schone URL zonder parameters
-                    context.Response.Redirect(context.Request.Path);
-                    return;
+                    context.Session.SetInt32("LanguageNumber", lngNumber);
+
+                    // Write cookie when it was missing or invalid
+                    if (!context.Request.Cookies.ContainsKey("MCA_Language"))
+                    {
+                        context.Response.Cookies.Append("MCA_Language", lngNumber.ToString(), new CookieOptions
+                        {
+                            Expires  = DateTimeOffset.UtcNow.AddYears(1),
+                            IsEssential = true,
+                            SameSite = SameSiteMode.Lax
+                        });
+                    }
                 }
+
                 await next();
             });
         }

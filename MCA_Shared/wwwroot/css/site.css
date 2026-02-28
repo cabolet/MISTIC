@@ -1,0 +1,42 @@
+/* MCA Horoscope - Custom Styles */
+
+html {
+  font-size: 14px;
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+.footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  white-space: nowrap;
+  line-height: 60px;
+}
+
+/* Radix Chart SVG */
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Table improvements */
+.table-hover tbody tr:hover {
+  background-color: #f8f9fa;
+}
+
+/* Card shadows */
+.card {
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  margin-bottom: 1rem;
+}
+
+/* Retrograde symbol */
+.text-retrograde {
+  color: #dc3545;
+  font-weight: bold;
+}

@@ -1,0 +1,531 @@
+@page
+@model MCA_HOROSCOPE_SC.Pages.RADIX.RadixResultModel
+@using MCA_HOROSCOPE_SC.Pages.RADIX
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "Radix Resultaat";
+    ViewData["Section"] = "HOROSCOPE";
+}
+
+@functions {
+    private string FormatSiderealTime(decimal siderealHours)
+    {
+        return SiderealTimeHelper.FormatSiderealTime(siderealHours);
+    }
+}
+
+<div class="container-fluid mt-2 px-2">
+    @if (Model.RadixData == null || Model.InputData == null)
+    {
+        <div class="alert alert-warning">
+            <h4>Geen data beschikbaar</h4>
+            <p>Ga terug naar <a href="/RADIX/Calculate">Bereken Radix</a> om een nieuwe berekening te maken.</p>
+        </div>
+    }
+    else
+    {
+        <!-- Main Container with 3px Border -->
+        <div class="radix-container">
+            <!-- Action Buttons -->
+            <div class="mb-2 p-2 d-flex justify-content-between align-items-center">
+                <div>
+                    <a href="/RADIX/Calculate" class="btn btn-primary btn-sm me-2">
+                        <i class="bi bi-arrow-left"></i> Terug naar Calculate
+                    </a>
+
+                    <button class="btn btn-primary btn-sm ms-2" onclick="printPDF()">
+                        <i class="bi bi-printer"></i> Print
+                    </button>
+                </div>
+
+                <!-- Delete button rechts -->
+                <div>
+                    @if (Model.AreHousesSaved)
+                    {
+                        <button id="deleteBtn" class="btn btn-primary btn-sm" onclick="deleteHouses()">
+                            <i class="bi bi-trash-fill"></i> 🗑️ Huizen Verwijderen
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Message Container (ALTIJD aanwezig) -->
+            <div id="actionMessage" class="alert mb-2" style="min-height: 50px; @(Model.SuccessMessage == null && Model.ErrorMessage == null ? "display: none;" : "")" role="alert">
+                @if (Model.ErrorMessage != null)
+                {
+                    <i class="bi bi-exclamation-triangle-fill"></i> <span id="messageText">@Model.ErrorMessage</span>
+                }
+                else if (Model.SuccessMessage != null)
+                {
+                    <i class="bi bi-check-circle-fill"></i> <span id="messageText">@Model.SuccessMessage</span>
+                }
+                else
+                {
+                    <span id="messageText"></span>
+                }
+                <button type="button" class="btn-close" onclick="hideMessage()" aria-label="Close"></button>
+            </div>
+
+            <!-- Top Row: Two Tables Side by Side -->
+            <table class="main-layout-table">
+                <tr>
+                    <!-- LEFT: Input Data -->
+                    <td class="input-data-cell">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="2" class="section-header">INVOERGEGEVENS</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!string.IsNullOrEmpty(Model.InputData.Name) || !string.IsNullOrEmpty(Model.InputData.LastName))
+                                {
+                                    <tr>
+                                        <td class="label-cell">Naam:</td>
+                                        <td class="value-cell">
+                                            @if (!string.IsNullOrEmpty(Model.InputData.Name))
+                                            {
+                                                @Model.InputData.Name
+                                                @:&nbsp;
+                                            }
+                                            @if (!string.IsNullOrEmpty(Model.InputData.MiddleName))
+                                            {
+                                                @Model.InputData.MiddleName
+                                                @:&nbsp;
+                                            }
+                                            @if (!string.IsNullOrEmpty(Model.InputData.LastName))
+                                            {
+                                                @Model.InputData.LastName
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                                <tr>
+                                    <td class="label-cell">Geboortedatum:</td>
+                                    <td class="value-cell">@Model.InputData.BirthDate</td>
+                                </tr>
+                                <tr>
+                                    <td class="label-cell">Geboortetijd:</td>
+                                    <td class="value-cell">@Model.InputData.BirthTime</td>
+                                </tr>
+                                @if (!string.IsNullOrEmpty(Model.InputData.GMTTime))
+                                {
+                                    <tr>
+                                        <td class="label-cell">GMT/UTC tijd:</td>
+                                        <td class="value-cell" style="color: #0066cc; font-weight: bold;">@Model.InputData.GMTTime</td>
+                                    </tr>
+                                }
+                                @if (Model.InputData.SiderealTime.HasValue)
+                                {
+                                    <tr>
+                                        <td class="label-cell">Sidereal Time:</td>
+                                        <td class="value-cell" style="color: #0066cc; font-weight: bold;">@FormatSiderealTime(Model.InputData.SiderealTime.Value)</td>
+                                    </tr>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.InputData.CityName))
+                                {
+                                    <tr>
+                                        <td class="label-cell">Geboorteplaats:</td>
+                                        <td class="value-cell">@Model.InputData.CityName</td>
+                                    </tr>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.InputData.Country))
+                                {
+                                    <tr>
+                                        <td class="label-cell">Land:</td>
+                                        <td class="value-cell">@Model.InputData.Country</td>
+                                    </tr>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.InputData.Region))
+                                {
+                                    <tr>
+                                        <td class="label-cell">Regio:</td>
+                                        <td class="value-cell">@Model.InputData.Region</td>
+                                    </tr>
+                                }
+                                @if (Model.InputData.LatitudeDecimal.HasValue)
+                                {
+                                    <tr>
+                                        <td class="label-cell">Latitude (decimal):</td>
+                                        <td class="value-cell" style="color: #0066cc; font-weight: bold; font-family: 'Courier New', monospace;">@Model.InputData.LatitudeDecimal.Value.ToString("F8")° @Model.InputData.Lat_NS</td>
+                                    </tr>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.InputData.LatitudeDMS))
+                                {
+                                    <tr>
+                                        <td class="label-cell">Latitude (DMS):</td>
+                                        <td class="value-cell">@Model.InputData.LatitudeDMS @Model.InputData.Lat_NS</td>
+                                    </tr>
+                                }
+                                @if (Model.InputData.LongitudeDecimal.HasValue)
+                                {
+                                    <tr>
+                                        <td class="label-cell">Longitude (decimal):</td>
+                                        <td class="value-cell" style="color: #0066cc; font-weight: bold; font-family: 'Courier New', monospace;">@Model.InputData.LongitudeDecimal.Value.ToString("F8")° @Model.InputData.Long_EW</td>
+                                    </tr>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.InputData.LongitudeDMS))
+                                {
+                                    <tr>
+                                        <td class="label-cell">Longitude (DMS):</td>
+                                        <td class="value-cell">@Model.InputData.LongitudeDMS @Model.InputData.Long_EW</td>
+                                    </tr>
+                                }
+                                @if (Model.InputData.TimeZoneOffset.HasValue)
+                                {
+                                    <tr>
+                                        <td class="label-cell">Tijdzone:</td>
+                                        <td class="value-cell">UTC @(Model.InputData.TimeZoneOffset.Value >= 0 ? "+" : "")@Model.InputData.TimeZoneOffset.Value</td>
+                                    </tr>
+                                }
+                                <tr>
+                                    <td class="label-cell">Zomertijd (DST):</td>
+                                    <td class="value-cell">@(Model.InputData.IsDST ? "Ja" : "Nee")</td>
+                                </tr>
+                                <tr>
+                                    <td class="label-cell">Huizensysteem:</td>
+                                    <td class="value-cell">@Model.InputData.HouseSystemName</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </td>
+
+                    <!-- RIGHT: Houses Data -->
+                    <td class="houses-data-cell">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="6" class="section-header">HUIZEN - @Model.InputData.HouseSystemName</th>
+                                </tr>
+                                <tr class="column-headers">
+                                    <th style="width: 5%;"></th>
+                                    <th style="width: 5%;">Huis</th>
+                                    <th>Teken</th>
+                                    <th style="width: 40px;"></th>
+                                    <th>Positie</th>
+                                    <th>DECIMAL °</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var house in Model.RadixData.Houses)
+                                {
+                                    <tr class="@(house.HouseNumber == 1 || house.HouseNumber == 4 || house.HouseNumber == 7 || house.HouseNumber == 10 ? "important-house" : "")">
+                                        <td class="house-badge-cell" style="width: 5%; text-align: left; padding-left: 8px;">
+                                            @if (house.HouseNumber == 1)
+                                            {
+                                                <span class="house-badge">ASC</span>
+                                            }
+                                            @if (house.HouseNumber == 4)
+                                            {
+                                                <span class="house-badge">IC</span>
+                                            }
+                                            @if (house.HouseNumber == 7)
+                                            {
+                                                <span class="house-badge">DC</span>
+                                            }
+                                            @if (house.HouseNumber == 10)
+                                            {
+                                                <span class="house-badge">MC</span>
+                                            }
+                                        </td>
+                                        <td class="house-number" style="width: 5%; text-align: right;">
+                                            @house.HouseNumber
+                                        </td>
+                                        <td class="sign-cell">
+                                            @house.SignName
+                                        </td>
+                                        <td style="text-align: center; padding: 2px 4px;">
+                                            <span class="astro-sign-svg">@Html.Raw(house.SignSymbol)</span>
+                                        </td>
+                                        <td class="position-cell">
+                                            @house.FormattedPosition
+                                        </td>
+                                        <td class="longitude-cell" style="font-weight: bold; font-family: 'Courier New', monospace; color: #0066cc; font-size: 1.1em;">@house.Longitude.ToString("F8")°</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    }
+</div>
+
+<script>
+    // Print with custom filename
+    function printPDF() {
+        // ✅ Build custom filename: MCA-Horoscope_Radix_[naam]_[datum]
+        const radixName = '@(Model.InputData != null ? (Model.InputData.Name ?? "").Replace(" ", "") : "")';
+        const radixLastName = '@(Model.InputData != null ? (Model.InputData.LastName ?? "").Replace(" ", "") : "")';
+        const birthDate = '@(Model.InputData != null ? Model.InputData.BirthDate.Replace("-", "") : "")';
+
+        let filename = 'MCA-Horoscope_Radix';
+        if (radixName || radixLastName) {
+            const fullName = (radixName + radixLastName).replace(/[^a-zA-Z0-9]/g, '');
+            if (fullName) {
+                filename += '_' + fullName;
+            }
+        }
+        if (birthDate) {
+            filename += '_' + birthDate;
+        }
+
+        // Set document title (gebruikt door browser voor PDF naam)
+        const originalTitle = document.title;
+        document.title = filename;
+
+        // Trigger print dialog
+        window.print();
+
+        // Restore original title
+        setTimeout(() => {
+            document.title = originalTitle;
+        }, 100);
+    }
+
+    // Show message in fixed position (no layout shift)
+    function showMessage(message, isSuccess) {
+        const messageDiv = document.getElementById('actionMessage');
+        const messageText = document.getElementById('messageText');
+
+        if (!messageDiv || !messageText) {
+            console.error('Message elements not found!');
+            return;
+        }
+
+        messageText.innerHTML = (isSuccess ? '<i class="bi bi-check-circle-fill"></i> ' : '<i class="bi bi-exclamation-triangle-fill"></i> ') + message;
+
+        // Set correct alert class
+        messageDiv.className = 'alert mb-2 ' + (isSuccess ? 'alert-success' : 'alert-danger');
+
+        // Force display
+        messageDiv.style.display = 'block';
+        messageDiv.style.minHeight = '50px';
+        messageDiv.style.opacity = '1';
+        messageDiv.style.transition = 'opacity 0.3s ease-in-out';
+
+        // Scroll to top om message te zien
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Hide message manually
+    function hideMessage() {
+        const messageDiv = document.getElementById('actionMessage');
+        messageDiv.style.opacity = '0';
+        setTimeout(() => {
+            messageDiv.style.display = 'none';
+        }, 300);
+    }
+
+    // Delete houses from database (NOT the URD!)
+    async function deleteHouses() {
+        const urdId = @(Model.URD_ID);
+
+        if (urdId === 0) {
+            showMessage('Geen radix data beschikbaar.', false);
+            return;
+        }
+
+        // Confirmation (only for destructive action)
+        if (!confirm('Weet je zeker dat je de opgeslagen huizen wilt verwijderen?')) {
+            return;
+        }
+
+        // ✅ Show loading state
+        const deleteBtn = document.getElementById('deleteBtn');
+        const originalContent = deleteBtn.innerHTML;
+        deleteBtn.classList.add('btn-loading');
+        deleteBtn.disabled = true;
+        showMessage('Bezig met verwijderen...', true);
+
+        try {
+            const response = await fetch('/RADIX/RadixResult?handler=DeleteHouses', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify({ urdId: urdId })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // ✅ Toon success message
+                deleteBtn.classList.remove('btn-loading');
+                deleteBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Verwijderd!';
+
+                showMessage(result.message, true);
+
+                // ✅ Direct reload (message komt van server via TempData)
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                deleteBtn.classList.remove('btn-loading');
+                deleteBtn.disabled = false;
+                deleteBtn.innerHTML = originalContent;
+                showMessage(result.message, false);
+            }
+        } catch (error) {
+            deleteBtn.classList.remove('btn-loading');
+            deleteBtn.disabled = false;
+            deleteBtn.innerHTML = originalContent;
+            showMessage('Fout bij verwijderen: ' + error.message, false);
+        }
+    }
+</script>
+
+<style>
+    /* ✅ Better button feedback */
+    .btn {
+        transition: all 0.2s ease-in-out;
+        position: relative;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .btn:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        opacity: 0.8;
+    }
+
+    /* Loading state */
+    .btn-loading {
+        opacity: 0.6;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    .btn-loading::after {
+        content: "";
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        top: 50%;
+        left: 50%;
+        margin-left: -8px;
+        margin-top: -8px;
+        border: 2px solid transparent;
+        border-radius: 50%;
+        border-top-color: currentColor;
+        animation: spin 0.6s linear infinite;
+    }
+
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Database status icon */
+    .db-status-icon {
+        font-size: 1.8em;
+        vertical-align: middle;
+        margin-left: 10px;
+        transition: transform 0.2s ease;
+        cursor: help;
+    }
+
+    .db-status-icon:hover {
+        transform: scale(1.2);
+    }
+
+    /* ✅ Print styles - Landscape A4, side-by-side tables */
+    @@media print {
+        @@page {
+            size: A4 landscape;  /* ✅ LANDSCAPE behouden! */
+            margin: 8mm 10mm;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-size: 9pt;
+        }
+
+        /* Hide buttons and messages in print */
+        .btn,
+        .db-status-icon,
+        #actionMessage,
+        .alert,
+        .mb-2.p-2 {
+            display: none !important;
+        }
+
+        .radix-container {
+            border: 2px solid #000;
+            padding: 5px;
+            page-break-inside: avoid;  /* ✅ RadixResult past op 1 pagina */
+        }
+
+        /* Side-by-side layout */
+        .main-layout-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .input-data-cell {
+            width: 40%;
+            vertical-align: top;
+            padding-right: 5px;
+        }
+
+        .houses-data-cell {
+            width: 60%;
+            vertical-align: top;
+            padding-left: 5px;
+        }
+
+        .data-table {
+            font-size: 8pt;
+            width: 100%;
+            margin: 0;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 2px 4px;
+            white-space: nowrap;
+            font-size: 8pt;
+        }
+
+        .section-header {
+            font-size: 10pt;
+            padding: 4px;
+        }
+
+        .column-headers th {
+            font-size: 8pt;
+        }
+
+        /* House badges */
+        .house-badge {
+            font-size: 7pt;
+            padding: 1px 3px;
+        }
+    }
+
+    /* Inline SVG sign image from database */
+    .astro-sign-svg {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        vertical-align: middle;
+        margin-right: 4px;
+    }
+
+    .astro-sign-svg svg {
+        width: 24px;
+        height: 24px;
+    }
+</style>
+
+@* Anti-forgery token for AJAX *@
+<form method="post">
+    @Html.AntiForgeryToken()
+</form>

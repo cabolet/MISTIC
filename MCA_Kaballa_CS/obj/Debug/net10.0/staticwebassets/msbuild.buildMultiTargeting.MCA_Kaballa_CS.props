@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\MCA_Kaballa_CS.props" />
-</Project>

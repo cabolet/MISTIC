@@ -6,29 +6,43 @@
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace MCA_Shared.Controllers
 {
     [Route("Language")]
     public class LanguageController : Controller
     {
-        // ✅ De actie die de vlaggetjes aanroepen
+        private readonly ILogger<LanguageController> _logger;
+
+        public LanguageController(ILogger<LanguageController> logger)
+        {
+            _logger = logger;
+        }
+
         [HttpGet("SetLanguage")]
         public IActionResult SetLanguage(string iso, int num)
         {
+            _logger.LogWarning("🌐 SetLanguage called: iso={Iso}, num={Num}", iso, num);
+
             if (string.IsNullOrEmpty(iso) || num <= 0)
             {
+                _logger.LogWarning("🌐 SetLanguage: invalid parameters, redirecting to /");
                 return Redirect("/");
             }
 
-            // 🔑 1. Update de Sessie (voor de hele site & andere projecten)
             HttpContext.Session.SetString("SelectedLanguage", iso.ToLower().Trim());
             HttpContext.Session.SetInt32("LanguageNumber", num);
 
-            // 🔑 2. Update de Cookie (optioneel, voor persistentie na browser-sluiten)
-            // Response.Cookies.Append("MCA_Culture", iso);
+            Response.Cookies.Append("MCA_Language", num.ToString(), new CookieOptions
+            {
+                Expires     = DateTimeOffset.UtcNow.AddYears(1),
+                IsEssential = true,
+                SameSite    = SameSiteMode.Lax
+            });
 
-            // 🔑 3. Redirect terug naar de pagina waar de gebruiker vandaan kwam
+            _logger.LogWarning("🌐 SetLanguage: session + cookie set. Redirecting...");
+
             var referer = Request.Headers["Referer"].ToString();
             if (!string.IsNullOrEmpty(referer))
             {

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 125.01639 156.48896"
+   version="1.1"
+   id="svg9"
+   sodipodi:docname="2.svg"
+   width="125.01639"
+   height="156.48897"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview9"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="3.5912706"
+     inkscape:cx="56.525955"
+     inkscape:cy="112.35578"
+     inkscape:window-width="1907"
+     inkscape:window-height="997"
+     inkscape:window-x="247"
+     inkscape:window-y="7"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg9" />
+  <defs
+     id="defs1">
+    <style
+       id="style1">.cls-1{fill:none;}</style>
+  </defs>
+  <g
+     id="Слой_2"
+     data-name="Слой 2"
+     transform="translate(-53.330269,5.5357547e-4)">
+    <g
+       id="Слой_1-2"
+       data-name="Слой 1">
+      <path
+         class="cls-1"
+         d="m 112.07,20.38 a 78.28,78.28 0 0 1 -22.74,116 59.10395,59.10395 0 0 0 22.74,-116 z"
+         id="path1" />
+      <path
+         d="M 165,34.58 A 78.08,78.08 0 0 0 85.7,1.35 9.58,9.58 0 0 0 82.28,18.81 59,59 0 0 1 61.16,126.53 9.57,9.57 0 0 0 57.74,144 78.21,78.21 0 0 0 165,34.58 Z m -6.95,55 a 59.12,59.12 0 0 1 -68.69,46.74 78.28,78.28 0 0 0 22.74,-116 59.15,59.15 0 0 1 45.9,69.27 z"
+         id="path2" />
+    </g>
+  </g>
+</svg>

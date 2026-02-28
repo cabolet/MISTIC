@@ -49,6 +49,14 @@ namespace MCA_Shared.HELPERS
             return connection;
         }
 
+        public async Task<SqlConnection> GetSharedConnectionAsync()
+        {
+            var connStr = ConnectionHelper.GetConnectionString(_configuration, "SHARED", _logger);
+            var connection = new SqlConnection(connStr);
+            await connection.OpenAsync();
+            return connection;
+        }
+
         // Updated for multi-database info
         public async Task<(string Server, string Database)> GetDatabaseInfoAsync(string databaseKey = "KABALLA")
         {
