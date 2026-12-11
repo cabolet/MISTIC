@@ -36,6 +36,8 @@ namespace MCA_HOROSCOPE_CS.Models
 
         public TimeSpan? URD_GMT { get; set; }
 
+        public DateTime? URD_EffectiveDate { get; set; }
+
         // Birth location data
         [MaxLength(100)]
         public string? URD_BirthCity { get; set; }

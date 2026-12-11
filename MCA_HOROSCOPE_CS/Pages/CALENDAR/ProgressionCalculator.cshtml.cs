@@ -16,11 +16,23 @@ using Microsoft.Extensions.Logging;
 
 namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
 {
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class ProgressionCalculatorModel(
         IProgressionService progressionService,
         AdminHelper adminHelper,
+        MCA_Shared.Services.LcmService lcmService,
         ILogger<ProgressionCalculatorModel> logger) : PageModel
     {
+        public Dictionary<(int CardId, int LabelNumber), string> LcmLabels { get; set; } = new();
+
+        public string GetLabel(int cardId, int labelNumber)
+            => MCA_Shared.Services.LcmService.GetLabel(LcmLabels, cardId, labelNumber);
+
+        private async Task LoadLcmLabelsAsync()
+        {
+            LcmLabels = await lcmService.GetLabelsForFormAsync(1, 7, MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext));
+            Input.Header = GetLabel(21, 2);
+        }
 
         [BindProperty]
         public ProgressionDateViewModel Input { get; set; } = new();
@@ -32,6 +44,8 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
 
         public async Task<IActionResult> OnGetAsync()
         {
+            await LoadLcmLabelsAsync();
+
             // ⭐ LOAD USER'S BIRTH DATE FROM PROFILE
             await LoadUserBirthDateAsync();
 
@@ -59,6 +73,8 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
 
         public async Task<IActionResult> OnPostAsync()
         {
+            await LoadLcmLabelsAsync();
+
             if (!ModelState.IsValid)
             {
                 await PopulateDropdownsAsync();
@@ -70,7 +86,7 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
                 // ⭐ Use helper properties to get int values
                 if (!IsValidDate(Input.BirthYearInt, Input.BirthMonthInt, Input.BirthDayInt))
                 {
-                    ModelState.AddModelError("", "Invalid date specified");
+                    ModelState.AddModelError("", GetLabel(21, 10));
                     await PopulateDropdownsAsync();
                     return Page();
                 }
@@ -87,7 +103,7 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
             catch (Exception ex)
             {
                 logger.LogError(ex, "Error calculating progression date");
-                ModelState.AddModelError("", "An error occurred while calculating the date");
+                ModelState.AddModelError("", GetLabel(21, 11));
                 await PopulateDropdownsAsync();
                 return Page();
             }

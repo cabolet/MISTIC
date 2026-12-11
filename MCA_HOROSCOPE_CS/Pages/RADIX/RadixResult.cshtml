@@ -3,7 +3,7 @@
 @using MCA_HOROSCOPE_SC.Pages.RADIX
 @{
     Layout = "_Global_Layout";
-    ViewData["Title"] = "Radix Resultaat";
+    ViewData["Title"] = Model.GetLabel(5, 1);
     ViewData["Section"] = "HOROSCOPE";
 }
 
@@ -18,8 +18,8 @@
     @if (Model.RadixData == null || Model.InputData == null)
     {
         <div class="alert alert-warning">
-            <h4>Geen data beschikbaar</h4>
-            <p>Ga terug naar <a href="/RADIX/Calculate">Bereken Radix</a> om een nieuwe berekening te maken.</p>
+            <h4>@Model.GetLabel(5, 2)</h4>
+            <p><a href="/RADIX/Calculate">@Model.GetLabel(5, 3)</a></p>
         </div>
     }
     else
@@ -30,11 +30,11 @@
             <div class="mb-2 p-2 d-flex justify-content-between align-items-center">
                 <div>
                     <a href="/RADIX/Calculate" class="btn btn-primary btn-sm me-2">
-                        <i class="bi bi-arrow-left"></i> Terug naar Calculate
+                        <i class="bi bi-arrow-left"></i> @Model.GetLabel(5, 4)
                     </a>
 
                     <button class="btn btn-primary btn-sm ms-2" onclick="printPDF()">
-                        <i class="bi bi-printer"></i> Print
+                        <i class="bi bi-printer"></i> @Model.GetLabel(5, 5)
                     </button>
                 </div>
 
@@ -43,7 +43,7 @@
                     @if (Model.AreHousesSaved)
                     {
                         <button id="deleteBtn" class="btn btn-primary btn-sm" onclick="deleteHouses()">
-                            <i class="bi bi-trash-fill"></i> 🗑️ Huizen Verwijderen
+                            <i class="bi bi-trash-fill"></i> 🗑️ @Model.GetLabel(5, 6)
                         </button>
                     }
                 </div>
@@ -74,14 +74,14 @@
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th colspan="2" class="section-header">INVOERGEGEVENS</th>
+                                    <th colspan="2" class="section-header">@Model.GetLabel(6, 1)</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @if (!string.IsNullOrEmpty(Model.InputData.Name) || !string.IsNullOrEmpty(Model.InputData.LastName))
                                 {
                                     <tr>
-                                        <td class="label-cell">Naam:</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 2)</td>
                                         <td class="value-cell">
                                             @if (!string.IsNullOrEmpty(Model.InputData.Name))
                                             {
@@ -101,89 +101,89 @@
                                     </tr>
                                 }
                                 <tr>
-                                    <td class="label-cell">Geboortedatum:</td>
+                                    <td class="label-cell">@Model.GetLabel(6, 3)</td>
                                     <td class="value-cell">@Model.InputData.BirthDate</td>
                                 </tr>
                                 <tr>
-                                    <td class="label-cell">Geboortetijd:</td>
+                                    <td class="label-cell">@Model.GetLabel(6, 4)</td>
                                     <td class="value-cell">@Model.InputData.BirthTime</td>
                                 </tr>
                                 @if (!string.IsNullOrEmpty(Model.InputData.GMTTime))
                                 {
                                     <tr>
-                                        <td class="label-cell">GMT/UTC tijd:</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 5)</td>
                                         <td class="value-cell" style="color: #0066cc; font-weight: bold;">@Model.InputData.GMTTime</td>
                                     </tr>
                                 }
                                 @if (Model.InputData.SiderealTime.HasValue)
                                 {
                                     <tr>
-                                        <td class="label-cell">Sidereal Time:</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 6)</td>
                                         <td class="value-cell" style="color: #0066cc; font-weight: bold;">@FormatSiderealTime(Model.InputData.SiderealTime.Value)</td>
                                     </tr>
                                 }
                                 @if (!string.IsNullOrEmpty(Model.InputData.CityName))
                                 {
                                     <tr>
-                                        <td class="label-cell">Geboorteplaats:</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 7)</td>
                                         <td class="value-cell">@Model.InputData.CityName</td>
                                     </tr>
                                 }
                                 @if (!string.IsNullOrEmpty(Model.InputData.Country))
                                 {
                                     <tr>
-                                        <td class="label-cell">Land:</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 8)</td>
                                         <td class="value-cell">@Model.InputData.Country</td>
                                     </tr>
                                 }
                                 @if (!string.IsNullOrEmpty(Model.InputData.Region))
                                 {
                                     <tr>
-                                        <td class="label-cell">Regio:</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 9)</td>
                                         <td class="value-cell">@Model.InputData.Region</td>
                                     </tr>
                                 }
                                 @if (Model.InputData.LatitudeDecimal.HasValue)
                                 {
                                     <tr>
-                                        <td class="label-cell">Latitude (decimal):</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 10)</td>
                                         <td class="value-cell" style="color: #0066cc; font-weight: bold; font-family: 'Courier New', monospace;">@Model.InputData.LatitudeDecimal.Value.ToString("F8")° @Model.InputData.Lat_NS</td>
                                     </tr>
                                 }
                                 @if (!string.IsNullOrEmpty(Model.InputData.LatitudeDMS))
                                 {
                                     <tr>
-                                        <td class="label-cell">Latitude (DMS):</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 11)</td>
                                         <td class="value-cell">@Model.InputData.LatitudeDMS @Model.InputData.Lat_NS</td>
                                     </tr>
                                 }
                                 @if (Model.InputData.LongitudeDecimal.HasValue)
                                 {
                                     <tr>
-                                        <td class="label-cell">Longitude (decimal):</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 12)</td>
                                         <td class="value-cell" style="color: #0066cc; font-weight: bold; font-family: 'Courier New', monospace;">@Model.InputData.LongitudeDecimal.Value.ToString("F8")° @Model.InputData.Long_EW</td>
                                     </tr>
                                 }
                                 @if (!string.IsNullOrEmpty(Model.InputData.LongitudeDMS))
                                 {
                                     <tr>
-                                        <td class="label-cell">Longitude (DMS):</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 13)</td>
                                         <td class="value-cell">@Model.InputData.LongitudeDMS @Model.InputData.Long_EW</td>
                                     </tr>
                                 }
                                 @if (Model.InputData.TimeZoneOffset.HasValue)
                                 {
                                     <tr>
-                                        <td class="label-cell">Tijdzone:</td>
+                                        <td class="label-cell">@Model.GetLabel(6, 14)</td>
                                         <td class="value-cell">UTC @(Model.InputData.TimeZoneOffset.Value >= 0 ? "+" : "")@Model.InputData.TimeZoneOffset.Value</td>
                                     </tr>
                                 }
                                 <tr>
-                                    <td class="label-cell">Zomertijd (DST):</td>
-                                    <td class="value-cell">@(Model.InputData.IsDST ? "Ja" : "Nee")</td>
+                                    <td class="label-cell">@Model.GetLabel(6, 15)</td>
+                                    <td class="value-cell">@(Model.InputData.IsDST ? Model.GetLabel(6, 16) : Model.GetLabel(6, 17))</td>
                                 </tr>
                                 <tr>
-                                    <td class="label-cell">Huizensysteem:</td>
+                                    <td class="label-cell">@Model.GetLabel(6, 18)</td>
                                     <td class="value-cell">@Model.InputData.HouseSystemName</td>
                                 </tr>
                             </tbody>
@@ -195,15 +195,15 @@
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th colspan="6" class="section-header">HUIZEN - @Model.InputData.HouseSystemName</th>
+                                    <th colspan="6" class="section-header">@Model.GetLabel(7, 1) - @Model.InputData.HouseSystemName</th>
                                 </tr>
                                 <tr class="column-headers">
                                     <th style="width: 5%;"></th>
-                                    <th style="width: 5%;">Huis</th>
-                                    <th>Teken</th>
+                                    <th style="width: 5%;">@Model.GetLabel(7, 2)</th>
+                                    <th>@Model.GetLabel(7, 3)</th>
                                     <th style="width: 40px;"></th>
-                                    <th>Positie</th>
-                                    <th>DECIMAL °</th>
+                                    <th>@Model.GetLabel(7, 4)</th>
+                                    <th>@Model.GetLabel(7, 5)</th>
                                 </tr>
                             </thead>
                             <tbody>

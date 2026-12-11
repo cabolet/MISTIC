@@ -17,13 +17,20 @@ using Microsoft.Extensions.Configuration;
 
 namespace MCA_HOROSCOPE_SC.Pages.RADIX
 {
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class RadixResultModel : PageModel
     {
         private readonly RadixRenderer _radixRenderer;
         private readonly RadixService _radixService;
         private readonly UserRadixDataService _userRadixDataService;
+        private readonly MCA_Shared.Services.LcmService _lcmService;
         private readonly IConfiguration _configuration;
         private readonly ILogger<RadixResultModel> _logger;
+
+        public Dictionary<(int CardId, int LabelNumber), string> LcmLabels { get; set; } = new();
+
+        public string GetLabel(int cardId, int labelNumber) =>
+            MCA_Shared.Services.LcmService.GetLabel(LcmLabels, cardId, labelNumber);
 
         public RadixData? RadixData { get; set; }
         public RadixInputData? InputData { get; set; }
@@ -37,19 +44,25 @@ namespace MCA_HOROSCOPE_SC.Pages.RADIX
             RadixRenderer radixRenderer, 
             RadixService radixService,
             UserRadixDataService userRadixDataService,
+            MCA_Shared.Services.LcmService lcmService,
             IConfiguration configuration,
             ILogger<RadixResultModel> logger)
         {
             _radixRenderer = radixRenderer;
             _radixService = radixService;
             _userRadixDataService = userRadixDataService;
+            _lcmService = lcmService;
             _configuration = configuration;
             _logger = logger;
         }
 
+        private int ResolveLanguageId()
+            => MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
+
         public async Task OnGetAsync([FromQuery] int? id)
         {
             _logger.LogInformation("RadixResult OnGetAsync called with id: {Id}", id);
+            LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 1001, ResolveLanguageId());
 
             // ✅ Check TempData for messages
             if (TempData["SuccessMessage"] != null)
@@ -108,18 +121,12 @@ namespace MCA_HOROSCOPE_SC.Pages.RADIX
                         displayName = "Onbekend";
                     }
 
-                    SuccessMessage = $"Radix berekend voor {displayName} ({savedRadixData.URD_BirthDay:dd-MM-yyyy})";
+                    SuccessMessage = string.Format(GetLabel(5, 7), displayName, savedRadixData.URD_BirthDay.ToString("dd-MM-yyyy"));
                 }
 
                 // Populate InputData for display
-                var sessionLng  = HttpContext.Session.GetInt32("LanguageNumber");
-                var cookieLng   = Request.Cookies["SelectedLanguage"] is string sc && int.TryParse(sc, out var scv) ? scv
-                                : Request.Cookies["MCA_Language"]     is string mc && int.TryParse(mc, out var mcv) ? mcv
-                                : (int?)null;
-                // Prefer: session → cookie → radix own language → default 1
-                var languageId  = sessionLng ?? cookieLng ?? savedRadixData.URD_LNG_ID ?? 1;
-                _logger.LogInformation("🌐 Language resolution: Session={Session}, Cookie={Cookie}, URD_LNG_ID={UrdLng}, Resolved={Resolved}",
-                    sessionLng?.ToString() ?? "NULL", cookieLng?.ToString() ?? "NULL", savedRadixData.URD_LNG_ID, languageId);
+                var languageId = ResolveLanguageId();
+                _logger.LogInformation("🌐 Language resolution: Resolved={Resolved}", languageId);
 
                 InputData = new RadixInputData
                 {
@@ -155,7 +162,8 @@ namespace MCA_HOROSCOPE_SC.Pages.RADIX
                     return;
                 }
 
-                var gmtDateTime = savedRadixData.URD_BirthDay.Date + savedRadixData.URD_GMT.Value;
+                var effectiveDate = savedRadixData.URD_EffectiveDate ?? savedRadixData.URD_BirthDay;
+                var gmtDateTime = effectiveDate.Date + savedRadixData.URD_GMT.Value;
 
                 _logger.LogInformation("Creating RadixRequest with GMT: {GMT}, Lat: {Lat}, Long: {Long}", 
                     gmtDateTime, savedRadixData.URD_Latitude_Decimal, savedRadixData.URD_Longitude_Decimal);

@@ -16,15 +16,20 @@ using Microsoft.Extensions.Logging;
 
 namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 {
+	[Microsoft.AspNetCore.Mvc.ResponseCache(Duration = 0, Location = Microsoft.AspNetCore.Mvc.ResponseCacheLocation.None, NoStore = true)]
 	public class AspectMatrixModel : PageModel
 	{
 		private readonly UserRadixDataService _userRadixDataService;
+		private readonly MCA_Shared.Services.LcmService _lcmService;
 		private readonly IConfiguration _configuration;
 		private readonly ILogger<AspectMatrixModel> _logger;
+
+		public Dictionary<(int CardId, int LabelNumber), string> LcmLabels { get; set; } = new();
 
 		// ✅ Planet-Planet Aspect Grid
 		public List<UserAspect> Aspects { get; set; } = new();
 		public AspectGridData AspectGrid { get; set; } = new();
+		public List<(int Number, string Symbol, string Name, string CssClass)> LegendAspects { get; set; } = new();
 
 		// ✅ Shared data
 		public UserRadixData? RadixData { get; set; }
@@ -35,19 +40,28 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
 		public AspectMatrixModel(
 			UserRadixDataService userRadixDataService,
+			MCA_Shared.Services.LcmService lcmService,
 			IConfiguration configuration,
 			ILogger<AspectMatrixModel> logger)
 		{
 			_userRadixDataService = userRadixDataService;
+			_lcmService = lcmService;
 			_configuration = configuration;
 			_logger = logger;
 		}
+
+		public string GetLabel(int cardId, int labelNumber)
+			=> MCA_Shared.Services.LcmService.GetLabel(LcmLabels, cardId, labelNumber);
+
+		private int ResolveLanguageId()
+			=> MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
 
 		public async Task OnGetAsync(int? urdId = null)
 		{
 			try
 			{
 				ViewData["ActivePage"] = "AspectMatrix";
+				LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 4, ResolveLanguageId());
 
 				var userName = User.Identity?.Name;
 				if (string.IsNullOrEmpty(userName))
@@ -96,6 +110,9 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
 				// ✅ ALTIJD planeet positions laden (ook zonder aspecten!)
 				PlanetPositions = await LoadPlanetPositionsAsync(RadixData.URD_ID);
+
+				// ✅ Laad actieve aspect-legenda uit tbl_HOR_UAT_UserAspectType (taalgevoelig)
+				LegendAspects = await LoadAspectLegendAsync(RadixData.URD_ID);
 
 				// ✅ Log wat we ontvangen van de database
 				_logger.LogInformation("🔢 Database returned {Count} planets with APN numbers: {Numbers}", 
@@ -151,7 +168,7 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 				var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
 				using var connection = new SqlConnection(connStr);
 				await connection.OpenAsync();
-				var languageNumber = HttpContext.Session.GetInt32("LanguageNumber") ?? 2;
+				var languageNumber = ResolveLanguageId();
 
 				// ✅ USE NEW SP: prc_HOR_GAD_GetAspectData
 				var command = new SqlCommand("[HOR].[prc_HOR_GAD_GetAspectData]", connection)
@@ -216,7 +233,7 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
 			try
 			{
-				var languageNumber = HttpContext.Session.GetInt32("LanguageNumber") ?? 2;
+				var languageNumber = ResolveLanguageId();
 
 				var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
 				using var connection = new SqlConnection(connStr);
@@ -279,7 +296,7 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
 			try
 			{
-				var languageNumber = HttpContext.Session.GetInt32("LanguageNumber") ?? 2;
+				var languageNumber = ResolveLanguageId();
 
 				var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
 				using var connection = new SqlConnection(connStr);
@@ -522,6 +539,69 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 					"∠" => "aspect-semisquare",
 					_ => "aspect-other"
 				};
+			}
+
+			private async Task<List<(int Number, string Symbol, string Name, string CssClass)>> LoadAspectLegendAsync(int urdId)
+			{
+				var list = new List<(int Number, string Symbol, string Name, string CssClass)>();
+				var languageNumber = ResolveLanguageId();
+
+				try
+				{
+					var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
+					using var connection = new SqlConnection(connStr);
+					await connection.OpenAsync();
+
+					const string uatSql = @"
+						SELECT UAT_Number, UAT_Symbol, UAT_Name
+						FROM [HOR].[tbl_HOR_UAT_UserAspectType]
+						WHERE UTA_URD_ID = @URD_ID
+						  AND UAT_LNG_Number = @LNG
+						  AND UAT_Active = 1
+						ORDER BY UAT_Number;";
+
+					using (var cmd = new SqlCommand(uatSql, connection))
+					{
+						cmd.Parameters.AddWithValue("@URD_ID", urdId);
+						cmd.Parameters.AddWithValue("@LNG", languageNumber);
+						using var reader = await cmd.ExecuteReaderAsync();
+						while (await reader.ReadAsync())
+						{
+							var num = reader.GetInt32(0);
+							var sym = reader.IsDBNull(1) ? "" : reader.GetString(1).Trim();
+							var name = reader.IsDBNull(2) ? "" : reader.GetString(2).Trim();
+							list.Add((num, sym, name, GetAspectCssClass(sym)));
+						}
+					}
+
+					if (list.Count == 0)
+					{
+						const string atdSql = @"
+							SELECT ATD_Number, ATD_Symbol, ATD_Name
+							FROM [HOR].[tbl_HOR_ATD_AspectTypeDefault]
+							WHERE ATD_Lng_Number = @LNG
+							  AND ATD_Active = 1
+							  AND ATD_Deletestatus = 0
+							ORDER BY ATD_Number;";
+
+						using var cmd = new SqlCommand(atdSql, connection);
+						cmd.Parameters.AddWithValue("@LNG", languageNumber);
+						using var reader = await cmd.ExecuteReaderAsync();
+						while (await reader.ReadAsync())
+						{
+							var num = reader.GetInt32(0);
+							var sym = reader.IsDBNull(1) ? "" : reader.GetString(1).Trim();
+							var name = reader.IsDBNull(2) ? "" : reader.GetString(2).Trim();
+							list.Add((num, sym, name, GetAspectCssClass(sym)));
+						}
+					}
+				}
+				catch (Exception ex)
+				{
+					_logger.LogError(ex, "Error loading aspect legend for URD_ID {UrdId}", urdId);
+				}
+
+				return list;
 			}
 		}
 		}

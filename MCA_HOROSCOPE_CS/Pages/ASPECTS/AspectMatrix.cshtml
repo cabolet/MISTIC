@@ -2,7 +2,7 @@
 @model MCA_HOROSCOPE_CS.Pages.ASPECTS.AspectMatrixModel
 @{
     Layout = "_Global_Layout";
-    ViewData["Title"] = "Aspect Matrix";
+    ViewData["Title"] = Model.GetLabel(14, 1);
     ViewData["Section"] = "HOROSCOPE";
 }
 
@@ -13,15 +13,15 @@
     @if (Model.ErrorMessage != null)
     {
         <div class="alert alert-danger">
-            <h4>Fout</h4>
+            <h4>@Model.GetLabel(14, 2)</h4>
             <p>@Model.ErrorMessage</p>
         </div>
     }
     else if (Model.RadixData == null)
     {
         <div class="alert alert-warning">
-            <h4>Geen data beschikbaar</h4>
-            <p>Ga terug naar <a href="/RADIX/Calculate">Bereken Radix</a> om eerst een radix te maken.</p>
+            <h4>@Model.GetLabel(14, 3)</h4>
+            <p>@Model.GetLabel(14, 4) <a href="/RADIX/Calculate">@Model.GetLabel(14, 5)</a></p>
         </div>
     }
     else
@@ -35,10 +35,10 @@
             {
                 <div class="mb-3 p-3 border rounded bg-light no-print">
                     <label for="radixSelect" class="form-label fw-bold">
-                        <i class="bi bi-list-ul"></i> Selecteer Opgeslagen Radix:
+                        <i class="bi bi-list-ul"></i> @Model.GetLabel(14, 6)
                     </label>
                     <select id="radixSelect" class="form-select" onchange="loadSelectedRadix(this.value)">
-                        <option value="">-- Selecteer een opgeslagen radix --</option>
+                        <option value="">@Model.GetLabel(14, 7)</option>
                         @foreach (var radix in Model.SavedRadixList)
                         {
                             var displayName = "";
@@ -72,17 +72,17 @@
                 <!-- Zoom Slider -->
                 <div class="zoom-control">
                     <label for="zoomSlider" class="form-label me-2">
-                        <i class="bi bi-zoom-in"></i> Zoom: <span id="zoomValue">100</span>%
+                        <i class="bi bi-zoom-in"></i> @Model.GetLabel(14, 8) <span id="zoomValue">100</span>%
                     </label>
                     <input type="range" class="form-range" id="zoomSlider" min="50" max="150" value="100" step="5" style="width: 200px;">
                     <button class="btn btn-sm btn-outline-secondary ms-2" onclick="resetZoom()">
-                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                        <i class="bi bi-arrow-counterclockwise"></i> @Model.GetLabel(14, 9)
                     </button>
                 </div>
 
                 <!-- Print Button -->
                 <button class="btn btn-primary btn-sm" onclick="printMatrix()">
-                    <i class="bi bi-printer"></i> 🖨️ Print Matrix
+                    <i class="bi bi-printer"></i> @Model.GetLabel(14, 10)
                 </button>
             </div>
 
@@ -90,11 +90,11 @@
             <div class="mb-3 p-3 border rounded bg-light print-header">
                 <h5 class="mb-2 text-center">
                     <i class="bi bi-grid-3x3"></i>
-                    ASPECTEN MATRIX
+                    @Model.GetLabel(15, 1)
                 </h5>
                 <div class="row small">
                     <div class="col-md-3">
-                        <strong>Naam:</strong>
+                        <strong>@Model.GetLabel(15, 2)</strong>
                         @if (!string.IsNullOrEmpty(Model.RadixData.URD_Name))
                         {
                             @Model.RadixData.URD_Name
@@ -111,13 +111,13 @@
                         }
                     </div>
                     <div class="col-md-3">
-                        <strong>Geboortedatum:</strong> @Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
+                        <strong>@Model.GetLabel(15, 3)</strong> @Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
                     </div>
                     <div class="col-md-2">
-                        <strong>Tijd:</strong> @(Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm") ?? "-")
+                        <strong>@Model.GetLabel(15, 4)</strong> @(Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm") ?? "-")
                     </div>
                     <div class="col-md-4">
-                        <strong>Locatie:</strong> @Model.RadixData.URD_BirthCity
+                        <strong>@Model.GetLabel(15, 5)</strong> @Model.RadixData.URD_BirthCity
                     </div>
                 </div>
             </div>
@@ -127,7 +127,7 @@
             {
                 <div class="alert alert-info alert-dismissible fade show no-print" role="alert">
                     <i class="bi bi-info-circle"></i> @Model.SuccessMessage
-                    <a href="/ASPECTS/Aspects" class="alert-link">Ga naar Aspects pagina</a>
+                    <a href="/ASPECTS/Aspects" class="alert-link">@Model.GetLabel(14, 11)</a>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }
@@ -137,8 +137,8 @@
             {
                 <div class="alert alert-warning alert-dismissible fade show no-print" role="alert">
                     <i class="bi bi-exclamation-triangle"></i> 
-                    <strong>Planeet posities ontbreken!</strong> 
-                    Ga naar <a href="/RADIX/Calculate" class="alert-link">Bereken Radix</a> om een nieuwe radix te berekenen met planeet posities.
+                    <strong>@Model.GetLabel(14, 12)</strong> 
+                    @Model.GetLabel(14, 13) <a href="/RADIX/Calculate" class="alert-link">@Model.GetLabel(14, 5)</a> @Model.GetLabel(14, 14)
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }
@@ -156,11 +156,11 @@
                                     <th class="grid-header" title="@planet.Name">@planet.Symbol</th>
                                 }
                                 <!-- ✅ RECHTER KOLOMMEN: Planeet Info -->
-                                <th class="planet-info-header">Sym</th>
-                                <th class="planet-info-header">Planeet</th>
-                                <th class="planet-info-header">Huis</th>
-                                <th class="planet-info-header">Teken</th>
-                                <th class="planet-info-header">Positie</th>
+                                <th class="planet-info-header">@Model.GetLabel(16, 1)</th>
+                                <th class="planet-info-header">@Model.GetLabel(16, 2)</th>
+                                <th class="planet-info-header">@Model.GetLabel(16, 3)</th>
+                                <th class="planet-info-header">@Model.GetLabel(16, 4)</th>
+                                <th class="planet-info-header">@Model.GetLabel(16, 5)</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -226,7 +226,7 @@ else if (cell != null && !string.IsNullOrEmpty(cell.AspectSymbol))
                                         <td class="planet-info-cell planet-name-cell">@rowPlanet.Name</td>
                                         <td class="planet-info-cell text-muted" style="font-size: 0.7em;">-</td>
                                         <td class="planet-info-cell text-muted" style="font-size: 0.7em;">-</td>
-                                        <td class="planet-info-cell text-muted" style="font-size: 0.7em;">Geen data</td>
+                                        <td class="planet-info-cell text-muted" style="font-size: 0.7em;">@Model.GetLabel(16, 6)</td>
                                     }
                                 </tr>
                             }
@@ -236,14 +236,11 @@ else if (cell != null && !string.IsNullOrEmpty(cell.AspectSymbol))
                     <!-- Legenda -->
                     <div class="aspect-legend mt-3">
                         <small>
-                            <strong>Legenda:</strong>
-                            <span class="legend-item"><span class="aspect-conjunction">☌</span> Conjunctie</span>
-                            <span class="legend-item"><span class="aspect-sextile">⚹</span> Sextiel</span>
-                            <span class="legend-item"><span class="aspect-square">□</span> Vierkant</span>
-                            <span class="legend-item"><span class="aspect-trine">△</span> Trigoon</span>
-                            <span class="legend-item"><span class="aspect-opposition">☍</span> Oppositie</span>
-                            <span class="legend-item"><span class="aspect-semisextile">⚺</span> Semi-sextiel</span>
-                            <span class="legend-item"><span class="aspect-quincunx">⚼</span> Quincunx</span>
+                            <strong>@Model.GetLabel(16, 7)</strong>
+                            @foreach (var item in Model.LegendAspects)
+                            {
+                                <span class="legend-item"><span class="@item.CssClass">@item.Symbol</span> @item.Name</span>
+                            }
                         </small>
                     </div>
                 </div>

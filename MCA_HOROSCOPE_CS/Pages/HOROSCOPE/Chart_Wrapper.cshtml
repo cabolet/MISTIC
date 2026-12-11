@@ -31,7 +31,7 @@
                 @foreach (var radix in Model.SavedRadixList)
                 {
                     var rn = $"{radix.URD_Name} {radix.URD_LastName}".Trim();
-                    if (string.IsNullOrWhiteSpace(rn)) rn = "Onbekend";
+                    if (string.IsNullOrWhiteSpace(rn)) rn = Model.GetLabel(17, 2);
                     <option value="@radix.URD_ID"
                             selected="@(Model.CurrentRadix != null && radix.URD_ID == Model.CurrentRadix.URD_ID)">
                         @rn (@radix.URD_BirthDay.ToString("dd-MM-yyyy"))
@@ -39,41 +39,73 @@
                 }
             </select>
         }
-        else { <span class="text-muted small">Geen radix gevonden</span> }
+        else { <span class="text-muted small">@Model.GetLabel(17, 3)</span> }
 
         <div class="d-flex align-items-center gap-1">
             <small class="text-muted">🔍</small>
             <input type="range" id="zoomSlider" min="50" max="200" value="100" step="5" class="form-range" style="width:90px">
             <small id="zoomValue" class="text-muted" style="min-width:36px">100%</small>
-            <button id="zoomReset" class="btn btn-sm btn-outline-secondary" title="Zoom reset">↺</button>
+            <button id="zoomReset" class="btn btn-sm btn-outline-secondary" title="@Model.GetLabel(17, 4)">↺</button>
         </div>
 
         <select id="versionSelect" class="form-select form-select-sm" style="width:70px">
             <option value="1">v1</option><option value="2">v2</option>
-            <option value="3">v3</option><option value="4" selected>v4</option>
+            <option value="3">v3</option><option value="4">v4</option>
+            <option value="5" selected>v5</option>
         </select>
 
-        <button id="aspectToggle"     class="btn btn-sm btn-outline-secondary" title="Aspecten">☌</button>
-        <button id="allHousesBtn"     class="btn btn-sm btn-outline-secondary" title="Toon alle 12 huizen">⌂ All Signs</button>
-        <button id="saveHousePosBtn"  class="btn btn-sm btn-outline-secondary" title="Huisposities opslaan" disabled>💾</button>
-        <button id="allPlanetsBtn"    class="btn btn-sm btn-outline-secondary" title="Toon alle planeten">⊙ All Planets</button>
-        <button id="savePlanetPosBtn" class="btn btn-sm btn-outline-secondary" title="Planeetposities opslaan" disabled>💾</button>
+        <button id="aspectToggle"      class="btn btn-sm btn-outline-secondary" title="@Model.GetLabel(17, 5)">☌</button>
+        <button id="aspectLinesToggle" class="btn btn-sm btn-outline-secondary" title="@Model.GetLabel(17, 8)">@Model.GetLabel(17, 6)</button>
+        <div class="d-inline-flex align-items-center border rounded px-2 py-1 bg-white gap-2" style="font-size: 12px; line-height: 1;">
+            <label class="d-flex flex-column align-items-center mb-0" style="cursor:pointer;" title="@Model.GetLabel(17, 9)">
+                <span class="fw-bold text-success">⚹</span>
+                <input class="form-check-input asp-type-chk mt-1" type="checkbox" value="60" checked>
+            </label>
+            <label class="d-flex flex-column align-items-center mb-0" style="cursor:pointer;" title="@Model.GetLabel(17, 10)">
+                <span class="fw-bold text-danger">□</span>
+                <input class="form-check-input asp-type-chk mt-1" type="checkbox" value="90" checked>
+            </label>
+            <label class="d-flex flex-column align-items-center mb-0" style="cursor:pointer;" title="@Model.GetLabel(17, 11)">
+                <span class="fw-bold text-success">△</span>
+                <input class="form-check-input asp-type-chk mt-1" type="checkbox" value="120" checked>
+            </label>
+            <label class="d-flex flex-column align-items-center mb-0" style="cursor:pointer;" title="@Model.GetLabel(17, 12)">
+                <span class="fw-bold text-danger">☍</span>
+                <input class="form-check-input asp-type-chk mt-1" type="checkbox" value="180" checked>
+            </label>
+            <label class="d-flex flex-column align-items-center mb-0" style="cursor:pointer;" title="@Model.GetLabel(17, 13)">
+                <span class="fw-bold text-warning">⚺</span>
+                <input class="form-check-input asp-type-chk mt-1" type="checkbox" value="30" checked>
+            </label>
+            <label class="d-flex flex-column align-items-center mb-0" style="cursor:pointer;" title="@Model.GetLabel(17, 14)">
+                <span class="fw-bold text-warning">⚻</span>
+                <input class="form-check-input asp-type-chk mt-1" type="checkbox" value="150" checked>
+            </label>
+            <label class="d-flex flex-column align-items-center mb-0" style="cursor:pointer;" title="@Model.GetLabel(17, 15)">
+                <span class="fw-bold text-warning">∠</span>
+                <input class="form-check-input asp-type-chk mt-1" type="checkbox" value="45" checked>
+            </label>
+            <label class="d-flex flex-column align-items-center mb-0" style="cursor:pointer;" title="@Model.GetLabel(17, 16)">
+                <span class="fw-bold text-warning">⚼</span>
+                <input class="form-check-input asp-type-chk mt-1" type="checkbox" value="135" checked>
+            </label>
+        </div>
     </div>
 
     <div class="cw-body">
         <div class="cw-chart">
             <iframe id="chartFrame" class="cw-frame"
-                    src="/HOROSCOPE/Chart_v4?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber"></iframe>
+                    src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber"></iframe>
         </div>
         <div class="cw-right">
-            <h6>PLANETEN</h6>
+            <h6>@Model.GetLabel(18, 1)</h6>
             <table class="info-table">
-                <thead><tr><th></th><th></th><th>Positie</th><th>H</th><th></th></tr></thead>
+                <thead><tr><th></th><th></th><th>@Model.GetLabel(18, 2)</th><th>@Model.GetLabel(18, 3)</th><th></th></tr></thead>
                 <tbody id="cwPlanetBody"></tbody>
             </table>
-            <h6 class="mt-1">HUIZEN</h6>
+            <h6 class="mt-1">@Model.GetLabel(18, 4)</h6>
             <table class="info-table">
-                <thead><tr><th>H</th><th></th><th>Positie</th><th></th></tr></thead>
+                <thead><tr><th>@Model.GetLabel(18, 3)</th><th></th><th>@Model.GetLabel(18, 2)</th><th></th></tr></thead>
                 <tbody id="cwCuspBody"></tbody>
             </table>
         </div>
@@ -87,7 +119,7 @@
     <div style="display:flex;justify-content:space-between;align-items:center;
                 padding:5px 8px;background:#f0f0f0;border-bottom:1px solid #ddd;
                 font-weight:bold;font-size:12px;border-radius:6px 6px 0 0;">
-        <span>Aspecten</span>
+        <span>@Model.GetPopupLabel(20, 1)</span>
         <button id="aspectClose" style="border:none;background:none;cursor:pointer;font-size:16px;line-height:1">×</button>
     </div>
     <div id="aspectList"></div>
@@ -351,14 +383,25 @@
                 var lon   = parseFloat(this.dataset.lon);
                 var spd   = parseFloat(this.dataset.spd);
                 var h     = parseInt(this.dataset.h);
+                var isV5 = (document.getElementById('versionSelect')?.value === '5');
                 if (_pinnedPlanets.has(pName)) {
                     _pinnedPlanets.delete(pName);
                     this.style.background = 'none'; this.style.color = '#e67e22';
-                    _hidePlanetTip(pName);
+                    if (isV5) {
+                        document.getElementById('chartFrame').contentWindow
+                            .postMessage({ type: 'highlightPlanet', planet: pName, active: false }, '*');
+                    } else {
+                        _hidePlanetTip(pName);
+                    }
                 } else {
                     _pinnedPlanets.add(pName);
                     this.style.background = '#e67e22'; this.style.color = '#fff';
-                    _showPlanetTip(pName, this, lon, spd, h);
+                    if (isV5) {
+                        document.getElementById('chartFrame').contentWindow
+                            .postMessage({ type: 'highlightPlanet', planet: pName, active: true }, '*');
+                    } else {
+                        _showPlanetTip(pName, this, lon, spd, h);
+                    }
                 }
                 _updateSavePlanetBtn();
             });
@@ -500,28 +543,68 @@
         }
         var pl=_chartData.planets, cu=_chartData.cusps, names=Object.keys(pl);
         var html='<table><tbody>';
-        for (var i=0;i<names.length;i++) for (var j=i+1;j<names.length;j++) {
-            var n1=names[i],n2=names[j],l1=pl[n1][0],l2=pl[n2][0];
-            var diff=Math.abs(((l1%360)+360)%360-((l2%360)+360)%360);
-            if (diff>180) diff=360-diff;
-            for (var k=0;k<_aspDefs.length;k++) {
-                var asp=_aspDefs[k];
-                if (Math.abs(diff-asp.degree)<=asp.orbit) {
-                    var si1=Math.floor(((l1%360)+360)%360/30), si2=Math.floor(((l2%360)+360)%360/30);
-                    var orb=Math.abs(diff-asp.degree);
-                    var orbColor=orb<1?'#27ae60':orb<3?'#e67e22':'#e74c3c';
-                    html+='<tr><td>'+_aspImg(n1)+'</td><td>'+_aspSignImg(si1)+'</td><td>'+_aspCoord(l1)+'</td>'+
-                          '<td class="asp-h">H'+getHouse(l1,cu)+'</td>'+
-                          '<td style="text-align:center">'+_aspAspImg(asp)+'</td>'+
-                          '<td style="text-align:center;font-size:9px;font-weight:bold;color:'+orbColor+'">'+orb.toFixed(1)+'\u00b0</td>'+
-                          '<td>'+_aspImg(n2)+'</td><td>'+_aspSignImg(si2)+'</td><td>'+_aspCoord(l2)+'</td>'+
-                          '<td class="asp-h">H'+getHouse(l2,cu)+'</td></tr>';
-                    break;
+        if (Array.isArray(_chartData.validAspects) && _chartData.validAspects.length > 0) {
+            var seenAsp = {};
+            _chartData.validAspects.forEach(function(va) {
+                var n1 = va.p1, n2 = va.p2;
+                if (!pl[n1] || !pl[n2]) return;
+                var pairKey = [n1, n2].sort().join('|');
+                if (seenAsp[pairKey]) return;
+                seenAsp[pairKey] = true;
+
+                var l1 = pl[n1][0], l2 = pl[n2][0];
+                var si1 = Math.floor(((l1%360)+360)%360/30), si2 = Math.floor(((l2%360)+360)%360/30);
+                var orb = Number(va.orb) || 0;
+                var orbColor = orb<1?'#27ae60':orb<3?'#e67e22':'#e74c3c';
+                var asp = _aspDefs.find(function(a) { return a.degree === va.degree; }) || { name: va.aspect, degree: va.degree };
+                html+='<tr class="aspect-row" data-p1="'+n1+'" data-p2="'+n2+'" style="cursor:pointer;"><td>'+_aspImg(n1)+'</td><td>'+_aspSignImg(si1)+'</td><td>'+_aspCoord(l1)+'</td>'+
+                      '<td class="asp-h">H'+getHouse(l1,cu)+'</td>'+
+                      '<td style="text-align:center">'+_aspAspImg(asp)+'</td>'+
+                      '<td style="text-align:center;font-size:9px;font-weight:bold;color:'+orbColor+'">'+orb.toFixed(1)+'\u00b0</td>'+
+                      '<td>'+_aspImg(n2)+'</td><td>'+_aspSignImg(si2)+'</td><td>'+_aspCoord(l2)+'</td>'+
+                      '<td class="asp-h">H'+getHouse(l2,cu)+'</td></tr>';
+            });
+        } else {
+            for (var i=0;i<names.length;i++) for (var j=i+1;j<names.length;j++) {
+                var n1=names[i],n2=names[j],l1=pl[n1][0],l2=pl[n2][0];
+                var s1=Math.floor(((l1%360)+360)%360/30), s2=Math.floor(((l2%360)+360)%360/30);
+                var sDiff=Math.abs(s1-s2); if (sDiff>6) sDiff=12-sDiff;
+                var diff=Math.abs(((l1%360)+360)%360-((l2%360)+360)%360);
+                if (diff>180) diff=360-diff;
+                for (var k=0;k<_aspDefs.length;k++) {
+                    var asp=_aspDefs[k];
+                    if (asp.degree % 30 === 0 && sDiff * 30 !== asp.degree) continue;
+                    if (Math.abs(diff-asp.degree)<=asp.orbit) {
+                        var si1=s1, si2=s2;
+                        var orb=Math.abs(diff-asp.degree);
+                        var orbColor=orb<1?'#27ae60':orb<3?'#e67e22':'#e74c3c';
+                        html+='<tr class="aspect-row" data-p1="'+n1+'" data-p2="'+n2+'" style="cursor:pointer;"><td>'+_aspImg(n1)+'</td><td>'+_aspSignImg(si1)+'</td><td>'+_aspCoord(l1)+'</td>'+
+                              '<td class="asp-h">H'+getHouse(l1,cu)+'</td>'+
+                              '<td style="text-align:center">'+_aspAspImg(asp)+'</td>'+
+                              '<td style="text-align:center;font-size:9px;font-weight:bold;color:'+orbColor+'">'+orb.toFixed(1)+'\u00b0</td>'+
+                              '<td>'+_aspImg(n2)+'</td><td>'+_aspSignImg(si2)+'</td><td>'+_aspCoord(l2)+'</td>'+
+                              '<td class="asp-h">H'+getHouse(l2,cu)+'</td></tr>';
+                        break;
+                    }
                 }
             }
         }
         html+='</tbody></table>';
-        document.getElementById('aspectList').innerHTML = html || '<div style="padding:8px;color:#888">Geen aspecten</div>';
+        var listEl = document.getElementById('aspectList');
+        listEl.innerHTML = html || '<div style="padding:8px;color:#888">' + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 2))) + '</div>';
+
+        listEl.querySelectorAll('tr.aspect-row').forEach(function (row) {
+            row.addEventListener('click', function () {
+                var p1 = this.dataset.p1;
+                var p2 = this.dataset.p2;
+                var active = !this.classList.contains('aspect-active');
+                this.classList.toggle('aspect-active', active);
+                this.style.background = active ? '#fff3cd' : '';
+                this.style.fontWeight = active ? '700' : '';
+                document.getElementById('chartFrame').contentWindow
+                    .postMessage({ type: 'toggleHighlightAspect', p1: p1, p2: p2, active: active }, '*');
+            });
+        });
     }
 
     document.getElementById('aspectToggle').addEventListener('click', function () {
@@ -531,6 +614,39 @@
     });
     document.getElementById('aspectClose').addEventListener('click', function () {
         document.getElementById('aspectPopup').style.display='none';
+    });
+
+    var _linesShowLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(17, 6)));
+    var _linesHideLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(17, 7)));
+    var _aspectLinesHidden = false;
+    document.getElementById('aspectLinesToggle')?.addEventListener('click', function () {
+        _aspectLinesHidden = !_aspectLinesHidden;
+        this.classList.toggle('btn-warning', _aspectLinesHidden);
+        this.classList.toggle('btn-outline-secondary', !_aspectLinesHidden);
+        this.textContent = _aspectLinesHidden ? _linesHideLabel : _linesShowLabel;
+        document.getElementById('chartFrame').contentWindow
+            .postMessage({ type: 'toggleAspectLinesVisibility', hideNormal: _aspectLinesHidden }, '*');
+    });
+
+    function sendAspectTypeFilter() {
+        var enabledDegrees = [];
+        document.querySelectorAll('.asp-type-chk:checked').forEach(function (chk) {
+            enabledDegrees.push(parseFloat(chk.value));
+        });
+        document.getElementById('chartFrame').contentWindow
+            .postMessage({ type: 'filterAspectTypes', enabledDegrees: enabledDegrees }, '*');
+    }
+
+    document.querySelectorAll('.asp-type-chk').forEach(function (chk) {
+        chk.addEventListener('change', sendAspectTypeFilter);
+    });
+    document.getElementById('aspFilterAllOn')?.addEventListener('click', function () {
+        document.querySelectorAll('.asp-type-chk').forEach(function (chk) { chk.checked = true; });
+        sendAspectTypeFilter();
+    });
+    document.getElementById('aspFilterAllOff')?.addEventListener('click', function () {
+        document.querySelectorAll('.asp-type-chk').forEach(function (chk) { chk.checked = false; });
+        sendAspectTypeFilter();
     });
 
     // draggable aspect popup
@@ -550,7 +666,7 @@
     }());
 
     // ── alle planeten button ──────────────────────────────────
-    document.getElementById('allPlanetsBtn').addEventListener('click', function () {
+    document.getElementById('allPlanetsBtn')?.addEventListener('click', function () {
         var availablePlanets = Array.from(document.querySelectorAll('#cwPlanetBody button[data-planet]'));
         var showAll = _pinnedPlanets.size < availablePlanets.length;
         availablePlanets.forEach(function(btn) {
@@ -572,7 +688,7 @@
     });
 
     // ── planeet posities opslaan ──────────────────────────────
-    document.getElementById('savePlanetPosBtn').addEventListener('click', async function () {
+    document.getElementById('savePlanetPosBtn')?.addEventListener('click', async function () {
         var positions = [];
         var urdId = parseInt(document.getElementById('radixSelect')?.value || 0);
         _pinnedPlanets.forEach(function(pName) {
@@ -616,7 +732,7 @@
         _updateSaveBtn();
 
     // ── alle huizen button ────────────────────────────────────
-    document.getElementById('allHousesBtn').addEventListener('click', async function () {
+    document.getElementById('allHousesBtn')?.addEventListener('click', async function () {
         var showAll = _pinnedHouses.size < 12;
         var fr = document.getElementById('chartFrame');
         if (showAll) {
@@ -647,7 +763,7 @@
     });
 
     // ── opslaan button ────────────────────────────────────────
-    document.getElementById('saveHousePosBtn').addEventListener('click', async function () {
+    document.getElementById('saveHousePosBtn')?.addEventListener('click', async function () {
         var positions = [];
         var urdId = parseInt(document.getElementById('radixSelect')?.value || 0);
         for (var h=1; h<=12; h++) {

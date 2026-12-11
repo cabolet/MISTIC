@@ -64,6 +64,7 @@ namespace MCA_HOROSCOPE_CS.Services
 
             command.Parameters.AddWithValue("@URD_BirthTime", (object?)data.URD_BirthTime ?? DBNull.Value);
             command.Parameters.AddWithValue("@URD_GMT", (object?)data.URD_GMT ?? DBNull.Value);
+            command.Parameters.AddWithValue("@URD_EffectiveDate", (object?)data.URD_EffectiveDate ?? DBNull.Value);
             command.Parameters.AddWithValue("@URD_BirthCity", (object?)data.URD_BirthCity ?? DBNull.Value);
             command.Parameters.AddWithValue("@URD_Country", (object?)data.URD_Country ?? DBNull.Value);
             command.Parameters.AddWithValue("@URD_Region", (object?)data.URD_Region ?? DBNull.Value);
@@ -250,6 +251,7 @@ namespace MCA_HOROSCOPE_CS.Services
                 URD_BirthDay = reader.GetDateTime(reader.GetOrdinal("URD_BirthDay")),
                 URD_BirthTime = reader.IsDBNull(reader.GetOrdinal("URD_BirthTime")) ? null : reader.GetTimeSpan(reader.GetOrdinal("URD_BirthTime")),
                 URD_GMT = reader.IsDBNull(reader.GetOrdinal("URD_GMT")) ? null : reader.GetTimeSpan(reader.GetOrdinal("URD_GMT")),
+                URD_EffectiveDate = reader.IsDBNull(reader.GetOrdinal("URD_EffectiveDate")) ? null : reader.GetDateTime(reader.GetOrdinal("URD_EffectiveDate")),
                 URD_BirthCity = reader.IsDBNull(reader.GetOrdinal("URD_BirthCity")) ? null : reader.GetString(reader.GetOrdinal("URD_BirthCity")),
                 URD_Country = reader.IsDBNull(reader.GetOrdinal("URD_Country")) ? null : reader.GetString(reader.GetOrdinal("URD_Country")),
                 URD_Region = reader.IsDBNull(reader.GetOrdinal("URD_Region")) ? null : reader.GetString(reader.GetOrdinal("URD_Region")),

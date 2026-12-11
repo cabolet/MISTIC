@@ -1,0 +1,37 @@
+﻿# Voortgangsdocumentatie — MCA MISTIC (`MCA_HOROSCOPE_CS` & `LCM_MISTIC`)
+
+---
+
+## 2026-12-10 / 2026-12-11
+
+### 1. Proxmox Astrology LLM & Serverherstel
+- LXC `103` (`llm-astrology`, Ubuntu 24.04) op `192.168.4.40` ingericht met `ollama/ollama:rocm` (`qwen2.5:14b`, `7b`, `3b`) en Open WebUI (`:3000`).
+- IIS-deployprobleem op `win2022` (`MCA-ASTRO.Cabolet.net`) opgelost door `MCA_Shared` als host-publish inclusief `MCA_HOROSCOPE_CS`, `MCA_KABALL_CS` en `wwwroot` (CSS/JS/SVG) naar `D:\PUBLISH\MISTIC_SHARED` te bundelen.
+
+### 2. Radix, BirthDateTime, Stadszoeker & Planeten-fixes (`MCA_HOROSCOPE_CS` & SQL)
+- Nieuwe stored procedure `[HOR].[prc_CBD_CalcBirthDateTime]` (`GET_TIMEZONE`, `GET_GMT`, `GET_EFFECTIVE_DATE`) gebouwd en kolom `URD_EffectiveDate` toegevoegd aan `[HOR].[tbl_HOR_URD_UserRadixData]`.
+- `Calculate.cshtml(.cs)` voorzien van `[ResponseCache(NoStore=true)]`, correcte `-12..+12` tijdzone-validatie, en Excel-achtige sorteerbare/filterbare `#citySearchModal`.
+- `[HOR].[prc_GetCityTimeDetails]` (`GET_CITY_LIST`) uitgebreid met `TOP 200` en `LIKE '%' + @vCleanCity + '%'`.
+- `[HOR].[prc_HOR_GetHoroscopePlanets]` voorzien van `ASI_SVG_XML` voor `GET_SAVED_PLANETS`.
+- `RadixService.cs` gecorrigeerd (zodiac SVG i.p.v. `"test"`).
+- Nederlandse huisnamen in `[HOR].[tbl_APN_PlanetNames]` gecorrigeerd (`2de Huis`, `3de Huis`, etc.) via `FIX_APN_Dutch_HouseNames.sql`.
+
+### 3. Nieuwe SVG Horoscoop Chart (`Chart_v5`)
+- Pure SVG-chart gebouwd in `Chart_v5.cshtml` & `Chart_Wrapper.cshtml` met 30° gelijke huizen, buitenste cusp-labels, element-kleuring op exacte tekengrenzen, DB-gevalideerde aspecten (`UHA_IsValidAspect = 1`), highlight-toggles, `👁️ Lijnen` toggle en inline 8-aspect filter.
+
+### 4. Volledige LCM-migratie (`LCM_MISTIC` & `MCA_HOROSCOPE_CS`)
+- Structuur van `LCM_HA_Admintools` overgezet naar `LCM_MISTIC` (`MIGRATE_LCM_MISTIC_From_HA.sql`).
+- Projecten (`1=Horoscope`, `2=Kaballa`, `3=iChing`, `4=Tarot`) en Horoscope Forms geregistreerd.
+- `MCA_Shared.Services.LcmService` gebouwd met Fail Fast `GetLabel` en uniforme taalresolutie via **één enkele cookie** (`MCA_Language`) in `LcmService.ResolveLanguageId(HttpContext)` (oude `SelectedLanguage` conflicten verwijderd uit `Program.cs`, `LanguageController.cs`, `SetLanguage.cshtml.cs`, `LanguageMiddlewareExtensions.cs`, `FlagSelectorViewComponent.cs` en `FlagSelector\Default.cshtml`).
+- Alle bestaande Horoscope Forms omgezet naar LCM (EN/NL/FR/DE):
+  - Form `1` + `1002` (`Calculate` & `CitySearchPopup`) — Cards `1..4`
+  - Form `1001` (`RadixResult`) — Cards `5..7`
+  - Form `2` (`Planets`) — Cards `8..10`
+  - Form `3` (`Aspects`) — Cards `11..13`
+  - Form `4` (`Aspect Matrix` + dynamische legenda uit `tbl_HOR_UAT_UserAspectType`) — Cards `14..16`
+  - Forms `5` / `5001` / `5002` (`Chart_Wrapper`, `Chart_v5`, `ChartAspectsPopup`) — Cards `17..20`
+  - Form `7` (`Calendar` / `ProgressionCalculator`) — Card `21`
+
+### 5. Productie-deploy & HTTPS SSL (`https://mca-astro.cabolet.net`)
+- `Release`-publish succesvol uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en uitgerold naar `win2022` (`W:\WEB\WWWROOT\MCA-ASTRO`).
+- SSL-certificaat aangevraagd en gekoppeld op IIS site `15` (`https *:443:MCA-ASTRO.Cabolet.net`, SNI) via `win-acme` (`C:\Tools\win-acme\wacs.exe`, ZeroSSL ACME) met automatische verlenging (`win-acme renew`, volgende vernieuwing na `2027-02-04`).

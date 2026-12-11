@@ -7,12 +7,16 @@ using MCA_Shared.HELPERS;
 
 namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
 {
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class Chart_WrapperModel : PageModel
     {
         private readonly UserRadixDataService _userRadixDataService;
+        private readonly MCA_Shared.Services.LcmService _lcmService;
         private readonly ILogger<Chart_WrapperModel> _logger;
         private readonly string _connectionString;
 
+        public Dictionary<(int CardId, int LabelNumber), string> LcmLabels { get; set; } = new();
+        public Dictionary<(int CardId, int LabelNumber), string> PopupLabels { get; set; } = new();
         public List<UserRadixData> SavedRadixList { get; set; } = new();
         public UserRadixData? CurrentRadix { get; set; }
 
@@ -21,21 +25,34 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public int LanguageNumber { get; set; } = 1;
 
         public Chart_WrapperModel(UserRadixDataService userRadixDataService,
+                                   MCA_Shared.Services.LcmService lcmService,
                                    ILogger<Chart_WrapperModel> logger,
                                    IConfiguration configuration)
         {
             _userRadixDataService = userRadixDataService;
+            _lcmService = lcmService;
             _logger = logger;
             _connectionString = ConnectionHelper.GetHoroscopeConnectionString(configuration, logger)
                 ?? throw new InvalidOperationException("Connection string 'HOROSCOPE' is not configured.");
         }
 
+        public string GetLabel(int cardId, int labelNumber)
+            => MCA_Shared.Services.LcmService.GetLabel(LcmLabels, cardId, labelNumber);
+
+        public string GetPopupLabel(int cardId, int labelNumber)
+            => MCA_Shared.Services.LcmService.GetLabel(PopupLabels, cardId, labelNumber);
+
+        private int ResolveLanguageId()
+            => MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
+
         public async Task OnGetAsync(int? urdId = null)
         {
+            LanguageNumber = ResolveLanguageId();
+            LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 5, LanguageNumber);
+            PopupLabels = await _lcmService.GetLabelsForFormAsync(1, 5002, LanguageNumber);
+
             var userName = User.Identity?.Name;
             if (string.IsNullOrEmpty(userName)) return;
-
-            LanguageNumber = HttpContext.Session.GetInt32("LanguageNumber") ?? 1;
 
             SavedRadixList = await _userRadixDataService.GetAllUserRadixDataAsync(userName);
 

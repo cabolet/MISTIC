@@ -18,7 +18,7 @@ namespace MCA_Shared.ViewComponents
         {
             var languages = new List<LanguageItem>();
 
-            int lngId = int.TryParse(HttpContext.Request.Cookies["SelectedLanguage"], out var c) ? c : 1;
+            int lngId = int.TryParse(HttpContext.Request.Cookies["MCA_Language"], out var c) && c > 0 ? c : 1;
 
             await using var conn = await _db.GetSharedConnectionAsync();
             await using var cmd  = new SqlCommand("SHA.prc_SHA_GET_SHARED_ITEMS", conn)

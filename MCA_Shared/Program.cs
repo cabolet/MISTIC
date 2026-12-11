@@ -173,6 +173,7 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
 builder.Services.AddScoped<MCA_Shared.HELPERS.LogonHelper>();
 builder.Services.AddScoped<MCA_Shared.HELPERS.AdminHelper>();
 builder.Services.AddScoped<MCA_Shared.HELPERS.DatabaseHelper>();
+builder.Services.AddScoped<MCA_Shared.Services.LcmService>();
 
 // Register UserRadixDataService from the dynamically loaded assembly
 var userRadixDataServiceType = horoscopeAssembly?.GetType("MCA_HOROSCOPE_CS.Services.UserRadixDataService");
@@ -245,14 +246,18 @@ app.Use(async (context, next) =>
     if (context.Request.Query.ContainsKey("setlang"))
     {
         string? languageNumber = context.Request.Query["setlang"];
-        if (int.TryParse(languageNumber, out int lngId))
+        if (int.TryParse(languageNumber, out int lngId) && lngId > 0)
         {
-            context.Response.Cookies.Append("SelectedLanguage", lngId.ToString(), new CookieOptions
+            context.Session.SetInt32("LanguageNumber", lngId);
+
+            context.Response.Cookies.Append("MCA_Language", lngId.ToString(), new CookieOptions
             {
-                Expires  = DateTimeOffset.UtcNow.AddYears(1),
-                HttpOnly = false,
-                IsEssential = true
+                Expires     = DateTimeOffset.UtcNow.AddYears(1),
+                HttpOnly    = false,
+                IsEssential = true,
+                SameSite    = SameSiteMode.Lax
             });
+            context.Response.Cookies.Delete("SelectedLanguage");
         }
         context.Response.Redirect(context.Request.Path);
         return;

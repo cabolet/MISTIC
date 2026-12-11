@@ -27,6 +27,7 @@ namespace MCA_Shared.Pages.FRAMESET.HEADER
                     IsEssential = true,
                     SameSite    = SameSiteMode.Lax
                 });
+                Response.Cookies.Delete("SelectedLanguage");
 
                 _logger.LogWarning("🌐 SetLanguage: session + cookie set. LNG={Num}", num);
             }

@@ -17,15 +17,18 @@ using Microsoft.Extensions.Logging;
 
 namespace MCA_HOROSCOPE_CS.Pages.PLANETS
 {
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class PlanetsModel : PageModel
     {
         private readonly PlanetService _planetService;
         private readonly UserRadixDataService _userRadixDataService;
         private readonly HoroscopeService _horoscopeService;
         private readonly RadixService _radixService;
+        private readonly MCA_Shared.Services.LcmService _lcmService;
         private readonly IConfiguration _configuration;
         private readonly ILogger<PlanetsModel> _logger;
 
+        public Dictionary<(int CardId, int LabelNumber), string> LcmLabels { get; set; } = new();
         public List<PlanetFull> Planets { get; set; } = new();
         public List<House> Houses { get; set; } = new();  // ✅ Huizen voor huis berekening
         public House? Ascendant { get; set; }  // ✅ NIEUW - Huis 1 = ASC
@@ -41,6 +44,7 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
             UserRadixDataService userRadixDataService,
             HoroscopeService horoscopeService,
             RadixService radixService,
+            MCA_Shared.Services.LcmService lcmService,
             IConfiguration configuration,
             ILogger<PlanetsModel> logger)
         {
@@ -48,9 +52,16 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
             _userRadixDataService = userRadixDataService;
             _horoscopeService = horoscopeService;
             _radixService = radixService;
+            _lcmService = lcmService;
             _configuration = configuration;
             _logger = logger;
         }
+
+        public string GetLabel(int cardId, int labelNumber)
+            => MCA_Shared.Services.LcmService.GetLabel(LcmLabels, cardId, labelNumber);
+
+        private int ResolveLanguageId()
+            => MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
 
         /// <summary>
         /// Load planets for last used radix (URD)
@@ -59,6 +70,9 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
         {
             try
             {
+                int languageId = ResolveLanguageId();
+                LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 2, languageId);
+
                 // Get current user
                 var userName = User.Identity?.Name;
                 if (string.IsNullOrEmpty(userName))
@@ -66,9 +80,6 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
                     ErrorMessage = "U moet ingelogd zijn om planeten te bekijken.";
                     return;
                 }
-
-                // Get language from cookie
-                int languageId = int.TryParse(Request.Cookies["SelectedLanguage"], out var parsedLng) ? parsedLng : 1;
 
                 // ✅ Load all saved radix data for dropdown
                 SavedRadixList = await _userRadixDataService.GetAllUserRadixDataAsync(userName);
@@ -103,7 +114,7 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
                 RadixData = targetRadix;
 
                 // ✅ Gebruik opgeslagen GMT-tijd direct uit de radix
-                var birthDateTimeForCalc = targetRadix.URD_BirthDay.Date;
+                var birthDateTimeForCalc = (targetRadix.URD_EffectiveDate ?? targetRadix.URD_BirthDay).Date;
                 var birthTimeGmt         = targetRadix.URD_GMT ?? new TimeSpan(12, 0, 0);
 
                 _logger.LogInformation("Calculating planets for URD_ID {UrdId}: Date={Date}, Time={Time}",
@@ -148,7 +159,7 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
                     _logger.LogInformation("  MC (Huis 10): {Pos} in {Sign}", MediumCoeli.FormattedPosition, MediumCoeli.SignSymbol);
 
                 var displayName = BuildDisplayName(targetRadix);
-                SuccessMessage = $"Planeten {(ArePlanetsSaved ? "geladen" : "berekend")} voor {displayName} ({Planets.Count} planeten)";
+                SuccessMessage = string.Format(GetLabel(8, ArePlanetsSaved ? 16 : 17), displayName, Planets.Count);
 
                 // ✅ Override with TempData message if present (from Save/Delete)
                 if (TempData["SuccessMessage"] != null)
@@ -342,6 +353,7 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading saved planets from database for URD_ID: {UrdId}", urdId);
+                ErrorMessage = $"Fout bij laden opgeslagen planeten (URD_ID={urdId}): {ex.Message}";
             }
 
             return planets;

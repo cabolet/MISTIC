@@ -3,7 +3,7 @@
 @using MCA_HOROSCOPE_CS.Helpers
 @{
     Layout = "_Global_Layout";
-    ViewData["Title"] = "Horoscoop Aspecten";
+    ViewData["Title"] = Model.GetLabel(11, 1);
     ViewData["Section"] = "HOROSCOPE";
 }
 
@@ -31,15 +31,15 @@
     @if (Model.ErrorMessage != null)
     {
         <div class="alert alert-danger">
-            <h4>Fout</h4>
+            <h4>@Model.GetLabel(11, 2)</h4>
             <p>@Model.ErrorMessage</p>
         </div>
     }
     else if (Model.RadixData == null)
     {
         <div class="alert alert-warning">
-            <h4>Geen data beschikbaar</h4>
-            <p>Ga terug naar <a href="/RADIX/Calculate">Bereken Radix</a> om eerst een radix te maken.</p>
+            <h4>@Model.GetLabel(11, 3)</h4>
+            <p>@Model.GetLabel(11, 4) <a href="/RADIX/Calculate">@Model.GetLabel(11, 8)</a></p>
         </div>
     }
     else
@@ -51,10 +51,10 @@
             {
                 <div class="mb-3 p-3 border rounded bg-light">
                     <label for="radixSelect" class="form-label fw-bold">
-                        <i class="bi bi-list-ul"></i> Selecteer Opgeslagen Radix:
+                        <i class="bi bi-list-ul"></i> @Model.GetLabel(11, 5)
                     </label>
                     <select id="radixSelect" class="form-select" onchange="loadSelectedRadix(this.value)">
-                        <option value="">-- Selecteer een opgeslagen radix --</option>
+                        <option value="">@Model.GetLabel(11, 6)</option>
                         @foreach (var radix in Model.SavedRadixList)
                         {
                             var displayName = "";
@@ -72,7 +72,7 @@
                             }
                             else
                             {
-                                displayName = "Onbekend";
+                                displayName = Model.GetLabel(11, 7);
                             }
 
                             var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
@@ -95,11 +95,11 @@
             <div class="mb-2 p-2 d-flex justify-content-between align-items-center">
                 <div>
                     <a href="/RADIX/Calculate" class="btn btn-primary btn-sm me-2">
-                        <i class="bi bi-arrow-left"></i> Terug naar Calculate
+                        <i class="bi bi-arrow-left"></i> @Model.GetLabel(11, 8)
                     </a>
 
                     <button class="btn btn-primary btn-sm ms-2" onclick="printPDF()">
-                        <i class="bi bi-printer"></i> Print
+                        <i class="bi bi-printer"></i> @Model.GetLabel(11, 9)
                     </button>
                 </div>
 
@@ -108,7 +108,7 @@
                     @if (Model.AreAspectsSaved)
                     {
                         <button id="deleteBtn" class="btn btn-primary btn-sm" onclick="deleteAspects()">
-                            <i class="bi bi-trash-fill"></i> 🗑️ Aspecten Verwijderen
+                            <i class="bi bi-trash-fill"></i> @Model.GetLabel(11, 10)
                         </button>
                     }
                 </div>
@@ -135,11 +135,11 @@
             <div class="mb-3 p-3 border rounded bg-light print-header">
                 <h5 class="mb-2 text-center">
                     <i class="bi bi-diagram-3"></i> 
-                    HOROSCOOP ASPECTEN
+                    @Model.GetLabel(12, 1)
                 </h5>
                 <div class="row small">
                     <div class="col-md-3">
-                        <strong>Naam:</strong> 
+                        <strong>@Model.GetLabel(12, 2)</strong> 
                         @if (!string.IsNullOrEmpty(Model.RadixData.URD_Name))
                         {
                             @Model.RadixData.URD_Name
@@ -156,20 +156,20 @@
                         }
                     </div>
                     <div class="col-md-2">
-                        <strong>Geboorte:</strong> @(Model.RadixData?.URD_BirthDay.ToString("dd-MM-yyyy") ?? "-")
+                        <strong>@Model.GetLabel(12, 3)</strong> @(Model.RadixData?.URD_BirthDay.ToString("dd-MM-yyyy") ?? "-")
                     </div>
                     <div class="col-md-3">
-                        <strong>Plaats:</strong> 
+                        <strong>@Model.GetLabel(12, 4)</strong> 
                         @(Model.RadixData?.URD_BirthCity ?? "-")@if (!string.IsNullOrEmpty(Model.RadixData?.URD_Country))
                         {
                             <text>, @Model.RadixData.URD_Country</text>
                         }
                     </div>
                     <div class="col-md-2">
-                        <strong>Huissysteem:</strong> @(Model.RadixData?.URD_HouseSystem == 1 ? "Koch" : "Placidus")
+                        <strong>@Model.GetLabel(12, 5)</strong> @(Model.RadixData?.URD_HouseSystem == 1 ? "Koch" : "Placidus")
                     </div>
                     <div class="col-md-2">
-                        <strong>Aantal Aspecten:</strong> @Model.Aspects.Count
+                        <strong>@Model.GetLabel(12, 6)</strong> @Model.Aspects.Count
                     </div>
                 </div>
             </div>
@@ -181,41 +181,41 @@
                 <table class="data-table aspects-table">
                     <thead>
                         <tr>
-                            <th colspan="11" class="section-header">ASPECTEN - VOLLEDIG OVERZICHT</th>
+                            <th colspan="11" class="section-header">@Model.GetLabel(13, 1)</th>
                         </tr>
                         <tr class="column-headers">
-                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(0)" title="Klik om te sorteren">
-                                Basis Planeet <span class="sort-indicator"></span>
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(0)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 2) <span class="sort-indicator"></span>
                             </th>
                             <th style="width: 9%;">
-                                Positie
+                                @Model.GetLabel(13, 3)
                             </th>
                             <th style="width: 8%;">
-                                Teken
+                                @Model.GetLabel(13, 4)
                             </th>
-                            <th style="width: 5%; cursor: pointer;" onclick="sortTable(3)" title="Klik om te sorteren">
-                                Huis <span class="sort-indicator"></span>
+                            <th style="width: 5%; cursor: pointer;" onclick="sortTable(3)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 5) <span class="sort-indicator"></span>
                             </th>
-                            <th style="width: 10%; cursor: pointer;" onclick="sortTable(4)" title="Klik om te sorteren">
-                                Aspect <span class="sort-indicator"></span>
+                            <th style="width: 10%; cursor: pointer;" onclick="sortTable(4)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 6) <span class="sort-indicator"></span>
                             </th>
-                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(5)" title="Klik om te sorteren">
-                                Doel Planeet <span class="sort-indicator"></span>
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(5)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 7) <span class="sort-indicator"></span>
                             </th>
                             <th style="width: 9%;">
-                                Positie
+                                @Model.GetLabel(13, 3)
                             </th>
                             <th style="width: 8%;">
-                                Teken
+                                @Model.GetLabel(13, 4)
                             </th>
-                            <th style="width: 5%; cursor: pointer;" onclick="sortTable(8)" title="Klik om te sorteren">
-                                Huis <span class="sort-indicator"></span>
+                            <th style="width: 5%; cursor: pointer;" onclick="sortTable(8)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 5) <span class="sort-indicator"></span>
                             </th>
-                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(9)" title="Klik om te sorteren">
-                                Afstand <span class="sort-indicator"></span>
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(9)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 8) <span class="sort-indicator"></span>
                             </th>
-                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(10)" title="Klik om te sorteren">
-                                Orb <span class="sort-indicator"></span>
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(10)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 9) <span class="sort-indicator"></span>
                             </th>
                         </tr>
                     </thead>
@@ -343,7 +343,7 @@
             else
             {
                 <div class="alert alert-info">
-                    <p>Geen aspecten data beschikbaar. Klik op "Opslaan" om aspecten te berekenen.</p>
+                    <p>@Model.GetLabel(13, 11)</p>
                 </div>
             }
         </div>
@@ -485,12 +485,12 @@
         const urdId = @(Model.RadixData?.URD_ID ?? 0);
 
         if (urdId === 0) {
-            showMessage('Geen radix data beschikbaar.', false);
+            showMessage(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(11, 11))), false);
             return;
         }
 
         // Confirmation (only for destructive action)
-        if (!confirm('Weet je zeker dat je de opgeslagen aspecten wilt verwijderen?')) {
+        if (!confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(11, 12))))) {
             return;
         }
 
@@ -499,7 +499,7 @@
         const originalContent = deleteBtn.innerHTML;
         deleteBtn.classList.add('btn-loading');
         deleteBtn.disabled = true;
-        showMessage('Bezig met verwijderen...', true);
+        showMessage(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(11, 13))), true);
 
         try {
             const response = await fetch('/ASPECTS/Aspects?handler=DeleteAspects', {
@@ -516,7 +516,7 @@
             if (result.success) {
                 // ✅ Toon success message
                 deleteBtn.classList.remove('btn-loading');
-                deleteBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Verwijderd!';
+                deleteBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(11, 14)));
 
                 showMessage(result.message, true);
 
@@ -534,7 +534,7 @@
             deleteBtn.classList.remove('btn-loading');
             deleteBtn.disabled = false;
             deleteBtn.innerHTML = originalContent;
-            showMessage('Fout bij verwijderen: ' + error.message, false);
+            showMessage(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(11, 15))) + error.message, false);
         }
     }
 

@@ -24,12 +24,15 @@ using Microsoft.Extensions.Logging;
 
 namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 {
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class AspectsModel : PageModel
     {
         private readonly UserRadixDataService _userRadixDataService;
+        private readonly MCA_Shared.Services.LcmService _lcmService;
         private readonly IConfiguration _configuration;
         private readonly ILogger<AspectsModel> _logger;
 
+        public Dictionary<(int CardId, int LabelNumber), string> LcmLabels { get; set; } = new();
         public List<UserAspect> Aspects { get; set; } = new();
         public UserRadixData? RadixData { get; set; }       
         public List<UserRadixData> SavedRadixList { get; set; } = new();
@@ -49,13 +52,21 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
         public AspectsModel(
             UserRadixDataService userRadixDataService,
+            MCA_Shared.Services.LcmService lcmService,
             IConfiguration configuration,
             ILogger<AspectsModel> logger)
         {
             _userRadixDataService = userRadixDataService;
+            _lcmService = lcmService;
             _configuration = configuration;
             _logger = logger;
         }
+
+        public string GetLabel(int cardId, int labelNumber)
+            => MCA_Shared.Services.LcmService.GetLabel(LcmLabels, cardId, labelNumber);
+
+        private int ResolveLanguageId()
+            => MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
 
         /// <summary>
         /// Load aspects for selected radix
@@ -64,6 +75,9 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
         {
             try
             {
+                int languageId = ResolveLanguageId();
+                LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 3, languageId);
+
                 // Get current user
                 var userName = User.Identity?.Name;
                 if (string.IsNullOrEmpty(userName))
@@ -110,8 +124,6 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
                 }
 
                 RadixData = targetRadix;
-
-                var languageId = HttpContext.Session.GetInt32("LanguageNumber");
 
                 // Auto-save: calculate and write aspects to DB (Full=1), then load for display
                 await CalculateAndSaveAspectsAsync(RadixData.URD_ID, languageId);
@@ -163,7 +175,7 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
             try
             {
-                var languageNumber = HttpContext.Session.GetInt32("LanguageNumber");
+                var languageNumber = ResolveLanguageId();
 
                 var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
                 using var connection = new SqlConnection(connStr);
@@ -262,8 +274,6 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
         {
             try
             {
-                var languageNumber = HttpContext.Session.GetInt32("LanguageNumber");
-
                 var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
                 using var connection = new SqlConnection(connStr);
                 await connection.OpenAsync();
@@ -294,7 +304,7 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
             try
             {
-                var languageNumber = HttpContext.Session.GetInt32("LanguageNumber");
+                var languageNumber = ResolveLanguageId();
 
                 var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
                 using var connection = new SqlConnection(connStr);
@@ -338,7 +348,7 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
             try
             {
-                var languageNumber = HttpContext.Session.GetInt32("LanguageNumber");
+                var languageNumber = ResolveLanguageId();
 
                 var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
                 using var connection = new SqlConnection(connStr);

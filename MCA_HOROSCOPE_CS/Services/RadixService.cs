@@ -105,7 +105,7 @@ namespace MCA_HOROSCOPE_CS.Services
 				var longitude         = reader.GetDecimal(reader.GetOrdinal("Longitude"));
 				var signName          = reader.GetString(reader.GetOrdinal("ZodiacSign"));
 				var signNumber        = reader.GetInt32(reader.GetOrdinal("ZodiacSignNumber"));
-				var signSymbol        = "test";
+				var signSymbol        = $"<img src=\"/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/{signNumber}.svg\" width=\"18\" height=\"18\" alt=\"{signName}\" />";
 				// Strip the internal font prefix character (everything before the first digit)
 				var rawPosition       = reader.GetString(reader.GetOrdinal("FormattedPosition"));
 				var firstDigit        = rawPosition.IndexOfAny("0123456789".ToCharArray());

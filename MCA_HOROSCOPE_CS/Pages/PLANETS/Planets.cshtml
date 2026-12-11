@@ -3,7 +3,7 @@
 @using MCA_HOROSCOPE_CS.Helpers
 @{
     Layout = "_Global_Layout";
-    ViewData["Title"] = "Planeten Posities";
+    ViewData["Title"] = Model.GetLabel(8, 1);
     ViewData["Section"] = "HOROSCOPE";
 }
 
@@ -11,15 +11,15 @@
     @if (Model.ErrorMessage != null)
     {
         <div class="alert alert-danger">
-            <h4>Fout</h4>
+            <h4>@Model.GetLabel(8, 2)</h4>
             <p>@Model.ErrorMessage</p>
         </div>
     }
     else if (Model.RadixData == null)
     {
         <div class="alert alert-warning">
-            <h4>Geen data beschikbaar</h4>
-            <p>Ga terug naar <a href="/RADIX/Calculate">Bereken Radix</a> om eerst een radix te maken.</p>
+            <h4>@Model.GetLabel(8, 3)</h4>
+            <p>@Model.GetLabel(8, 4) <a href="/RADIX/Calculate">@Model.GetLabel(8, 8)</a></p>
         </div>
     }
     else
@@ -31,10 +31,10 @@
             {
                 <div class="mb-3 p-3 border rounded bg-light">
                     <label for="radixSelect" class="form-label fw-bold">
-                        <i class="bi bi-list-ul"></i> Selecteer Opgeslagen Radix:
+                        <i class="bi bi-list-ul"></i> @Model.GetLabel(8, 5)
                     </label>
                     <select id="radixSelect" class="form-select" onchange="loadSelectedRadix(this.value)">
-                        <option value="">-- Selecteer een opgeslagen radix --</option>
+                        <option value="">@Model.GetLabel(8, 6)</option>
                         @foreach (var radix in Model.SavedRadixList)
                         {
                             var displayName = "";
@@ -52,7 +52,7 @@
                             }
                             else
                             {
-                                displayName = "Onbekend";
+                                displayName = Model.GetLabel(8, 7);
                             }
 
                             var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
@@ -75,11 +75,11 @@
             <div class="mb-2 p-2 d-flex justify-content-between align-items-center">
                 <div>
                     <a href="/RADIX/Calculate" class="btn btn-primary btn-sm me-2">
-                        <i class="bi bi-arrow-left"></i> Terug naar Calculate
+                        <i class="bi bi-arrow-left"></i> @Model.GetLabel(8, 8)
                     </a>
 
                     <button class="btn btn-primary btn-sm ms-2" onclick="printPDF()">
-                        <i class="bi bi-printer"></i> Print
+                        <i class="bi bi-printer"></i> @Model.GetLabel(8, 9)
                     </button>
                 </div>
 
@@ -88,7 +88,7 @@
                     @if (Model.ArePlanetsSaved)
                     {
                         <button id="deleteBtn" class="btn btn-primary btn-sm" onclick="deletePlanets()">
-                            <i class="bi bi-trash-fill"></i> 🗑️ Planeten Verwijderen
+                            <i class="bi bi-trash-fill"></i> @Model.GetLabel(8, 10)
                         </button>
                     }
                 </div>
@@ -115,11 +115,11 @@
             <div class="mb-3 p-3 border rounded bg-light print-header">
                 <h5 class="mb-2 text-center">
                     <i class="bi bi-stars"></i> 
-                    PLANETEN POSITIES - HOROSCOOP
+                    @Model.GetLabel(9, 1)
                 </h5>
                 <div class="row small">
                     <div class="col-md-3">
-                        <strong>Naam:</strong> 
+                        <strong>@Model.GetLabel(9, 2)</strong> 
                         @if (!string.IsNullOrEmpty(Model.RadixData.URD_Name))
                         {
                             @Model.RadixData.URD_Name
@@ -136,30 +136,30 @@
                         }
                     </div>
                     <div class="col-md-2">
-                        <strong>Geboorte:</strong> @Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
+                        <strong>@Model.GetLabel(9, 3)</strong> @Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
                     </div>
                     <div class="col-md-3">
-                        <strong>Plaats:</strong> 
+                        <strong>@Model.GetLabel(9, 4)</strong> 
                         @Model.RadixData.URD_BirthCity@if (!string.IsNullOrEmpty(Model.RadixData.URD_Country))
                         {
                             <text>, @Model.RadixData.URD_Country</text>
                         }
                     </div>
                     <div class="col-md-2">
-                        <strong>Huissysteem:</strong> @(Model.RadixData.URD_HouseSystem == 1 ? "Koch" : "Placidus")
+                        <strong>@Model.GetLabel(9, 5)</strong> @(Model.RadixData.URD_HouseSystem == 1 ? "Koch" : "Placidus")
                     </div>
                     <div class="col-md-2">
-                        <strong>Coördinaten:</strong> 
+                        <strong>@Model.GetLabel(9, 6)</strong> 
                         @Model.RadixData.URD_Latitude_DMS @(Model.RadixData.URD_Latitude_Decimal >= 0 ? "N" : "S"),
                         @Model.RadixData.URD_Longitude_DMS @(Model.RadixData.URD_Longitude_Decimal >= 0 ? "E" : "W")
                     </div>
                 </div>
                 <div class="row small mt-1">
                     <div class="col-md-2">
-                        <strong>Lokale Tijd:</strong> @Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm")
+                        <strong>@Model.GetLabel(9, 7)</strong> @Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm")
                     </div>
                     <div class="col-md-2">
-                        <strong>GMT:</strong> 
+                        <strong>@Model.GetLabel(9, 8)</strong> 
                         @{
                             var localTime = Model.RadixData.URD_BirthTime ?? TimeSpan.Zero;
                             var gmtTime = Model.RadixData.URD_GMT ?? localTime;
@@ -167,7 +167,7 @@
                         @gmtTime.ToString(@"hh\:mm")
                     </div>
                     <div class="col-md-2">
-                        <strong>Timezone:</strong> 
+                        <strong>@Model.GetLabel(9, 9)</strong> 
                         @if (Model.RadixData.URD_TimeZone.HasValue)
                         {
                             var tz = Model.RadixData.URD_TimeZone.Value;
@@ -179,14 +179,14 @@
                         }
                     </div>
                     <div class="col-md-3">
-                        <strong>Zomertijd:</strong> @(Model.RadixData.URD_IsDST ? "Ja" : "Nee")
+                        <strong>@Model.GetLabel(9, 10)</strong> @(Model.RadixData.URD_IsDST ? Model.GetLabel(9, 11) : Model.GetLabel(9, 12))
                         @if (Model.RadixData.URD_IsDST && Model.RadixData.URD_DSTOffset.HasValue)
                         {
                             <text> (+@Model.RadixData.URD_DSTOffset.Value.ToString("F1")h)</text>
                         }
                     </div>
                     <div class="col-md-3">
-                        <strong>Sidereal:</strong> 
+                        <strong>@Model.GetLabel(9, 13)</strong> 
                         @if (Model.RadixData.URD_SiderealTime.HasValue)
                         {
                             @Model.RadixData.URD_SiderealTime.Value.ToString("F2")<text>h</text>
@@ -206,18 +206,18 @@
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th colspan="12" class="section-header">PLANETEN POSITIES - VOLLEDIG OVERZICHT</th>
+                            <th colspan="12" class="section-header">@Model.GetLabel(10, 1)</th>
                         </tr>
                         <tr class="column-headers">
-                            <th style="width: 5%;">Nr</th>
-                            <th style="width: 10%;">Planeet</th>
-                            <th style="width: 13%;">Positie</th>
-                            <th style="width: 12%;">Teken</th>
-                            <th style="width: 6%;">Huis</th>
-                            <th style="width: 13%;">Longitude</th>
-                            <th style="width: 6%;">Dir</th>
-                            <th style="width: 13%;">Snelheid</th>
-                            <th style="width: 13%;">Latitude</th>
+                            <th style="width: 5%;">@Model.GetLabel(10, 2)</th>
+                            <th style="width: 10%;">@Model.GetLabel(10, 3)</th>
+                            <th style="width: 13%;">@Model.GetLabel(10, 4)</th>
+                            <th style="width: 12%;">@Model.GetLabel(10, 5)</th>
+                            <th style="width: 6%;">@Model.GetLabel(10, 6)</th>
+                            <th style="width: 13%;">@Model.GetLabel(10, 7)</th>
+                            <th style="width: 6%;">@Model.GetLabel(10, 8)</th>
+                            <th style="width: 13%;">@Model.GetLabel(10, 9)</th>
+                            <th style="width: 13%;">@Model.GetLabel(10, 10)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -355,7 +355,7 @@
             else
             {
                 <div class="alert alert-info">
-                    <p>Geen planeten data beschikbaar.</p>
+                    <p>@Model.GetLabel(10, 11)</p>
                 </div>
             }
         </div>
@@ -713,12 +713,12 @@
         const urdId = @(Model.RadixData?.URD_ID ?? 0);
 
         if (urdId === 0) {
-            showMessage('Geen radix data beschikbaar.', false);
+            showMessage(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(8, 11))), false);
             return;
         }
 
         // Confirmation (only for destructive action)
-        if (!confirm('Weet je zeker dat je de opgeslagen planeten wilt verwijderen?')) {
+        if (!confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(8, 12))))) {
             return;
         }
 
@@ -727,7 +727,7 @@
         const originalContent = deleteBtn.innerHTML;
         deleteBtn.classList.add('btn-loading');
         deleteBtn.disabled = true;
-        showMessage('Bezig met verwijderen...', true);
+        showMessage(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(8, 13))), true);
 
         try {
             const response = await fetch('/PLANETS/Planets?handler=DeletePlanets', {
@@ -744,7 +744,7 @@
             if (result.success) {
                 // ✅ Toon success message
                 deleteBtn.classList.remove('btn-loading');
-                deleteBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Verwijderd!';
+                deleteBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(8, 14)));
 
                 showMessage(result.message, true);
 
@@ -762,7 +762,7 @@
             deleteBtn.classList.remove('btn-loading');
             deleteBtn.disabled = false;
             deleteBtn.innerHTML = originalContent;
-            showMessage('Fout bij verwijderen: ' + error.message, false);
+            showMessage(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(8, 15))) + error.message, false);
         }
     }
 </script>

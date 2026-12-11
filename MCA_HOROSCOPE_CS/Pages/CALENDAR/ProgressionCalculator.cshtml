@@ -13,7 +13,7 @@
 
 @{
     Layout = "_Global_Layout";
-    ViewData["Title"] = "Progression Date Calculator";
+    ViewData["Title"] = Model.GetLabel(21, 1);
     ViewData["Section"] = "HOROSCOPE";
 }
 
@@ -40,19 +40,19 @@
                                 <!-- Label Row -->
                                 <tr>
                                     <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.CalculateForYear" class="LCM_LABEL"></label>
+                                        <label asp-for="Input.CalculateForYear" class="LCM_LABEL">@Model.GetLabel(21, 3)</label>
                                     </td>
                                     <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.BirthYear" class="LCM_LABEL"></label>
+                                        <label asp-for="Input.BirthYear" class="LCM_LABEL">@Model.GetLabel(21, 4)</label>
                                     </td>
                                     <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.BirthMonth" class="LCM_LABEL"></label>
+                                        <label asp-for="Input.BirthMonth" class="LCM_LABEL">@Model.GetLabel(21, 5)</label>
                                     </td>
                                     <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.BirthDay" class="LCM_LABEL"></label>
+                                        <label asp-for="Input.BirthDay" class="LCM_LABEL">@Model.GetLabel(21, 6)</label>
                                     </td>
                                     <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.CalculatedDate" class="LCM_LABEL"></label>
+                                        <label asp-for="Input.CalculatedDate" class="LCM_LABEL">@Model.GetLabel(21, 7)</label>
                                     </td>
                                 </tr>
 
@@ -103,14 +103,14 @@
                                 <!-- Gieles Check Row -->
                                 <tr>
                                     <td nowrap class="LCM_TD_CLASS" colspan="4" align="left" valign="top">
-                                        <label asp-for="Input.GielesCheck" class="LCM_LABEL"></label>
+                                        <label asp-for="Input.GielesCheck" class="LCM_LABEL">@Model.GetLabel(21, 8)</label>
                                         <img src="~/IMAGE/Global/spacer.gif" width="10" height="0" />
                                         <input type="checkbox" asp-for="Input.GielesCheck" onchange="this.form.submit()" />
                                     </td>
                                     <td nowrap class="LCM_TD_CLASS" align="right" valign="top" style="border: none !important;">
                                         <div class="tooltip-container">
                                             <img src="~/IMAGE/TOP_MENU/navigation/help.gif" alt="Help" class="help-icon" />
-                                            <span class="tooltip-text">Help for Calendar</span>
+                                            <span class="tooltip-text">@Model.GetLabel(21, 9)</span>
                                         </div>
                                     </td>
                                 </tr>

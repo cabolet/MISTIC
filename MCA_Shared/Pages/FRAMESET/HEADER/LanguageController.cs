@@ -40,6 +40,7 @@ namespace MCA_Shared.Controllers
                 IsEssential = true,
                 SameSite    = SameSiteMode.Lax
             });
+            Response.Cookies.Delete("SelectedLanguage");
 
             _logger.LogWarning("🌐 SetLanguage: session + cookie set. Redirecting...");
 

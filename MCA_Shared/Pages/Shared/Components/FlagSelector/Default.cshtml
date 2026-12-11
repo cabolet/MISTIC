@@ -1,8 +1,7 @@
 @model List<MCA_Shared.Models.LanguageItem>
 
 @{
-    int selectedNum = int.TryParse(Context.Request.Cookies["SelectedLanguage"], out var c) ? c : 1;
-    var debugCookie = Context.Request.Cookies["SelectedLanguage"] ?? "NIET GEVONDEN";
+    int selectedNum = int.TryParse(Context.Request.Cookies["MCA_Language"], out var c) && c > 0 ? c : 1;
 }
 
 <select class="flag-select" onchange="window.location.href = window.location.pathname + '?setlang=' + this.value">

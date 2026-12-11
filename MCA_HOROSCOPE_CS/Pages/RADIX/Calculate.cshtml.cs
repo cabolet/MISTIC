@@ -17,109 +17,116 @@ using System.ComponentModel.DataAnnotations;  // ✅ For DataType and DisplayFor
 
 namespace MCA_HOROSCOPE_CS.Pages.RADIX
 {
+	[Microsoft.AspNetCore.Mvc.ResponseCache(Duration = 0, Location = Microsoft.AspNetCore.Mvc.ResponseCacheLocation.None, NoStore = true)]
 	public class CalculateModel : PageModel
 	{
 		private readonly RadixService _radixService;
 		private readonly UserRadixDataService _userRadixDataService;
+		private readonly HoroscopeService _horoscopeService;
+		private readonly MCA_Shared.Services.LcmService _lcmService;
 		private readonly IConfiguration _configuration;
 		private readonly ILogger<CalculateModel> _logger;
 
-		// ========================================================================
-		// LABELS - All UI text in one place for future LCM migration
-		// Format: lab_<fieldname>, msg_<name>, val_<name>, btn_<name>
-		// ========================================================================
-		private Dictionary<string, string> Labels { get; set; } = new();
+		public Dictionary<string, string> Labels { get; set; } = new();
 
-		private void InitializeLabels(int languageId)
+		public string GetLabel(string key) =>
+			Labels.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val)
+				? val
+				: $"[Label '{key}' ontbreekt in LCM voor Form 1]";
+
+		private async Task InitializeLabelsAsync(int languageId)
 		{
-			// TODO: Replace with LCM database call:
-			// Labels = await _lcmService.GetLabelsForPage("Calculate", languageId);
+			var f1 = await _lcmService.GetLabelsForFormAsync(1, 1, languageId);
+			var f1002 = await _lcmService.GetLabelsForFormAsync(1, 1002, languageId);
 
-			// Database field labels
-			Labels["lab_URD_User"] = "Gebruiker";
-			Labels["lab_URD_Name"] = "First Name";
-			Labels["lab_URD_MiddleName"] = "Tussenvoegsel";
-			Labels["lab_URD_LastName"] = "Achternaam";
-			Labels["lab_URD_BirthDay"] = "Geboortedatum";
-			Labels["lab_URD_BirthTime"] = "Geboortetijd (lokaal)";
-			Labels["lab_URD_GMT"] = "GMT/UTC";
-			Labels["lab_URD_BirthCity"] = "Geboorteplaats";
-			Labels["lab_URD_Country"] = "Land";
-			Labels["lab_URD_Region"] = "Regio";
-			Labels["lab_URD_Latitude_Decimal"] = "Latitude (decimal °)";
-			Labels["lab_URD_Longitude_Decimal"] = "Longitude (decimal °)";
-			Labels["lab_URD_Latitude_DMS"] = "Latitude (DMS)";
-			Labels["lab_URD_Longitude_DMS"] = "Longitude (DMS)";
-			Labels["lab_URD_TimeZone"] = "Tijdzone";
-			Labels["lab_URD_IsDST"] = "Zomertijd";
-			Labels["lab_URD_HouseSystem"] = "Huizensysteem";
-			Labels["lab_URD_ID"] = "Radix ID";
+			// Card 1: SavedRadix & Actions
+			Labels["hdr_SavedRadix"]  = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 1);
+			Labels["btn_SelectRadix"] = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 2);
+			Labels["btn_Calculate"]   = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 3);
+			Labels["btn_Save"]        = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 4);
+			Labels["btn_Delete"]      = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 5);
+			Labels["btn_Load"]        = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 6);
+			Labels["btn_New"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 7);
+			Labels["btn_Search"]      = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 8);
+			Labels["lab_URD_ID"]      = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 9);
 
-			// Section headers
-			Labels["hdr_SavedRadix"] = "OPGESLAGEN RADIXEN";
-			Labels["hdr_PersonalData"] = "PERSOONLIJKE GEGEVENS";
-			Labels["hdr_BirthData"] = "GEBOORTEGEGEVENS";
-			Labels["hdr_BirthPlace"] = "GEBOORTEPLAATS";
-			Labels["hdr_Coordinates"] = "COÖRDINATEN";
-			Labels["hdr_TimeZone"] = "TIJDZONE & ZOMERTIJD";
-			Labels["hdr_HouseSystem"] = "HUIZENSYSTEEM & TAAL";
-			Labels["hdr_DatabaseInfo"] = "DATABASE INFO";
+			// Card 2: Form Fields & Section Headers
+			Labels["hdr_PersonalData"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 1);
+			Labels["hdr_BirthData"]            = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 2);
+			Labels["hdr_BirthPlace"]           = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 3);
+			Labels["hdr_Coordinates"]          = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 4);
+			Labels["hdr_TimeZone"]             = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 5);
+			Labels["hdr_HouseSystem"]          = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 6);
+			Labels["hdr_DatabaseInfo"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 7);
+			Labels["lab_URD_User"]             = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 8);
+			Labels["lab_URD_Name"]             = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 9);
+			Labels["lab_URD_MiddleName"]       = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 10);
+			Labels["lab_URD_LastName"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 11);
+			Labels["lab_URD_BirthDay"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 12);
+			Labels["lab_URD_BirthTime"]        = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 13);
+			Labels["lab_URD_GMT"]              = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 14);
+			Labels["lab_EffectiveDate"]        = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 15);
+			Labels["lab_URD_BirthCity"]        = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 16);
+			Labels["lab_URD_Country"]          = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 17);
+			Labels["lab_URD_Region"]           = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 18);
+			Labels["lab_URD_Latitude_Decimal"] = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 19);
+			Labels["lab_URD_Longitude_Decimal"]= MCA_Shared.Services.LcmService.GetLabel(f1, 2, 20);
+			Labels["lab_URD_Latitude_DMS"]     = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 21);
+			Labels["lab_URD_Longitude_DMS"]    = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 22);
+			Labels["lab_URD_TimeZone"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 23);
+			Labels["lab_URD_IsDST"]            = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 24);
+			Labels["lab_URD_HouseSystem"]      = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 25);
+			Labels["lbl_Degrees"]              = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 26);
+			Labels["lbl_Minutes"]              = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 27);
+			Labels["lbl_Seconds"]              = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 28);
+			Labels["lbl_Direction"]            = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 29);
+			Labels["lbl_CitySearch"]           = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 30);
+			Labels["lbl_ManualCoordinate"]     = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 31);
+			Labels["lbl_SiderealTime"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 32);
+			Labels["lbl_WCC_ID"]               = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 33);
+			Labels["lbl_Yes"]                  = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 34);
+			Labels["lbl_No"]                   = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 35);
+			Labels["lbl_Unknown"]              = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 36);
+			Labels["lbl_New"]                  = MCA_Shared.Services.LcmService.GetLabel(f1, 2, 37);
+			Labels["lbl_DSTActive"]            = Labels["lab_URD_IsDST"];
+			Labels["lbl_SearchResults"]        = Labels["lab_URD_BirthCity"];
 
-			// Field labels (detailed)
-			Labels["lbl_Degrees"] = "Graden";
-			Labels["lbl_Minutes"] = "Minuten";
-			Labels["lbl_Seconds"] = "Seconden";
-			Labels["lbl_Direction"] = "Richting";
-			Labels["lbl_CitySearch"] = "Stad opzoeken";
-			Labels["lbl_SearchResults"] = "zoekresultaten";
-			Labels["lbl_DSTActive"] = "Zomertijd actief";
-			Labels["lbl_ManualCoordinate"] = "Handmatig aangepast";
-			Labels["lbl_SiderealTime"] = "Siderale tijd";
-			Labels["lbl_WCC_ID"] = "WCC ID";
+			// Card 3: Messages & Validation
+			Labels["msg_RadixLoaded"]          = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 1);
+			Labels["msg_RadixSaved"]           = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 2);
+			Labels["msg_RadixDeleted"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 3);
+			Labels["msg_RadixDeletedLoadNext"] = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 4);
+			Labels["msg_RadixDeletedLast"]     = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 5);
+			Labels["msg_RadixNotFound"]        = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 6);
+			Labels["msg_RadixDeletedNoLoad"]   = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 7);
+			Labels["msg_RadixDoesNotExist"]    = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 8);
+			Labels["msg_NoAccess"]             = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 9);
+			Labels["val_MustLogin"]            = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 10);
+			Labels["val_NameRequired"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 11);
+			Labels["val_NameRequiredShort"]    = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 12);
+			Labels["val_Lat90Error"]           = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 13);
+			Labels["val_Long180Error"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 14);
+			Labels["val_CoordinatesRequired"]  = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 15);
+			Labels["val_NoRadixSelected"]      = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 16);
+			Labels["val_MustLoginDelete"]      = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 17);
+			Labels["err_SaveFailed"]           = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 18);
+			Labels["err_CalculateFailed"]      = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 19);
+			Labels["err_DeleteFailed"]         = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 20);
+			Labels["err_LoadFailed"]           = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 21);
+			Labels["err_RefreshFailed"]        = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 22);
+			Labels["err_NotLoggedIn"]          = MCA_Shared.Services.LcmService.GetLabel(f1, 3, 23);
 
-			// Messages
-			Labels["msg_RadixLoaded"] = "Radix geladen: {0}";
-			Labels["msg_RadixSaved"] = "{0}: {1} succesvol opgeslagen!";
-			Labels["msg_RadixDeleted"] = "Radix (ID: {0}) succesvol verwijderd.";
-			Labels["msg_RadixDeletedLoadNext"] = "Radix (ID: {0}) succesvol verwijderd. Laatst bewerkte radix (ID: {1}) wordt nu geladen.";
-			Labels["msg_RadixDeletedLast"] = "Radix (ID: {0}) succesvol verwijderd. Dit was uw laatste opgeslagen radix.";
-			Labels["msg_RadixNotFound"] = "Radix data niet gevonden";
-			Labels["msg_RadixDeletedNoLoad"] = "Radix (ID: {0}) succesvol verwijderd, maar kon volgende radix niet laden.";
-			Labels["msg_RadixDoesNotExist"] = "Radix (ID: {0}) bestaat niet (meer) in de database.";
-			Labels["msg_NoAccess"] = "Radix data niet gevonden of geen toegang.";
-
-			// Validation messages
-			Labels["val_MustLogin"] = "U moet ingelogd zijn om gegevens op te slaan.";
-			Labels["val_NameRequired"] = "Vul minimaal voornaam OF achternaam in.";
-			Labels["val_NameRequiredShort"] = "⚠ Vul minimaal voornaam OF achternaam in";
-			Labels["val_Lat90Error"] = "Als latitude graden 90° zijn, moeten minuten en seconden 0 zijn.";
-			Labels["val_Long180Error"] = "Als longitude graden 180° zijn, moeten minuten en seconden 0 zijn.";
-			Labels["val_CoordinatesRequired"] = "Latitude en Longitude coördinaten zijn verplicht voor radix berekening.";
-			Labels["val_NoRadixSelected"] = "Geen radix data geselecteerd om te verwijderen.";
-			Labels["val_MustLoginDelete"] = "U moet ingelogd zijn om gegevens te verwijderen.";
-
-			// Error messages
-			Labels["err_SaveFailed"] = "Fout bij opslaan: {0}";
-			Labels["err_CalculateFailed"] = "Error calculating radix: {0}";
-			Labels["err_DeleteFailed"] = "Fout bij verwijderen: {0}";
-			Labels["err_LoadFailed"] = "Fout bij laden: {0}";
-			Labels["err_RefreshFailed"] = "Fout: {0}";
-			Labels["err_NotLoggedIn"] = "Niet ingelogd";
-
-			// Button labels (for future use in HTML)
-			Labels["btn_Calculate"] = "🔮 Bereken Radix";
-			Labels["btn_Save"] = "💾 Opslaan";
-			Labels["btn_Delete"] = "🗑 Verwijderen";
-			Labels["btn_Load"] = "📂 Laden";
-			Labels["btn_New"] = "🆕 Nieuw";
-			Labels["btn_Search"] = "🔍 Zoeken";
-			Labels["btn_SelectRadix"] = "-- Selecteer een opgeslagen radix --";
-
-			// Misc
-			Labels["lbl_Unknown"] = "Onbekend";
-			Labels["lbl_New"] = "Nieuw";
-			Labels["lbl_Yes"] = "Ja";
-			Labels["lbl_No"] = "Nee";
+			// Card 4 (Subform 1002): CitySearchPopup
+			Labels["modal_Title"]              = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 1);
+			Labels["modal_Placeholder"]        = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 2);
+			Labels["col_City"]                 = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 3);
+			Labels["col_Region"]               = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 4);
+			Labels["col_Country"]              = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 5);
+			Labels["col_ISO"]                  = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 6);
+			Labels["col_Latitude"]             = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 7);
+			Labels["col_Longitude"]            = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 8);
+			Labels["btn_Close"]                = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 9);
+			Labels["col_FilterPlaceholder"]    = MCA_Shared.Services.LcmService.GetLabel(f1002, 4, 10);
 		}
 
 		[BindProperty]
@@ -228,11 +235,15 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 		public CalculateModel(
 			RadixService radixService,
 			UserRadixDataService userRadixDataService,
+			HoroscopeService horoscopeService,
+			MCA_Shared.Services.LcmService lcmService,
 			IConfiguration configuration,
 			ILogger<CalculateModel> logger)
 		{
 			_radixService = radixService;
 			_userRadixDataService = userRadixDataService;
+			_horoscopeService = horoscopeService;
+			_lcmService = lcmService;
 			_configuration = configuration;
 			_logger = logger;
 		}
@@ -307,7 +318,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 			// ✅ STEP 2: Initialize labels AFTER data is loaded (future LCM migration point)
 			// This is where we'll fetch labels from LCM database with all context available
 			// ========================================================================
-			InitializeLabels(languageId);
+			await InitializeLabelsAsync(languageId);
 
 			// ========================================================================
 			// ✅ STEP 3: Build messages using labels + data placeholders
@@ -455,12 +466,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 		/// (seeded from MCA_Language cookie, default 1).
 		/// </summary>
 		private int GetLanguageId()
-		{
-			var cookieValue = Request.Cookies["SelectedLanguage"];
-			var lngId = int.TryParse(cookieValue, out var parsed) ? parsed : 1;
-			_logger.LogWarning(">>> GetLanguageId: Cookie='SelectedLanguage'={Cookie}, Resolved={LngId}", cookieValue ?? "NULL", lngId);
-			return lngId;
-		}
+			=> MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
 
 		/// <summary>
 		/// TEST: Simple handler to verify handlers work
@@ -519,6 +525,13 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 
 				// Calculate radix
 				var radixData = await _radixService.CalculateRadixAsync(request);
+
+				// Save calculated houses to database if URD_ID is available
+				int urdId = CurrentURD_ID > 0 ? CurrentURD_ID : (HttpContext.Session.GetInt32("CurrentURD_ID") ?? 0);
+				if (urdId > 0 && radixData.Houses.Count > 0)
+				{
+					await _horoscopeService.SaveHousesAsync(urdId, radixData.Houses, LanguageCode);
+				}
 
 				// Generate unique session key
 				var sessionKey = Guid.NewGuid().ToString();
@@ -582,7 +595,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 			{
 				// Initialize labels for AJAX handlers (no OnGet call for POST)
 				var languageId = GetLanguageId();
-				InitializeLabels(languageId);
+				await InitializeLabelsAsync(languageId);
 
 				// Get current user (email or username)
 				var userName = User.Identity?.Name;
@@ -614,9 +627,24 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 					}
 				}
 
-				// Parse GMT time from hidden form field (calculated client-side)
+				// Calculate GMT time and EffectiveDate deterministically via SQL [HOR].[prc_CBD_CalcBirthDateTime]
 				TimeSpan? gmtTime = null;
-				if (Request.Form.TryGetValue("UTTimeHidden", out var utTimeValue) && !string.IsNullOrEmpty(utTimeValue))
+				DateTime? effectiveDate = null;
+				var gmtCalc = await CalculateBirthDateTimeFromSqlAsync(
+					"GET_GMT",
+					BirthDate.Date,
+					BirthTime,
+					TimeZoneOffset ?? 0m,
+					IsDST,
+					DSTOffset ?? 1m,
+					Long_EW,
+					null);
+				if (gmtCalc.Success)
+				{
+					gmtTime = gmtCalc.GMTTimeSpan;
+					effectiveDate = gmtCalc.EffectiveDate;
+				}
+				else if (Request.Form.TryGetValue("UTTimeHidden", out var utTimeValue) && !string.IsNullOrEmpty(utTimeValue))
 				{
 					if (TimeSpan.TryParse(utTimeValue, out var parsedTime))
 					{
@@ -666,6 +694,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 					URD_BirthDay = BirthDate.Date,
 					URD_BirthTime = BirthTime,
 					URD_GMT = gmtTime,
+					URD_EffectiveDate = effectiveDate,
 					URD_BirthCity = CityName,
 					URD_Country = Country,
 					URD_Region = Region,
@@ -825,6 +854,12 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 				}
 				*/
 
+				// Store savedId in Session so Bereken Radix always knows the active URD_ID
+				if (savedId > 0)
+				{
+					HttpContext.Session.SetInt32("CurrentURD_ID", savedId);
+				}
+
 				// Build full name for success message
 				var fullName = BuildDisplayName(new UserRadixData
 				{
@@ -930,7 +965,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 
 				if (radixData == null)
 				{
-					InitializeLabels(GetLanguageId());
+					await InitializeLabelsAsync(GetLanguageId());
 					return new JsonResult(new { success = false, message = Labels["msg_RadixNotFound"] });
 				}
 
@@ -940,7 +975,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 				// ========================================================================
 				// ✅ STEP 2: Initialize labels AFTER data is loaded
 				// ========================================================================
-				InitializeLabels(GetLanguageId());
+				await InitializeLabelsAsync(GetLanguageId());
 
 				// ========================================================================
 				// ✅ STEP 3: Build message using labels + data placeholders
@@ -998,7 +1033,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 
 				// Initialize labels for error message
 				var languageId = HttpContext.Session.GetInt32("LanguageNumber") ?? 2;
-				InitializeLabels(languageId);
+				await InitializeLabelsAsync(languageId);
 
 				return new JsonResult(new { success = false, message = string.Format(Labels["err_LoadFailed"], ex.Message) });
 			}
@@ -1012,7 +1047,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 			try
 			{
 				// Initialize labels
-				InitializeLabels(GetLanguageId());
+				await InitializeLabelsAsync(GetLanguageId());
 
 				var userName = User.Identity?.Name;
 				if (string.IsNullOrEmpty(userName))
@@ -1093,7 +1128,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 			try
 			{
 				// Initialize labels
-				InitializeLabels(GetLanguageId());
+				await InitializeLabelsAsync(GetLanguageId());
 
 				// Get current user (email or username)
 				var userName = User.Identity?.Name;
@@ -1223,7 +1258,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 		{
 			// Initialize labels
 			var languageId = GetLanguageId();
-			InitializeLabels(languageId);
+			await InitializeLabelsAsync(languageId);
 
 			// Custom validation: At least Name OR LastName must be filled
 			if (string.IsNullOrWhiteSpace(Name) && string.IsNullOrWhiteSpace(LastName))
@@ -1266,6 +1301,13 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 				// Calculate radix
 				var radixData = await _radixService.CalculateRadixAsync(request);
 
+				// Save calculated houses to database if URD_ID is available
+				int urdId = CurrentURD_ID > 0 ? CurrentURD_ID : (HttpContext.Session.GetInt32("CurrentURD_ID") ?? 0);
+				if (urdId > 0 && radixData.Houses.Count > 0)
+				{
+					await _horoscopeService.SaveHousesAsync(urdId, radixData.Houses, languageId);
+				}
+
 				// Generate unique session key
 				var sessionKey = Guid.NewGuid().ToString();
 
@@ -1300,6 +1342,120 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 			{
 				_logger.LogError(ex, "Error calculating radix");
 				return new JsonResult(new { success = false, message = string.Format(Labels["err_CalculateFailed"], ex.Message) });
+			}
+		}
+
+		/// <summary>
+		/// AJAX handler: Calculate TimeZone, GMT and EffectiveDate via SQL [HOR].[prc_CBD_CalcBirthDateTime]
+		/// </summary>
+		public async Task<IActionResult> OnGetCalcBirthDateTimeAsync(
+			string method = "GET_GMT",
+			string? birthDate = null,
+			string? birthTime = null,
+			decimal timeZoneOffset = 0m,
+			bool isDST = false,
+			decimal dstOffset = 1m,
+			string? longEW = null,
+			int? wccId = null,
+			string dateFormat = "dd-MM-yyyy")
+		{
+			try
+			{
+				DateTime parsedDate = DateTime.TryParse(birthDate, out var d) ? d.Date : DateTime.Today;
+				TimeSpan parsedTime = TimeSpan.TryParse(birthTime, out var t) ? t : new TimeSpan(12, 0, 0);
+
+				var result = await CalculateBirthDateTimeFromSqlAsync(
+					method,
+					parsedDate,
+					parsedTime,
+					timeZoneOffset,
+					isDST,
+					dstOffset,
+					longEW,
+					wccId,
+					dateFormat);
+
+				return new JsonResult(new
+				{
+					success = result.Success,
+					gmtTime = result.GMTTimeFormatted,
+					effectiveDate = result.EffectiveDate?.ToString("yyyy-MM-dd"),
+					effectiveDateFormatted = result.EffectiveDateFormatted,
+					dayOffset = result.DayOffset,
+					timeZoneOffset = result.TimeZoneOffset,
+					dstOffset = result.DSTOffset,
+					isDST = result.IsDST,
+					longEW = result.LongEW,
+					message = result.ErrorMessage
+				});
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Error calling prc_CBD_CalcBirthDateTime ({Method})", method);
+				return new JsonResult(new { success = false, message = ex.Message });
+			}
+		}
+
+		private async Task<(bool Success, TimeSpan? GMTTimeSpan, string? GMTTimeFormatted, DateTime? EffectiveDate, string? EffectiveDateFormatted, int DayOffset, decimal TimeZoneOffset, decimal DSTOffset, bool IsDST, string? LongEW, string? ErrorMessage)> CalculateBirthDateTimeFromSqlAsync(
+			string method,
+			DateTime birthDate,
+			TimeSpan birthTime,
+			decimal timeZoneOffset,
+			bool isDST,
+			decimal dstOffset,
+			string? longEW,
+			int? wccId,
+			string dateFormat = "dd-MM-yyyy")
+		{
+			var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
+			using var connection = new SqlConnection(connStr);
+			await connection.OpenAsync();
+
+			using var command = new SqlCommand("[HOR].[prc_CBD_CalcBirthDateTime]", connection);
+			command.CommandType = System.Data.CommandType.StoredProcedure;
+			command.Parameters.AddWithValue("@iMethod", method);
+			command.Parameters.AddWithValue("@BirthDate", birthDate.Date);
+			command.Parameters.AddWithValue("@BirthTime", birthTime);
+			command.Parameters.AddWithValue("@TimeZoneOffset", timeZoneOffset);
+			command.Parameters.AddWithValue("@IsDST", isDST);
+			command.Parameters.AddWithValue("@DSTOffset", dstOffset);
+			command.Parameters.AddWithValue("@Long_EW", (object?)longEW ?? DBNull.Value);
+			command.Parameters.AddWithValue("@WCC_ID", (object?)wccId ?? DBNull.Value);
+			command.Parameters.AddWithValue("@DateFormat", dateFormat);
+			command.Parameters.AddWithValue("@iEcho", 0);
+
+			using var reader = await command.ExecuteReaderAsync();
+			if (!await reader.ReadAsync())
+			{
+				return (false, null, null, null, null, 0, timeZoneOffset, dstOffset, isDST, longEW, "No rows returned from prc_CBD_CalcBirthDateTime");
+			}
+
+			string upperMethod = method.ToUpperInvariant();
+			if (upperMethod == "GET_TIMEZONE")
+			{
+				decimal tz = reader.GetDecimal(reader.GetOrdinal("TimeZoneOffset"));
+				decimal dst = reader.GetDecimal(reader.GetOrdinal("DSTOffset"));
+				bool dstFlag = reader.GetBoolean(reader.GetOrdinal("IsDST"));
+				string ew = reader.IsDBNull(reader.GetOrdinal("Long_EW")) ? "E" : reader.GetString(reader.GetOrdinal("Long_EW"));
+				return (true, null, null, null, null, 0, tz, dst, dstFlag, ew, null);
+			}
+			else if (upperMethod == "GET_GMT")
+			{
+				string gmtStr = reader.GetString(reader.GetOrdinal("GMTTime"));
+				DateTime effDate = reader.GetDateTime(reader.GetOrdinal("EffectiveDate"));
+				string effFormatted = reader.GetString(reader.GetOrdinal("EffectiveDateFormatted"));
+				int dayOff = reader.GetInt32(reader.GetOrdinal("DayOffset"));
+				TimeSpan? gmtTs = TimeSpan.TryParse(gmtStr, out var ts) ? ts : null;
+				return (true, gmtTs, gmtStr, effDate, effFormatted, dayOff, timeZoneOffset, dstOffset, isDST, longEW, null);
+			}
+			else
+			{
+				DateTime effDate = reader.GetDateTime(reader.GetOrdinal("EffectiveDate"));
+				string effFormatted = reader.GetString(reader.GetOrdinal("EffectiveDateFormatted"));
+				int dayOff = reader.GetInt32(reader.GetOrdinal("DayOffset"));
+				string gmtStr = reader.GetString(reader.GetOrdinal("GMTTime"));
+				TimeSpan? gmtTs = TimeSpan.TryParse(gmtStr, out var ts) ? ts : null;
+				return (true, gmtTs, gmtStr, effDate, effFormatted, dayOff, timeZoneOffset, dstOffset, isDST, longEW, null);
 			}
 		}
 

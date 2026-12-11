@@ -9,31 +9,27 @@ namespace MCA_Shared.Helpers
         {
             return app.Use(async (context, next) =>
             {
-                // Ensure LanguageNumber is always set in session.
-                // Priority: session (already set) → MCA_Language cookie → default 1
-                if (!context.Session.GetInt32("LanguageNumber").HasValue)
+                // Single source of truth: MCA_Language cookie -> sync Session["LanguageNumber"]
+                int lngNumber = 1;
+                if (context.Request.Cookies.TryGetValue("MCA_Language", out var cookieVal)
+                    && int.TryParse(cookieVal, out var cookieNum)
+                    && cookieNum > 0)
                 {
-                    int lngNumber = 1;
-
-                    if (context.Request.Cookies.TryGetValue("MCA_Language", out var cookieVal)
-                        && int.TryParse(cookieVal, out var cookieNum)
-                        && cookieNum > 0)
+                    lngNumber = cookieNum;
+                }
+                else
+                {
+                    context.Response.Cookies.Append("MCA_Language", lngNumber.ToString(), new CookieOptions
                     {
-                        lngNumber = cookieNum;
-                    }
+                        Expires     = DateTimeOffset.UtcNow.AddYears(1),
+                        IsEssential = true,
+                        SameSite    = SameSiteMode.Lax
+                    });
+                }
 
+                if (context.Session.GetInt32("LanguageNumber") != lngNumber)
+                {
                     context.Session.SetInt32("LanguageNumber", lngNumber);
-
-                    // Write cookie when it was missing or invalid
-                    if (!context.Request.Cookies.ContainsKey("MCA_Language"))
-                    {
-                        context.Response.Cookies.Append("MCA_Language", lngNumber.ToString(), new CookieOptions
-                        {
-                            Expires  = DateTimeOffset.UtcNow.AddYears(1),
-                            IsEssential = true,
-                            SameSite = SameSiteMode.Lax
-                        });
-                    }
                 }
 
                 await next();

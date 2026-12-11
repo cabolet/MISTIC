@@ -1,0 +1,642 @@
+@page
+@model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.Chart_v5Model
+@{
+    ViewData["Title"] = Model.GetLabel(19, 1);
+    var isFramed = Request.Query["frame"] == "1";
+    if (isFramed)
+    {
+        Layout = null;
+    }
+}
+
+@if (isFramed)
+{
+    @:<!DOCTYPE html>
+    @:<html lang="nl">
+    @:<head>
+    @:<meta charset="utf-8" />
+    @:<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @:<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    @:<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet" />
+    @:<style>body { margin: 0; padding: 8px; background: #ffffff; font-family: 'Segoe UI', system-ui, sans-serif; }</style>
+    @:</head>
+    @:<body>
+}
+
+<style>
+    .radix-svg-wrap {
+        width: 100%;
+        max-width: 860px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: center;
+    }
+    .radix-svg-wrap svg {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+    .cusp-label {
+        font-size: 12px;
+        font-weight: 600;
+        fill: #1f2937;
+    }
+    .cusp-label-angle {
+        font-size: 12.5px;
+        font-weight: 700;
+        fill: #0d6efd;
+    }
+    .house-num {
+        font-size: 11px;
+        font-weight: 700;
+        fill: #6c757d;
+    }
+    .sign-label {
+        font-size: 16px;
+        fill: #374151;
+    }
+    .planet-glyph {
+        font-size: 18px;
+        font-weight: 600;
+        fill: #111827;
+        cursor: default;
+    }
+    .planet-deg {
+        font-size: 10px;
+        fill: #4b5563;
+    }
+    .planet-retro {
+        font-size: 9px;
+        font-weight: 700;
+        fill: #dc2626;
+    }
+</style>
+
+<div class="container-fluid py-2">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@Model.ErrorMessage
+        </div>
+    }
+    else if (Model.RadixData != null)
+    {
+        <div class="text-center mb-2">
+            <span class="fw-bold fs-6">
+                @Model.RadixData.URD_Name @Model.RadixData.URD_MiddleName @Model.RadixData.URD_LastName
+            </span>
+            <span class="text-muted small ms-2">
+                (@Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
+                @(Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm") ?? "")
+                — @Model.RadixData.URD_BirthCity)
+            </span>
+        </div>
+
+        <div class="radix-svg-wrap">
+            <svg id="radixSvg" viewBox="0 0 960 960" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+    }
+</div>
+
+<script>
+(function () {
+    const chartData    = @Html.Raw(Model.ChartDataJson);
+    const planetNames  = @Html.Raw(Model.PlanetNamesJson);
+    const signNames    = @Html.Raw(Model.SignNamesJson);
+    const aspectsCfg   = @Html.Raw(Model.AspectsJson);
+    const validAspects = @Html.Raw(Model.ValidAspectsJson);
+
+    const svg = document.getElementById('radixSvg');
+    if (!svg || !chartData || !chartData.cusps || chartData.cusps.length < 12) return;
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const CX = 480, CY = 480;
+    const R_OUTER      = 335; // Outer edge of Zodiac / House ring
+    const R_ZODIAC_IN  = 295; // Inner edge of Zodiac ring
+    const R_PLANET_DOT = 285; // Exact degree dot on circle
+    const R_PLANET_SYM = 248; // Planet glyph radius
+    const R_PLANET_DEG = 224; // Planet degree text radius
+    const R_ASPECT     = 192; // Inner aspect circle
+    const R_HOUSE_NUM  = 206; // House number Roman numeral
+    const R_CUSP_TICK  = 345; // Tick outside outer ring
+    const R_CUSP_TEXT  = 355; // Cusp label outside outer ring
+
+    const ZODIAC_GLYPHS = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+    const ZODIAC_COLORS = [
+        '#b91c1c','#78350f','#0369a1','#15803d',
+        '#b91c1c','#78350f','#0369a1','#15803d',
+        '#b91c1c','#78350f','#0369a1','#15803d'
+    ];
+    // 0 = Fire (light red), 1 = Earth (pastel brown), 2 = Air (pastel blue), 3 = Water (pastel green)
+    const ELEMENT_BG_SIGN  = ['#fbd5d5', '#e8d8c8', '#d6ecfa', '#d4f3df'];
+    const ELEMENT_BG_HOUSE = ['#fef0f0', '#f5ede4', '#eef7fd', '#eefaf2'];
+    const PLANET_GLYPHS = {
+        Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂',
+        Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇',
+        NNode: '☊', SNode: '☋', Chiron: '⚷', Fortune: '⊗'
+    };
+    const ROMAN_HOUSES = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+    const ANGLE_TAGS   = { 0: 'ASC', 3: 'IC', 6: 'DSC', 9: 'MC' };
+
+    const cusps = chartData.cusps.map(c => ((c % 360) + 360) % 360);
+
+    function normDeg(d) {
+        return ((d % 360) + 360) % 360;
+    }
+
+    function arcSpan(startDeg, endDeg) {
+        return normDeg(endDeg - startDeg);
+    }
+
+    // Project any ecliptic longitude onto the 30°-equal-house wheel (0..360° from ASC)
+    function projectToWheelDeg(eclLon) {
+        const lon = normDeg(eclLon);
+        for (let h = 0; h < 12; h++) {
+            const cStart = cusps[h];
+            const cEnd   = cusps[(h + 1) % 12];
+            const span   = arcSpan(cStart, cEnd) || 30;
+            const offset = arcSpan(cStart, lon);
+            if (offset < span + 1e-6) {
+                return h * 30 + (offset / span) * 30;
+            }
+        }
+        return 0;
+    }
+
+    // Convert wheel degree (0° = ASC left, counter-clockwise) to SVG radians
+    function wheelDegToRad(wheelDeg) {
+        const svgDeg = 180 - wheelDeg;
+        return (svgDeg * Math.PI) / 180;
+    }
+
+    function polar(r, wheelDeg) {
+        const rad = wheelDegToRad(wheelDeg);
+        return {
+            x: CX + r * Math.cos(rad),
+            y: CY + r * Math.sin(rad),
+            rad
+        };
+    }
+
+    function wedgePath(rIn, rOut, startWheelDeg, endWheelDeg) {
+        const span = normDeg(endWheelDeg - startWheelDeg);
+        const largeArc = span > 180 ? 1 : 0;
+        const p1 = polar(rOut, startWheelDeg);
+        const p2 = polar(rOut, endWheelDeg);
+        const p3 = polar(rIn, endWheelDeg);
+        const p4 = polar(rIn, startWheelDeg);
+        // Counter-clockwise in SVG (wheelDeg increases -> svgDeg decreases -> sweep=0)
+        return [
+            `M ${p1.x} ${p1.y}`,
+            `A ${rOut} ${rOut} 0 ${largeArc} 0 ${p2.x} ${p2.y}`,
+            `L ${p3.x} ${p3.y}`,
+            `A ${rIn} ${rIn} 0 ${largeArc} 1 ${p4.x} ${p4.y}`,
+            'Z'
+        ].join(' ');
+    }
+
+    function el(tag, attrs = {}, textContent = null) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+            node.setAttribute(k, v);
+        }
+        if (textContent !== null) node.textContent = textContent;
+        return node;
+    }
+
+    function formatDMS(eclLon) {
+        const d = normDeg(eclLon);
+        const signIdx = Math.floor(d / 30);
+        const inSign  = d - signIdx * 30;
+        let deg = Math.floor(inSign);
+        let minFloat = (inSign - deg) * 60;
+        let min = Math.floor(minFloat);
+        let sec = Math.round((minFloat - min) * 60);
+        if (sec === 60) { sec = 0; min++; }
+        if (min === 60) { min = 0; deg++; }
+        const pad = n => String(n).padStart(2, '0');
+        return {
+            signIdx,
+            glyph: ZODIAC_GLYPHS[signIdx] || '',
+            text: `${deg}°${pad(min)}'${pad(sec)}"`,
+            shortText: `${deg}°${pad(min)}'`
+        };
+    }
+
+    // 1. Background & Concentric Circles
+    svg.appendChild(el('circle', { cx: CX, cy: CY, r: R_OUTER, fill: '#fafafa', stroke: '#1f2937', 'stroke-width': 2 }));
+
+    // 1a. House/inner area & Zodiac ring background fills following the ACTUAL sign boundaries (0°..30° per sign)
+    for (let s = 0; s < 12; s++) {
+        const wStart = projectToWheelDeg(s * 30);
+        const wEnd   = projectToWheelDeg((s + 1) * 30);
+        const elemIdx = s % 4;
+        // Inner planet/house area colored by actual sign element
+        svg.appendChild(el('path', {
+            d: wedgePath(R_ASPECT, R_ZODIAC_IN, wStart, wEnd),
+            fill: ELEMENT_BG_HOUSE[elemIdx]
+        }));
+        // Outer zodiac ring colored by actual sign element
+        svg.appendChild(el('path', {
+            d: wedgePath(R_ZODIAC_IN, R_OUTER, wStart, wEnd),
+            fill: ELEMENT_BG_SIGN[elemIdx]
+        }));
+    }
+
+    svg.appendChild(el('circle', { cx: CX, cy: CY, r: R_OUTER, fill: 'none', stroke: '#1f2937', 'stroke-width': 2 }));
+    svg.appendChild(el('circle', { cx: CX, cy: CY, r: R_ZODIAC_IN, fill: 'none', stroke: '#374151', 'stroke-width': 1.2 }));
+    svg.appendChild(el('circle', { cx: CX, cy: CY, r: R_ASPECT, fill: '#ffffff', stroke: '#4b5563', 'stroke-width': 1.2 }));
+
+    // 2. Projected Zodiac Sign Boundaries (shows intercepted signs clearly!)
+    for (let s = 0; s < 12; s++) {
+        const signStartEcl = s * 30;
+        const signMidEcl   = s * 30 + 15;
+        const wStart = projectToWheelDeg(signStartEcl);
+        const wMid   = projectToWheelDeg(signMidEcl);
+
+        const pIn  = polar(R_ZODIAC_IN, wStart);
+        const pOut = polar(R_OUTER, wStart);
+        svg.appendChild(el('line', {
+            x1: pIn.x, y1: pIn.y, x2: pOut.x, y2: pOut.y,
+            stroke: '#9ca3af', 'stroke-width': 1, 'stroke-dasharray': '3,2'
+        }));
+
+        const pGlyph = polar((R_ZODIAC_IN + R_OUTER) / 2, wMid);
+        const gText = el('text', {
+            x: pGlyph.x, y: pGlyph.y,
+            'text-anchor': 'middle', 'dominant-baseline': 'central',
+            'class': 'sign-label',
+            style: `fill: ${ZODIAC_COLORS[s]};`
+        }, ZODIAC_GLYPHS[s]);
+        if (signNames && signNames[s]) {
+            gText.appendChild(el('title', {}, signNames[s]));
+        }
+        svg.appendChild(gText);
+    }
+
+    // 3. Equal 30° House Lines + Cusp Labels Outside the Circle
+    for (let h = 0; h < 12; h++) {
+        const wDeg = h * 30;
+        const isAngular = (h % 3 === 0);
+        const pInner = polar(R_ASPECT, wDeg);
+        const pOuter = polar(R_OUTER, wDeg);
+        const pTick  = polar(R_CUSP_TICK, wDeg);
+
+        const origStroke = isAngular ? '#0d6efd' : '#374151';
+        const origWidth  = isAngular ? 2.2 : 1.1;
+        svg.appendChild(el('line', {
+            id: `cusp-line-${h + 1}`,
+            x1: pInner.x, y1: pInner.y, x2: pTick.x, y2: pTick.y,
+            stroke: origStroke,
+            'stroke-width': origWidth,
+            'data-orig-stroke': origStroke,
+            'data-orig-width': origWidth
+        }));
+
+        // House number inside aspect ring edge
+        const pNum = polar(R_HOUSE_NUM, wDeg + 15);
+        svg.appendChild(el('text', {
+            x: pNum.x, y: pNum.y,
+            'text-anchor': 'middle', 'dominant-baseline': 'central',
+            'class': 'house-num'
+        }, ROMAN_HOUSES[h]));
+
+        // Cusp label outside outer circle
+        const pLbl = polar(R_CUSP_TEXT, wDeg);
+        const cosA = Math.cos(pLbl.rad);
+        const sinA = Math.sin(pLbl.rad);
+        let anchor = 'middle';
+        if (cosA < -0.25) anchor = 'end';
+        else if (cosA > 0.25) anchor = 'start';
+
+        let baseline = 'central';
+        if (sinA < -0.75) baseline = 'auto';
+        else if (sinA > 0.75) baseline = 'hanging';
+
+        const dms = formatDMS(cusps[h]);
+        const tag = ANGLE_TAGS[h] ? `${ANGLE_TAGS[h]} ` : `H${h + 1} `;
+
+        const txt = el('text', {
+            id: `cusp-label-${h + 1}`,
+            x: pLbl.x, y: pLbl.y,
+            'text-anchor': anchor,
+            'dominant-baseline': baseline,
+            'class': isAngular ? 'cusp-label-angle' : 'cusp-label',
+            'data-orig-fill': isAngular ? '#0d6efd' : '#1f2937'
+        });
+        txt.appendChild(el('tspan', {}, `${tag}${dms.glyph} `));
+        txt.appendChild(el('tspan', {}, dms.text));
+        svg.appendChild(txt);
+    }
+
+    // 4. Planets on the Wheel (with anti-overlap spreading)
+    const planetsList = [];
+    for (const [key, arr] of Object.entries(chartData.planets || {})) {
+        if (!Array.isArray(arr) || arr.length === 0) continue;
+        const eclLon = arr[0];
+        const speed  = arr.length > 1 ? arr[1] : 0;
+        const wDeg   = projectToWheelDeg(eclLon);
+        planetsList.push({
+            key,
+            name: (planetNames && planetNames[key]) || key,
+            glyph: PLANET_GLYPHS[key] || key.substring(0, 2),
+            eclLon,
+            speed,
+            isRetro: speed < 0,
+            exactDeg: wDeg,
+            displayDeg: wDeg
+        });
+    }
+
+    // Sort by wheel angle and resolve overlaps (min separation 7.5°)
+    planetsList.sort((a, b) => a.exactDeg - b.exactDeg);
+    const MIN_SEP = 7.5;
+    for (let pass = 0; pass < 6; pass++) {
+        for (let i = 0; i < planetsList.length; i++) {
+            const j = (i + 1) % planetsList.length;
+            if (planetsList.length < 2) break;
+            let diff = planetsList[j].displayDeg - planetsList[i].displayDeg;
+            if (j === 0) diff += 360;
+            if (diff < MIN_SEP) {
+                const push = (MIN_SEP - diff) / 2;
+                planetsList[i].displayDeg = normDeg(planetsList[i].displayDeg - push);
+                planetsList[j].displayDeg = normDeg(planetsList[j].displayDeg + push);
+            }
+        }
+    }
+
+    // 5. Aspect Lines inside R_ASPECT
+    function getAspectPalette(degree, fallbackColor) {
+        if (degree === 60 || degree === 120) return { normal: '#16a34a', intense: '#15803d' }; // Green / Deep green
+        if (degree === 90 || degree === 180) return { normal: '#dc2626', intense: '#b91c1c' }; // Red / Deep red
+        if (degree === 0)                    return { normal: '#4b5563', intense: '#111827' }; // Gray / Charcoal
+        if (degree === 30 || degree === 45 || degree === 135 || degree === 150) {
+            return { normal: '#d97706', intense: '#b45309' }; // Amber / Deep amber
+        }
+        return { normal: fallbackColor || '#6b7280', intense: '#1f2937' };
+    }
+
+    const aspectLines = [];
+    const planetMap = {};
+    planetsList.forEach(p => { planetMap[p.key] = p; });
+
+    if (Array.isArray(validAspects) && validAspects.length > 0) {
+        // Use authoritative validated aspects from tbl_HOR_UHA_UserHoroscopeAspects (UHA_IsValidAspect = 1)
+        const drawnPairs = new Set();
+        validAspects.forEach(va => {
+            const p1 = planetMap[va.p1];
+            const p2 = planetMap[va.p2];
+            if (!p1 || !p2) return;
+            const pairKey = [p1.key, p2.key].sort().join('|');
+            if (drawnPairs.has(pairKey)) return;
+            drawnPairs.add(pairKey);
+
+            const pt1 = polar(R_ASPECT, p1.exactDeg);
+            const pt2 = polar(R_ASPECT, p2.exactDeg);
+            const isMinor = (va.degree !== 0 && va.degree !== 60 && va.degree !== 90 && va.degree !== 120 && va.degree !== 180);
+            const palette = getAspectPalette(va.degree, '#888888');
+            const origWidth = isMinor ? 0.9 : 1.4;
+            const line = el('line', {
+                x1: pt1.x, y1: pt1.y, x2: pt2.x, y2: pt2.y,
+                stroke: palette.normal,
+                'stroke-width': origWidth,
+                'stroke-opacity': 0.75,
+                'stroke-dasharray': isMinor ? '4,3' : 'none',
+                'data-p1': p1.key,
+                'data-p2': p2.key,
+                'data-degree': va.degree,
+                'data-orig-width': origWidth,
+                'data-orig-color': palette.normal,
+                'data-intense-color': palette.intense
+            });
+            line.appendChild(el('title', {}, `${p1.name} - ${p2.name}: ${va.aspect} (orb ${Number(va.orb).toFixed(2)}°)`));
+            svg.appendChild(line);
+            aspectLines.push(line);
+        });
+    } else {
+        // Fallback: sign-validated aspect calculation (whole-sign check for 0, 30, 60, 90, 120, 150, 180)
+        const aspectEntries = Object.entries(aspectsCfg || {});
+        for (let i = 0; i < planetsList.length; i++) {
+            for (let j = i + 1; j < planetsList.length; j++) {
+                const p1 = planetsList[i];
+                const p2 = planetsList[j];
+                const s1 = Math.floor(normDeg(p1.eclLon) / 30);
+                const s2 = Math.floor(normDeg(p2.eclLon) / 30);
+                let signDiff = Math.abs(s1 - s2);
+                if (signDiff > 6) signDiff = 12 - signDiff;
+
+                let sep = Math.abs(normDeg(p1.eclLon) - normDeg(p2.eclLon));
+                if (sep > 180) sep = 360 - sep;
+
+                for (const [aspKey, cfg] of aspectEntries) {
+                    const isWholeSignAspect = (cfg.degree % 30 === 0);
+                    if (isWholeSignAspect && signDiff * 30 !== cfg.degree) continue;
+                    if (Math.abs(sep - cfg.degree) <= cfg.orbit) {
+                        const pt1 = polar(R_ASPECT, p1.exactDeg);
+                        const pt2 = polar(R_ASPECT, p2.exactDeg);
+                        const isMinor = (cfg.degree !== 0 && cfg.degree !== 60 && cfg.degree !== 90 && cfg.degree !== 120 && cfg.degree !== 180);
+                        const palette = getAspectPalette(cfg.degree, cfg.color);
+                        const origWidth = isMinor ? 0.9 : 1.4;
+                        const line = el('line', {
+                            x1: pt1.x, y1: pt1.y, x2: pt2.x, y2: pt2.y,
+                            stroke: palette.normal,
+                            'stroke-width': origWidth,
+                            'stroke-opacity': 0.75,
+                            'stroke-dasharray': isMinor ? '4,3' : 'none',
+                            'data-p1': p1.key,
+                            'data-p2': p2.key,
+                            'data-degree': cfg.degree,
+                            'data-orig-width': origWidth,
+                            'data-orig-color': palette.normal,
+                            'data-intense-color': palette.intense
+                        });
+                        line.appendChild(el('title', {}, `${p1.name} - ${p2.name}: ${aspKey} (${sep.toFixed(2)}°)`));
+                        svg.appendChild(line);
+                        aspectLines.push(line);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // 6. Draw Planet Dots, Leader Lines, Glyphs & Degree Labels
+    planetsList.forEach(p => {
+        const pDot = polar(R_PLANET_DOT, p.exactDeg);
+        const pSym = polar(R_PLANET_SYM, p.displayDeg);
+        const pDeg = polar(R_PLANET_DEG, p.displayDeg);
+        const pAsp = polar(R_ASPECT, p.exactDeg);
+
+        // Thin leader line from exact position to spread glyph
+        const pMid = polar(R_PLANET_SYM + 18, p.displayDeg);
+        svg.appendChild(el('line', {
+            id: `planet-leader-${p.key}`,
+            x1: pDot.x, y1: pDot.y, x2: pMid.x, y2: pMid.y,
+            stroke: '#9ca3af', 'stroke-width': 0.8
+        }));
+
+        // Small tick on aspect circle
+        const pAspTick = polar(R_ASPECT + 5, p.exactDeg);
+        svg.appendChild(el('line', {
+            x1: pAsp.x, y1: pAsp.y, x2: pAspTick.x, y2: pAspTick.y,
+            stroke: '#374151', 'stroke-width': 1.2
+        }));
+
+        // Exact degree dot
+        svg.appendChild(el('circle', {
+            id: `planet-dot-${p.key}`,
+            cx: pDot.x, cy: pDot.y, r: 2.8, fill: '#111827'
+        }));
+
+        // Highlight halo ring (hidden until toggled)
+        svg.appendChild(el('circle', {
+            id: `planet-ring-${p.key}`,
+            cx: pSym.x, cy: pSym.y, r: 15,
+            fill: 'rgba(230, 126, 34, 0.16)',
+            stroke: '#e67e22',
+            'stroke-width': 2,
+            display: 'none'
+        }));
+
+        // Planet glyph
+        const dms = formatDMS(p.eclLon);
+        const g = el('text', {
+            id: `planet-glyph-${p.key}`,
+            x: pSym.x, y: pSym.y,
+            'text-anchor': 'middle', 'dominant-baseline': 'central',
+            'class': 'planet-glyph'
+        }, p.glyph + (p.isRetro ? '℞' : ''));
+        g.appendChild(el('title', {}, `${p.name}: ${dms.glyph} ${dms.text}${p.isRetro ? ' (R)' : ''}`));
+        svg.appendChild(g);
+
+        // Degree label
+        svg.appendChild(el('text', {
+            id: `planet-deg-${p.key}`,
+            x: pDeg.x, y: pDeg.y,
+            'text-anchor': 'middle', 'dominant-baseline': 'central',
+            'class': 'planet-deg'
+        }, dms.shortText));
+    });
+
+    // Notify Chart_Wrapper parent so PLANETEN and HUIZEN tables populate
+    if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'chartData', data: { ...chartData, validAspects } }, '*');
+    }
+
+    const highlightedPlanets = new Set();
+    const highlightedAspects = new Set();
+    let hideNormalAspects = false;
+    let enabledAspectDegrees = new Set([0, 30, 45, 60, 90, 120, 135, 150, 180]);
+
+    function aspectPairKey(a, b) {
+        return [a, b].sort().join('|');
+    }
+
+    function applyPlanetHighlightVisual(key, active) {
+        const ring   = document.getElementById(`planet-ring-${key}`);
+        const glyph  = document.getElementById(`planet-glyph-${key}`);
+        const deg    = document.getElementById(`planet-deg-${key}`);
+        const dot    = document.getElementById(`planet-dot-${key}`);
+        const leader = document.getElementById(`planet-leader-${key}`);
+
+        if (ring)   ring.setAttribute('display', active ? 'inline' : 'none');
+        if (glyph)  glyph.style.fill = active ? '#e67e22' : '#111827';
+        if (deg)    { deg.style.fill = active ? '#e67e22' : '#4b5563'; deg.style.fontWeight = active ? '700' : ''; }
+        if (dot)    { dot.setAttribute('fill', active ? '#e67e22' : '#111827'); dot.setAttribute('r', active ? '4.2' : '2.8'); }
+        if (leader) { leader.setAttribute('stroke', active ? '#e67e22' : '#9ca3af'); leader.setAttribute('stroke-width', active ? '1.8' : '0.8'); }
+    }
+
+    function updateAspectHighlights() {
+        const hasTwoOrMore = highlightedPlanets.size >= 2;
+        const aspectEndpointPlanets = new Set();
+        highlightedAspects.forEach(pair => {
+            const [a, b] = pair.split('|');
+            if (a) aspectEndpointPlanets.add(a);
+            if (b) aspectEndpointPlanets.add(b);
+        });
+
+        // Update planet visuals (either explicitly toggled OR part of a toggled aspect row)
+        planetsList.forEach(p => {
+            const active = highlightedPlanets.has(p.key) || aspectEndpointPlanets.has(p.key);
+            applyPlanetHighlightVisual(p.key, active);
+        });
+
+        aspectLines.forEach(line => {
+            const p1 = line.getAttribute('data-p1');
+            const p2 = line.getAttribute('data-p2');
+            const origW = parseFloat(line.getAttribute('data-orig-width')) || 1.4;
+            const origC = line.getAttribute('data-orig-color') || '#888888';
+            const intC  = line.getAttribute('data-intense-color') || origC;
+
+            const degVal = parseFloat(line.getAttribute('data-degree'));
+            const isTypeEnabled = isNaN(degVal) || enabledAspectDegrees.has(degVal);
+
+            const isPlanetPairMatch = hasTwoOrMore && highlightedPlanets.has(p1) && highlightedPlanets.has(p2);
+            const isAspectRowMatch  = highlightedAspects.has(aspectPairKey(p1, p2));
+            if (isPlanetPairMatch || isAspectRowMatch) {
+                line.setAttribute('display', 'inline');
+                line.setAttribute('stroke-width', (origW * 3).toFixed(2));
+                line.setAttribute('stroke', intC);
+                line.setAttribute('stroke-opacity', '1');
+            } else {
+                line.setAttribute('display', (hideNormalAspects || !isTypeEnabled) ? 'none' : 'inline');
+                line.setAttribute('stroke-width', origW);
+                line.setAttribute('stroke', origC);
+                line.setAttribute('stroke-opacity', '0.75');
+            }
+        });
+    }
+
+    // Support zoom slider + toggle highlights from Chart_Wrapper
+    window.addEventListener('message', function (e) {
+        if (!e.data) return;
+
+        if (e.data.type === 'zoom') {
+            const wrap = document.querySelector('.radix-svg-wrap');
+            if (wrap) {
+                wrap.style.transformOrigin = 'top center';
+                wrap.style.transform = `scale(${e.data.value / 100})`;
+            }
+        } else if (e.data.type === 'pinHouse') {
+            const h = e.data.house;
+            const active = !!e.data.active;
+            const line = document.getElementById(`cusp-line-${h}`);
+            const lbl  = document.getElementById(`cusp-label-${h}`);
+            if (line) {
+                const origW = parseFloat(line.getAttribute('data-orig-width')) || 1.1;
+                const origS = line.getAttribute('data-orig-stroke') || '#374151';
+                line.setAttribute('stroke-width', active ? (origW * 2).toFixed(2) : origW);
+                line.setAttribute('stroke', active ? '#e67e22' : origS);
+            }
+            if (lbl) {
+                const origF = lbl.getAttribute('data-orig-fill') || '#1f2937';
+                lbl.style.fill = active ? '#e67e22' : origF;
+                lbl.style.fontWeight = active ? '800' : '';
+            }
+        } else if (e.data.type === 'highlightPlanet') {
+            const key = e.data.planet;
+            const active = !!e.data.active;
+            if (active) highlightedPlanets.add(key);
+            else highlightedPlanets.delete(key);
+            updateAspectHighlights();
+        } else if (e.data.type === 'toggleHighlightAspect') {
+            const pair = aspectPairKey(e.data.p1, e.data.p2);
+            if (e.data.active) highlightedAspects.add(pair);
+            else highlightedAspects.delete(pair);
+            updateAspectHighlights();
+        } else if (e.data.type === 'toggleAspectLinesVisibility') {
+            hideNormalAspects = !!e.data.hideNormal;
+            updateAspectHighlights();
+        } else if (e.data.type === 'filterAspectTypes') {
+            enabledAspectDegrees = new Set(Array.isArray(e.data.enabledDegrees) ? e.data.enabledDegrees : []);
+            updateAspectHighlights();
+        }
+    });
+})();
+</script>
+
+@if (isFramed)
+{
+    @:</body>
+    @:</html>
+}
