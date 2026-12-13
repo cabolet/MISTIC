@@ -1,6 +1,6 @@
 ﻿# LIVE PROJECT STATUS — MCA MISTIC (`MCA_HOROSCOPE_CS` / `MCA_Shared`)
 
-**Laatste update:** 2026-12-13 16:17
+**Laatste update:** 2026-12-13 19:27
 **Actieve branch / repositories:**
 - Web/C#: `D:\GIT\GIT-PROJECTS\WEB\WWWROOT`
 - SQL: `D:\GIT\MISTIC_SQL` (`LCM_MISTIC`, `MCA_HOROSCOPE_CS`)
@@ -50,16 +50,17 @@
 
 ## 2. Waar we gebleven zijn
 
-- **Alle `MCA_HOROSCOPE_CS` schermen (incl. Form `6` Horoscope LLM & vernieuwde Chart/Matrix popups) zijn opnieuw gedeployed naar `https://mca-astro.cabolet.net` (`W:\WEB\WWWROOT\MCA-ASTRO`).**
-- `MCA_ASTRO_Desktop` (WebView2 Windows-app) is gebouwd (`0 Error(s)`) voor gebruik zonder browserframes/URL-balk.
-- Documentatie (`LIVE_PROJECT_STATUS.md`, `DOC\VOORTGANG_MISTIC.MD`) is bijgewerkt voor Git commit & push.
+- **Alle recente `Calculate` & `Chart` verbeteringen lokaal gebouwd en getest:**
+  - `Calculate.cshtml` / `.cs`: volledige decimale precisie uit City Search (`.toFixed(6)` / `.toFixed(8)` + DMS-omrekening), regex-fix in `parseDMSAndFillFields`, en bij opslaan/calculeren eerst opschonen + opnieuw berekenen van huizen (`tbl_HOR_UHR_UserHoroscopeRadix`), planeten (`tbl_HOR_UHP_UserHoroscopePlanets`), aspecten (`tbl_HOR_UHA_UserHoroscopeAspects`) en verouderde analyses (`tbl_CAR_ChartAnalyseResults`).
+  - `[HOR].[prc_HOR_RadixData]`: `urd.URD_BirthCity = @URD_BirthCity` toegevoegd aan het `UPDATE`-statement (`CREATESCRIPT\FIX_prc_HOR_RadixData_BirthCity.sql`).
+  - `Chart_v5.cshtml` & `Chart_Wrapper.cshtml(.cs)`: titelregel boven de radix verwijderd, SVG `viewBox` verruimd naar `15 45 930 870` voor volledige `ASC`/`DSC` graden, inklapbare **Birth Data** kaart (`#cwRadixCard`, ook in `popup=1` standaard ingeklapt) met live update bij wisselen van radix, `DD:MM:SS` coördinaten, aparte `GMT` (`hh:mm:ss`) regel, numerieke `Summertime`/`Zomertijd` (`0`/`1`) en `House System` (`Placidus`/`Koch`) via LCM (`SEED_LCM_FRM5_RadixInfo_GMT.sql`, `UPDATE_LCM_FRM5_RadixInfo_Summertime.sql`, `SEED_LCM_FRM5_RadixInfo_HouseSystem.sql`).
 
 ---
 
 ## 3. Directe Volgende Stappen
 
-1. **`MCA_ASTRO_Desktop` & live test op `https://mca-astro.cabolet.net`:**
-   - Testen van de nieuwe deploy via `MCA_ASTRO_Desktop.exe` (zonder URL-balk).
+1. **`Chart_v5` wielmodus-toggle (`Equal 30° Houses` vs `Zodiac 30° / Ongelijke huizen`):**
+   - Toggle-knop toevoegen in `Chart_Wrapper` / `Chart_v5` (met LCM-label) om te schakelen tussen het gelijke 30°-huizenwiel en het klassieke dierenriemwiel met ongelijke huizen.
 2. **Database-opschoning (`tbl_HOR_URD_UserRadixData`):**
    - `URD_User` omzetten naar `URD_SAP_ID` (`GUD_ID` uit `[MCA_SHARED_CS].[SHA].[tbl_SHA_GUD_GlobalUserDB]`).
 3. **Nog niet gebouwde Horoscope Form (optioneel later):**

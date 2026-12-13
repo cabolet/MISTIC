@@ -5,7 +5,7 @@
 @model MCA_HOROSCOPE_CS.Pages.RADIX.CalculateModel
 @{
     Layout = "_Global_Layout";
-    ViewData["Title"] = "Calculate Radix";
+    ViewData["Title"] = "";
     ViewData["Section"] = "HOROSCOPE";
     ViewData["ProjectCSS"] = "HOROSCOPE/Layout_Horoscope?v=" + DateTime.Now.Ticks;
 
@@ -23,77 +23,103 @@
     window.PageLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels));
 </script>
 
-<div class="container-fluid mt-2 px-2">
-    <form method="post" class="needs-validation" novalidate id="radixForm">
-        <!-- Main Container with Border (same style as RadixResult) -->
-        <div class="radix-container">
+<div style="position: fixed; top: 56px; left: 220px; right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; padding: 10px 16px;">
+    <form method="post" class="needs-validation" novalidate id="radixForm" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+        <!-- Fixed Header: Centered Blue Title + Selected Name + Charts Dropdown + Action Buttons -->
+        <div id="CalculateStickyHeader" style="flex-shrink: 0; background: #fff; padding: 6px 10px; border: 2px solid #333; border-bottom: 2px solid #dee2e6;">
+            @{
+                var initFullName = string.Join(" ", new[] { Model.Name, Model.MiddleName, Model.LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                if (string.IsNullOrWhiteSpace(initFullName))
+                {
+                    initFullName = labels.GetValueOrDefault("lbl_New", "Nieuw");
+                }
+            }
+            <h2 class="content-title text-center mb-2" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                @Model.GetLabel("page_Title")
+            </h2>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <input type="hidden" id="CurrentURD_ID_Display" value="@(Model.CurrentURD_ID == 0 ? labels.GetValueOrDefault("lbl_New", "Nieuw") : Model.CurrentURD_ID.ToString("D6"))" />
+                <span id="SelectedRadixNameDisplay" class="badge bg-primary" style="font-size: 0.9rem; padding: 6px 10px;" title="URD_ID: @Model.CurrentURD_ID">
+                    @initFullName
+                </span>
+
+                <div class="d-flex align-items-center gap-1 ms-2">
+                    <label for="SavedRadixDropdown" class="form-label mb-0 small fw-bold text-muted" style="white-space: nowrap;">@Model.GetLabel("hdr_SavedRadix"):</label>
+                    <select class="form-select form-select-sm" id="SavedRadixDropdown" onchange="loadSelectedRadix()" style="min-width: 230px; max-width: 300px;">
+                        <option value="0">@Model.GetLabel("btn_SelectRadix")</option>
+                        @if (Model.SavedRadixList.Any())
+                        {
+                            @foreach (var radix in Model.SavedRadixList)
+                            {
+                                var displayName = "";
+                                if (!string.IsNullOrEmpty(radix.URD_Name))
+                                {
+                                    displayName = radix.URD_Name;
+                                    if (!string.IsNullOrEmpty(radix.URD_MiddleName)) displayName += " " + radix.URD_MiddleName;
+                                    if (!string.IsNullOrEmpty(radix.URD_LastName)) displayName += " " + radix.URD_LastName;
+                                }
+                                else if (!string.IsNullOrEmpty(radix.URD_LastName))
+                                {
+                                    displayName = radix.URD_LastName;
+                                }
+                                else
+                                {
+                                    displayName = "Onbekend";
+                                }
+
+                                var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
+                                if (!string.IsNullOrEmpty(radix.URD_BirthCity))
+                                {
+                                    birthInfo += $" - {radix.URD_BirthCity}";
+                                }
+
+                                <option value="@radix.URD_ID" selected="@(Model.CurrentURD_ID == radix.URD_ID)">@displayName @birthInfo</option>
+                            }
+                        }
+                        else
+                        {
+                            <option value="0" disabled>-- Geen opgeslagen radixen --</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="d-flex align-items-center gap-1 ms-2">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="submitRadix()">
+                        @Model.GetLabel("btn_Calculate")
+                    </button>
+                    <button type="button" class="btn btn-info btn-sm" onclick="newRadix()">
+                        @labels.GetValueOrDefault("btn_New", "🆕 Nieuw")
+                    </button>
+                    <button type="button" id="btnSaveRadix" class="btn btn-success btn-sm" onclick="saveRadixData()">
+                        @labels.GetValueOrDefault("btn_Save", "💾 Opslaan")
+                    </button>
+                </div>
+
+                <button type="button" class="btn btn-danger btn-sm ms-auto" onclick="deleteRadixData()">
+                    @labels.GetValueOrDefault("btn_Delete", "🗑️ Verwijderen")
+                </button>
+            </div>
+
+            <!-- Error/Warning message container (only shown for errors) -->
+            <div id="GlobalMessageContainer" 
+                 class="alert @(string.IsNullOrEmpty(Model.ErrorMessage) ? "alert-info" : "alert-danger") mt-2 mb-0" 
+                 role="alert" 
+                 style="min-height: 36px; align-items: center; position: relative; display: @(string.IsNullOrEmpty(Model.ErrorMessage) ? "none" : "flex");">
+                <strong id="GlobalMessageIcon" style="margin-right: 8px;">
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage)) { <text>⚠</text> }
+                </strong>
+                <span id="GlobalMessageText">
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage)) { @Model.ErrorMessage }
+                </span>
+                <button type="button" class="btn-close" onclick="hideGlobalMessage()" style="position: absolute; right: 10px;"></button>
+            </div>
+        </div>
+
+        <!-- Scrollable Viewport for Input Fields (strictly below the fixed header) -->
+        <div class="radix-container" style="flex: 1; overflow-y: auto; margin: 0; max-width: 100%; border-top: none;">
             <table class="main-layout-table">
                 <tr>
                     <td colspan="3">
-                        <!-- ✅ MESSAGE CONTAINER - Server-side rendering (no JavaScript message building!) -->
-                        <div id="GlobalMessageContainer" 
-                             class="alert @(string.IsNullOrEmpty(Model.ErrorMessage) && string.IsNullOrEmpty(Model.SuccessMessage) ? "alert-info" : (!string.IsNullOrEmpty(Model.ErrorMessage) ? "alert-danger" : "alert-success")) mb-2" 
-                             role="alert" 
-                             style="min-height: 45px; display: flex; align-items: center; position: relative; @(string.IsNullOrEmpty(Model.ErrorMessage) && string.IsNullOrEmpty(Model.SuccessMessage) ? "visibility: hidden;" : "")">
-                            <strong id="GlobalMessageIcon" style="margin-right: 8px;">
-                                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-                                {
-                                    @:⚠
-                                }
-                                else if (!string.IsNullOrEmpty(Model.SuccessMessage))
-                                {
-                                    @:✓
-                                }
-                                else
-                                {
-                                    @:ℹ
-                                }
-                            </strong>
-                            <span id="GlobalMessageText">
-                                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-                                {
-                                    @Model.ErrorMessage
-                                }
-                                else if (!string.IsNullOrEmpty(Model.SuccessMessage))
-                                {
-                                    @Model.SuccessMessage
-                                }
-                                else
-                                {
-                                    @:&nbsp;
-                                }
-                            </span>
-                            <button type="button" class="btn-close" onclick="hideGlobalMessage()" style="position: absolute; right: 10px;"></button>
-                        </div>
-
-                        <!-- Action Buttons & Radix ID -->
-                        <div class="mb-2 d-flex align-items-center">
-                            <!-- Radix ID Display - LINKS -->
-                            <div class="d-flex align-items-center me-3">
-                                <label class="form-label mb-0 me-2 small fw-bold" style="color: #6c757d; white-space: nowrap;">@labels.GetValueOrDefault("lab_URD_ID", "Radix ID"):</label>
-                                <input type="text" class="form-control form-control-sm text-center" id="CurrentURD_ID_Display" 
-                                       value="@(Model.CurrentURD_ID == 0 ? labels.GetValueOrDefault("lbl_New", "Nieuw") : Model.CurrentURD_ID.ToString("D6"))" 
-                                       readonly 
-                                       style="width: 80px; background-color: #e8f4f8; border: 2px solid #0066cc; color: #0066cc; font-weight: bold; font-family: 'Courier New', monospace;" />
-                            </div>
-
-                            <!-- Action Buttons - MIDDEN -->
-                            <button type="button" class="btn btn-primary btn-sm me-2" onclick="submitRadix()">
-                                @Model.GetLabel("btn_Calculate")
-                            </button>
-                            <button type="button" class="btn btn-info btn-sm me-2" onclick="newRadix()">
-                                @labels.GetValueOrDefault("btn_New", "🆕 Nieuw")
-                            </button>
-                            <button type="button" class="btn btn-success btn-sm me-2" onclick="saveRadixData()">
-                                @labels.GetValueOrDefault("btn_Save", "💾 Opslaan")
-                            </button>
-
-                            <!-- Delete Button - RECHTS -->
-                            <button type="button" class="btn btn-danger btn-sm ms-auto" onclick="deleteRadixData()">
-                                @labels.GetValueOrDefault("btn_Delete", "🗑️ Verwijderen")
-                            </button>
-                        </div>
-
                         <!-- Hidden Fields -->
                         <input type="hidden" id="LanguageCode" name="LanguageCode" value="2" />
                         <input type="hidden" id="UTTimeHidden" name="UTTimeHidden" value="" />
@@ -104,63 +130,6 @@
                         <!-- Original WCC coordinates (for ManualCoordinate detection) -->
                         <input type="hidden" id="OriginalWCC_Lat" value="" />
                         <input type="hidden" id="OriginalWCC_Long" value="" />
-
-                        <!-- Saved Radix Dropdown Section - ALTIJD ZICHTBAAR -->
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th colspan="4" class="section-header">@Model.GetLabel("hdr_SavedRadix")</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td colspan="3">
-                                        <select class="form-select form-select-sm" id="SavedRadixDropdown" onchange="loadSelectedRadix()">
-                                            <option value="0">@Model.GetLabel("btn_SelectRadix")</option>
-                            @if (Model.SavedRadixList.Any())
-                            {
-                                @foreach (var radix in Model.SavedRadixList)
-                                {
-                                    var displayName = "";
-                                    if (!string.IsNullOrEmpty(radix.URD_Name))
-                                    {
-                                        displayName = radix.URD_Name;
-                                        if (!string.IsNullOrEmpty(radix.URD_MiddleName))
-                                        {
-                                            displayName += " " + radix.URD_MiddleName;
-                                        }
-                                        if (!string.IsNullOrEmpty(radix.URD_LastName))
-                                        {
-                                            displayName += " " + radix.URD_LastName;
-                                        }
-                                    }
-                                    else if (!string.IsNullOrEmpty(radix.URD_LastName))
-                                    {
-                                        displayName = radix.URD_LastName;
-                                    }
-                                    else
-                                    {
-                                        displayName = "Onbekend";
-                                    }
-
-                                    var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
-                                    if (!string.IsNullOrEmpty(radix.URD_BirthCity))
-                                    {
-                                        birthInfo += $" - {radix.URD_BirthCity}";
-                                    }
-
-                                                            <option value="@radix.URD_ID">@displayName @birthInfo</option>
-                                }
-                            }
-                            else
-                            {
-                                                            <option value="0" disabled>-- Geen opgeslagen radixen --</option>
-                            }
-                                                        </select>
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
 
                                     <!-- Personal Data Section -->
                                     <table class="data-table">
@@ -442,9 +411,8 @@
                                                                    value="@Model.TimeZoneOffset" step="0.5" min="-12" max="12"
                                                                    oninput="calculateUTTime()"
                                                                    onchange="validateTimezoneOffset(this)"
-                                                                   placeholder="bijv. 1 of 5.5" 
-                                                                   title="Tijdzone offset ALTIJD POSITIEF (bijv. 1, 5.5, 9)" />
-                                                            <input type="hidden" id="DSTOffsetValue" name="DSTOffsetValue" value="0" />
+                                                                   placeholder="-1 / +5" />
+                                                            <input type="hidden" id="DSTOffsetValue" name="DSTOffset" value="@(Model.DSTOffset ?? (Model.IsDST ? 1.00m : 0.00m))" />
                                                         </td>
                                                         <td class="value-cell" style="width: var(--td-width-col3); vertical-align: middle; text-align: center;">
                                                             <div class="form-check" style="margin: 0; padding: 0; display: flex; justify-content: center; align-items: center;">
@@ -786,7 +754,8 @@ async function loadSelectedRadix() {
             calculateDecimalCoordinates();
 
             document.getElementById('TimeZoneOffset').value = result.data.timeZoneOffset || '';
-            document.getElementById('IsDST').checked = result.data.isDST;
+            document.getElementById('IsDST').checked = !!result.data.isDST;
+            syncDSTLabel(!!result.data.isDST);
             document.getElementById('DSTOffsetValue').value = result.data.dstOffset || 0;
             document.getElementById('HouseSystemType').value = result.data.houseSystemType;
             document.getElementById('LanguageCode').value = result.data.languageCode;
@@ -823,7 +792,13 @@ async function loadSelectedRadix() {
             // Server has: 1. Loaded URD data
             //            2. Loaded LCM labels
             //            3. Built message: "Radix geladen: Maurice Privé Prive"
-            showMessage('success', result.message);  // Use server-built message!
+            const fullLoadedName = [result.data.name, result.data.middleName, result.data.lastName].filter(Boolean).join(' ') || (window.PageLabels.lbl_New || 'New');
+            const nameBadge = document.getElementById('SelectedRadixNameDisplay');
+            if (nameBadge) {
+                nameBadge.textContent = fullLoadedName;
+                nameBadge.title = 'URD_ID: ' + result.data.urdId;
+            }
+            hideGlobalMessage();
         } else {
             showMessage('error', result.message || 'Fout bij laden radix data');
         }
@@ -859,7 +834,7 @@ function parseDMSAndFillFields(dmsString, prefix) {
         }
 
         // Extract seconds
-        const secondMatch = cleanDms.match(/'\\s*([\\d.]+)/);
+        const secondMatch = cleanDms.match(/'\s*([\d.]+)/);
         if (secondMatch) {
             document.getElementById(prefix + 'Seconds').value = Math.round(parseFloat(secondMatch[1]));
         }
@@ -938,15 +913,12 @@ function onLongEWChanged(input) {
     if (value !== previousLongEW) {
         console.log(`Long_EW changed from ${previousLongEW} to ${value}`);
 
-        // ✅ BELANGRIJK: Timezone blijft ALTIJD positief!
-        // De richting (E/W) bepaalt alleen of we + of - doen in calculateUTTime()
+        // Enforce astrological sign convention: East = negative, West = positive
         const timezoneInput = document.getElementById('TimeZoneOffset');
-        const currentTimezone = parseFloat(timezoneInput.value) || 0;
+        const currentTimezone = parseFloat(timezoneInput.value);
 
-        // Zorg dat timezone positief is
-        if (currentTimezone < 0) {
-            timezoneInput.value = Math.abs(currentTimezone);
-            console.log(`[onLongEWChanged] Corrected negative timezone ${currentTimezone} to ${Math.abs(currentTimezone)}`);
+        if (!isNaN(currentTimezone) && currentTimezone !== 0) {
+            timezoneInput.value = (value === 'E') ? -Math.abs(currentTimezone) : Math.abs(currentTimezone);
         }
 
         // Update previous value
@@ -986,16 +958,20 @@ function validateTimezoneOffset(input) {
 }
 
 // Handle DST checkbox change - automatically add/subtract 1 hour
+function syncDSTLabel(isDST) {
+    const label = document.querySelector('label[for="IsDST"]');
+    if (label) {
+        label.textContent = isDST ? (window.PageLabels.lbl_Yes || '[lbl_Yes]') : (window.PageLabels.lbl_No || '[lbl_No]');
+    }
+}
+
 function onDSTChanged() {
     const isDSTCheckbox = document.getElementById('IsDST');
     const isDST = isDSTCheckbox.checked;
     console.log('[onDSTChanged] DST checkbox changed to:', isDST);
 
     // ✅ Update label text
-    const label = document.querySelector('label[for="IsDST"]');
-    if (label) {
-        label.textContent = isDST ? (window.PageLabels.lbl_Yes || '[lbl_Yes]') : (window.PageLabels.lbl_No || '[lbl_No]');
-    }
+    syncDSTLabel(isDST);
 
     // ASTROLOGISCHE REGEL voor DST:
     // Als DST actief is, is de lokale klok 1 uur vooruit gezet
@@ -1337,8 +1313,8 @@ function renderCityModalTable() {
 
         const region = (city.regionName && city.regionName !== 'NULL') ? city.regionName : '';
         const iso = (city.isoCode2 || '??').toUpperCase();
-        const latStr = `${Math.abs(city.lat).toFixed(2)}° ${city.latNS}`;
-        const lonStr = `${Math.abs(city.long).toFixed(2)}° ${city.longEW}`;
+        const latStr = `${Math.abs(city.lat).toFixed(6)}° ${city.latNS}`;
+        const lonStr = `${Math.abs(city.long).toFixed(6)}° ${city.longEW}`;
 
         tr.innerHTML = `
             <td class="fw-semibold">${escapeHtml(city.city || '')}</td>
@@ -1353,6 +1329,7 @@ function renderCityModalTable() {
 }
 
 function selectCityFromModal(city) {
+    window._selectedModalCity = city;
     document.getElementById('CitySearchText').value = city.city || '';
 
     const dropdown = document.getElementById('CityDropdown');
@@ -1361,7 +1338,7 @@ function selectCityFromModal(city) {
     option.value = city.wccId;
     const region = (city.regionName && city.regionName !== 'NULL') ? city.regionName + ', ' : '';
     const iso = (city.isoCode2 || '??').toUpperCase();
-    option.textContent = `${city.city}, ${region}${city.country} (${iso}) - ${Math.abs(city.lat).toFixed(2)}°${city.latNS}, ${Math.abs(city.long).toFixed(2)}°${city.longEW}`;
+    option.textContent = `${city.city}, ${region}${city.country} (${iso}) - ${Math.abs(city.lat).toFixed(6)}°${city.latNS}, ${Math.abs(city.long).toFixed(6)}°${city.longEW}`;
     dropdown.appendChild(option);
     dropdown.value = city.wccId;
     dropdown.size = 1;
@@ -1494,7 +1471,8 @@ async function onCitySelected() {
 
         // Set DST checkbox based on DST offset from database (non-zero means DST is active)
         const isDST = details.dstOffset && details.dstOffset !== 0;
-        document.getElementById('IsDST').checked = isDST;
+        document.getElementById('IsDST').checked = !!isDST;
+        syncDSTLabel(!!isDST);
 
         // ASTROLOGISCHE REGEL: DST offset moet positief zijn voor aftrekken in GMT berekening
         // Als DST actief is → offset = 1 (wordt afgetrokken van lokale tijd)
@@ -1502,24 +1480,41 @@ async function onCitySelected() {
 
         console.log('Setting IsDST checkbox to:', isDST, '(database dstOffset:', details.dstOffset, ', using astrologische regel:', isDST ? 1 : 0, ')');
 
-        // Set decimal coordinates directly from API (NO conversion needed!)
-        // API returns lat/long as decimal numbers
-        if (details.lat !== undefined && details.long !== undefined) {
-            // Update hidden fields
-            document.getElementById('LatitudeDecimal').value = details.lat.toFixed(8);
-            document.getElementById('LongitudeDecimal').value = details.long.toFixed(8);
+        // Use exact decimal coordinates (from API details or modal city row) to populate both decimal & DMS fields accurately
+        const modalCity = (window._selectedModalCity && parseInt(window._selectedModalCity.wccId) === wccId) ? window._selectedModalCity : null;
+        const exactLat = (details.lat !== undefined && details.lat !== 0) ? parseFloat(details.lat) : (modalCity ? parseFloat(modalCity.lat) : undefined);
+        const exactLong = (details.long !== undefined && details.long !== 0) ? parseFloat(details.long) : (modalCity ? parseFloat(modalCity.long) : undefined);
 
-            // Update display divs
-            const latNS = latNsInput.value;
-            const longEW = newLongEW;
-            document.getElementById('LatitudeDecimalDisplay').innerHTML = `<span>${details.lat.toFixed(8)}° ${latNS}</span>`;
-            document.getElementById('LongitudeDecimalDisplay').innerHTML = `<span>${details.long.toFixed(8)}° ${longEW}</span>`;
-
-            console.log('[onCitySelected] Set decimal coordinates:', details.lat.toFixed(8), details.long.toFixed(8));
+        function fillDMSFromDecimal(decVal, prefix) {
+            const absVal = Math.abs(decVal);
+            let deg = Math.floor(absVal);
+            const minFloat = (absVal - deg) * 60;
+            let min = Math.floor(minFloat);
+            let sec = Math.round((minFloat - min) * 60);
+            if (sec === 60) { sec = 0; min++; }
+            if (min === 60) { min = 0; deg++; }
+            document.getElementById(prefix + 'Degrees').value = deg;
+            document.getElementById(prefix + 'Minutes').value = min;
+            document.getElementById(prefix + 'Seconds').value = sec;
         }
 
-        // ✅ STORE ORIGINAL WCC COORDINATES (from API response)
-        storeOriginalWCCCoordinates(details.lat, details.long);
+        if (exactLat !== undefined && !isNaN(exactLat) && exactLong !== undefined && !isNaN(exactLong)) {
+            fillDMSFromDecimal(exactLat, 'Lat');
+            fillDMSFromDecimal(exactLong, 'Long');
+
+            document.getElementById('LatitudeDecimal').value = exactLat.toFixed(8);
+            document.getElementById('LongitudeDecimal').value = exactLong.toFixed(8);
+
+            const latNS = latNsInput.value;
+            const longEW = newLongEW;
+            document.getElementById('LatitudeDecimalDisplay').innerHTML = `<span>${exactLat.toFixed(8)}° ${latNS}</span>`;
+            document.getElementById('LongitudeDecimalDisplay').innerHTML = `<span>${exactLong.toFixed(8)}° ${longEW}</span>`;
+
+            storeOriginalWCCCoordinates(exactLat, exactLong);
+            console.log('[onCitySelected] Set exact decimal & DMS coordinates:', exactLat.toFixed(8), exactLong.toFixed(8));
+        } else {
+            storeOriginalWCCCoordinates(details.lat, details.long);
+        }
 
         // ✅ RESET ManualCoordinate flag (fresh city data loaded)
         updateManualCoordinateDisplay(false);
@@ -1572,6 +1567,7 @@ function loadTestData() {
     document.getElementById('HouseSystemType').value = '1';
     document.getElementById('LanguageCode').value = '2';
     document.getElementById('IsDST').checked = false;
+    syncDSTLabel(false);
 }
 
 // Save radix data via AJAX (no page refresh)
@@ -1667,11 +1663,29 @@ async function saveRadixData() {
             document.getElementById('CurrentURD_ID').value = result.urdId || 0;
             document.getElementById('CurrentURD_ID_Display').value = formatUrdId(result.urdId);
 
+            // Update selected name badge & hide any old banner
+            const savedName = [
+                document.getElementById('Name')?.value,
+                document.getElementById('MiddleName')?.value,
+                document.getElementById('LastName')?.value
+            ].filter(Boolean).join(' ') || (window.PageLabels.lbl_New || 'Nieuw');
+            const nameBadge = document.getElementById('SelectedRadixNameDisplay');
+            if (nameBadge) {
+                nameBadge.textContent = savedName;
+                nameBadge.title = 'URD_ID: ' + result.urdId;
+            }
+            hideGlobalMessage();
+
             // Refresh the dropdown to show the newly saved radix
             await refreshRadixDropdown(result.urdId);
 
-            // Show success message (already formatted from server with ID and name)
-            showMessage('success', result.message);
+            // Brief subtle confirmation on Save button without taking banner space
+            const saveBtn = document.getElementById('btnSaveRadix');
+            if (saveBtn) {
+                const origHtml = saveBtn.innerHTML;
+                saveBtn.innerHTML = '✓';
+                setTimeout(() => { saveBtn.innerHTML = origHtml; }, 1200);
+            }
         } else {
             showMessage('error', result.message || 'Fout bij opslaan van gegevens');
         }
@@ -1802,13 +1816,21 @@ async function deleteRadixData() {
                 calculateDecimalCoordinates();
 
                 document.getElementById('TimeZoneOffset').value = result.data.timeZoneOffset || '';
-                document.getElementById('IsDST').checked = result.data.isDST;
+                document.getElementById('IsDST').checked = !!result.data.isDST;
+                syncDSTLabel(!!result.data.isDST);
                 document.getElementById('DSTOffsetValue').value = result.data.dstOffset || 0;
                 document.getElementById('HouseSystemType').value = result.data.houseSystemType;
                 document.getElementById('LanguageCode').value = result.data.languageCode;
 
                 previousLongEW = result.data.long_EW || 'E';
                 calculateUTTime();
+
+            const nextName = [result.data.name, result.data.middleName, result.data.lastName].filter(Boolean).join(' ') || (window.PageLabels.lbl_New || 'New');
+            const nextBadge = document.getElementById('SelectedRadixNameDisplay');
+            if (nextBadge) {
+                nextBadge.textContent = nextName;
+                nextBadge.title = 'URD_ID: ' + result.data.urdId;
+            }
 
                 // Refresh dropdown and select loaded record
                 await refreshRadixDropdown(result.data.urdId);
@@ -1844,6 +1866,11 @@ function newRadix() {
     // Reset all form fields to empty values
     document.getElementById('CurrentURD_ID').value = '0';
     document.getElementById('CurrentURD_ID_Display').value = 'Nieuw';
+    const newBadge = document.getElementById('SelectedRadixNameDisplay');
+    if (newBadge) {
+        newBadge.textContent = window.PageLabels.lbl_New || 'Nieuw';
+        newBadge.title = 'URD_ID: 0';
+    }
     document.getElementById('SavedRadixDropdown').value = '0';
     document.getElementById('Name').value = '';
     document.getElementById('MiddleName').value = '';
@@ -1869,6 +1896,7 @@ function newRadix() {
     document.getElementById('LongitudeDecimalDisplay').innerHTML = '<span style="color: #adb5bd;">-- niet ingevuld --</span>';
     document.getElementById('TimeZoneOffset').value = '';
     document.getElementById('IsDST').checked = false;
+    syncDSTLabel(false);
     document.getElementById('DSTOffsetValue').value = '0';
     document.getElementById('HouseSystemType').value = '1';
     document.getElementById('LanguageCode').value = '2';
@@ -2094,9 +2122,10 @@ function showMessage(type, message) {
         messageContainer.className = 'alert alert-danger mb-2';
     }
 
-    // Make visible (GEEN display toggle - altijd zichtbaar!)
+    // Make visible
+    messageContainer.style.display = 'flex';
     messageContainer.style.visibility = 'visible';
-    messageContainer.style.minHeight = '45px';
+    messageContainer.style.minHeight = '40px';
 
     // Smooth fade-in
     messageContainer.style.opacity = '0';
@@ -2114,9 +2143,8 @@ function hideGlobalMessage() {
     const messageText = document.getElementById('GlobalMessageText');
 
     if (messageContainer) {
-        // Verberg visueel maar behoud ruimte (geen page shift!)
-        messageContainer.style.visibility = 'hidden';
-        messageText.textContent = '\u00A0'; // Non-breaking space
+        messageContainer.style.display = 'none';
+        messageText.textContent = '';
 
         console.log('[hideGlobalMessage] Message hidden (but space reserved)');
     }
@@ -2427,15 +2455,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Zorg dat timezone positief is
+    // Enforce astrological sign convention on init: East = negative, West = positive
     const timezoneInput = document.getElementById('TimeZoneOffset');
-    if (timezoneInput) {
-        const tz = parseFloat(timezoneInput.value) || 1;
-        if (tz < 0) {
-            timezoneInput.value = Math.abs(tz);
-            console.log('[Init] Corrected negative timezone to:', Math.abs(tz));
+    if (timezoneInput && timezoneInput.value !== '' && longEWInput && longEWInput.value) {
+        const tz = parseFloat(timezoneInput.value);
+        const ew = longEWInput.value.toUpperCase();
+        if (!isNaN(tz) && tz !== 0) {
+            timezoneInput.value = (ew === 'E') ? -Math.abs(tz) : Math.abs(tz);
         }
     }
+
+    // ✅ Sync initial DST label with checkbox state
+    const isDSTInit = document.getElementById('IsDST');
+    if (isDSTInit) syncDSTLabel(!!isDSTInit.checked);
 
     // ✅ Initialize effective date display
     const gmtInput = document.getElementById('UTTime');

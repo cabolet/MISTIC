@@ -41,6 +41,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 
 			// Card 1: SavedRadix & Actions
 			Labels["hdr_SavedRadix"]  = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 1);
+			Labels["page_Title"]      = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 30);
 			Labels["btn_SelectRadix"] = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 2);
 			Labels["btn_Calculate"]   = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 3);
 			Labels["btn_Save"]        = MCA_Shared.Services.LcmService.GetLabel(f1, 1, 4);
@@ -627,6 +628,15 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 					}
 				}
 
+				decimal normalizedTz = TimeZoneOffset ?? 0m;
+				if (!string.IsNullOrWhiteSpace(Long_EW))
+				{
+					normalizedTz = Long_EW.Trim().Equals("E", StringComparison.OrdinalIgnoreCase)
+						? -Math.Abs(normalizedTz)
+						: Math.Abs(normalizedTz);
+				}
+				decimal effectiveDstOffset = IsDST ? Math.Abs((DSTOffset.HasValue && DSTOffset.Value > 0) ? DSTOffset.Value : 1.00m) : 0.00m;
+
 				// Calculate GMT time and EffectiveDate deterministically via SQL [HOR].[prc_CBD_CalcBirthDateTime]
 				TimeSpan? gmtTime = null;
 				DateTime? effectiveDate = null;
@@ -634,9 +644,9 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 					"GET_GMT",
 					BirthDate.Date,
 					BirthTime,
-					TimeZoneOffset ?? 0m,
+					normalizedTz,
 					IsDST,
-					DSTOffset ?? 1m,
+					effectiveDstOffset,
 					Long_EW,
 					null);
 				if (gmtCalc.Success)
@@ -704,9 +714,9 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 					URD_Long_EW = Long_EW,
 					URD_Latitude_Decimal = latDecimal,
 					URD_Longitude_Decimal = longDecimal,
-					URD_TimeZone = TimeZoneOffset,
+					URD_TimeZone = normalizedTz,
 					URD_IsDST = IsDST,
-					URD_DSTOffset = DSTOffset,
+					URD_DSTOffset = effectiveDstOffset,
 					URD_HouseSystem = HouseSystemType,
 					URD_LNG_ID = LanguageCode,
 					URD_WCC_ID = null,  // Will be set by city search if applicable
@@ -786,15 +796,20 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 							userData.URD_ManualCoordinate = true;
 						}
 
+						// Calculate geographic/UTC offset in hours (Local - GMT) for prc_CheckSiderialTime
+						decimal siderealUtcOffset = (effectiveDate.HasValue && gmtTime.HasValue)
+							? (decimal)((BirthDate.Date + BirthTime) - (effectiveDate.Value.Date + gmtTime.Value)).TotalHours
+							: -(normalizedTz - effectiveDstOffset);
+
 						_logger.LogWarning("⚠️ CALLING SIDEREAL: Date={Date}, Time={Time}, Long={Long}, Offset={Offset}",
-							BirthDate.Date, BirthTime, longDecimal.Value, TimeZoneOffset ?? 1.0m);
+							BirthDate.Date, BirthTime, longDecimal.Value, siderealUtcOffset);
 
 						// Use precise ephemeris-based calculation with Obliquity correction
 						var siderealTime = await _radixService.CalculateSiderealTimeAsync(
 							BirthDate.Date,
 							BirthTime,
 							longDecimal.Value,
-							TimeZoneOffset ?? 1.0m  // Default to +1 if not set
+							siderealUtcOffset
 						);
 
 						userData.URD_SiderealTime = siderealTime;
@@ -814,45 +829,82 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 
 				_logger.LogInformation("User radix data saved for {User} with ID {Id}", userName, savedId);
 
-				// ✅ AUTO-CALCULATE PLANETS after saving radix! [TEMPORARILY DISABLED FOR TESTING]
-				/*
+				// ✅ CLEAN & RECALCULATE HOUSES, PLANETS, ASPECTS & CLEAR STALE ANALYSES after saving/updating radix!
 				try
 				{
-					_logger.LogInformation("🌟 AUTO-CALCULATING planets for URD_ID={UrdId}...", savedId);
+					_logger.LogInformation("🌟 CLEANING & RECALCULATING radix dependencies for URD_ID={UrdId}...", savedId);
 
 					var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
 					using var connection = new SqlConnection(connStr);
 					await connection.OpenAsync();
 
-					// Call SP to calculate and save planets
-					using var command = new SqlCommand("[HOR].[prc_HOR_GetHoroscopePlanets]", connection);
-					command.CommandType = System.Data.CommandType.StoredProcedure;
-					command.CommandTimeout = 60; // 60 seconds timeout
-
-					command.Parameters.AddWithValue("@iMethod", "PLANETS_FULL");
-					command.Parameters.AddWithValue("@URD_ID", savedId);
-					command.Parameters.AddWithValue("@B_Date", BirthDate.Date.ToString("yyyy-MM-dd"));
-					command.Parameters.AddWithValue("@B_Time", BirthTime.ToString(@"HH\:mm"));
-					command.Parameters.AddWithValue("@LNG", LanguageCode);
-					command.Parameters.AddWithValue("@iECHO", 0);
-
-					// Execute and read planets (this will also save them to tbl_HOR_UHP_UserHoroscopePlanets)
-					using var reader = await command.ExecuteReaderAsync();
-					int planetCount = 0;
-					while (await reader.ReadAsync())
+					// 0. Delete all stale derived records for this URD_ID before recalculating
+					const string cleanupSql = @"
+						DELETE FROM [HOR].[tbl_HOR_UHA_UserHoroscopeAspects] WHERE UHA_URD_ID = @URD_ID;
+						DELETE FROM [HOR].[tbl_HOR_UHP_UserHoroscopePlanets] WHERE UHP_URD_ID = @URD_ID;
+						DELETE FROM [HOR].[tbl_HOR_UHR_UserHoroscopeRadix]   WHERE UHR_URD_ID = @URD_ID;
+						DELETE FROM [HOR].[tbl_CAR_ChartAnalyseResults]      WHERE CAR_URD_ID = @URD_ID;";
+					using (var cleanupCmd = new SqlCommand(cleanupSql, connection))
 					{
-						planetCount++;
+						cleanupCmd.Parameters.AddWithValue("@URD_ID", savedId);
+						await cleanupCmd.ExecuteNonQueryAsync();
 					}
 
-					_logger.LogInformation("✅ AUTO-CALC SUCCESS: {Count} planets calculated and saved for URD_ID={UrdId}", 
-						planetCount, savedId);
+					// 1. Recalculate and save houses
+					var calcGmtDateTime = (effectiveDate ?? BirthDate).Date + (gmtTime ?? BirthTime);
+					if (latDecimal.HasValue && longDecimal.HasValue)
+					{
+						var radixCalcReq = new MCA_HOROSCOPE_SC.Models.RadixRequest
+						{
+							BirthDateTime = calcGmtDateTime,
+							CityName = CityName ?? string.Empty,
+							HouseSystemType = HouseSystemType,
+							LanguageId = languageId,
+							IsDST = IsDST,
+							LatitudeDecimal = latDecimal,
+							LongitudeDecimal = longDecimal
+						};
+						var freshRadix = await _radixService.CalculateRadixAsync(radixCalcReq);
+						if (freshRadix?.Houses != null && freshRadix.Houses.Count > 0)
+						{
+							await _horoscopeService.SaveHousesAsync(savedId, freshRadix.Houses, languageId);
+						}
+					}
+
+					// 2. Recalculate and save planets
+					using (var command = new SqlCommand("[HOR].[prc_HOR_GetHoroscopePlanets]", connection))
+					{
+						command.CommandType = System.Data.CommandType.StoredProcedure;
+						command.CommandTimeout = 60;
+						command.Parameters.AddWithValue("@iMethod", "PLANETS_FULL");
+						command.Parameters.AddWithValue("@URD_ID", savedId);
+						command.Parameters.AddWithValue("@B_Date", calcGmtDateTime.Date.ToString("yyyy-MM-dd"));
+						command.Parameters.AddWithValue("@B_Time", calcGmtDateTime.TimeOfDay.ToString(@"hh\:mm"));
+						command.Parameters.AddWithValue("@LNG", languageId);
+						command.Parameters.AddWithValue("@iECHO", 0);
+
+						using var reader = await command.ExecuteReaderAsync();
+						while (await reader.ReadAsync()) { }
+					}
+
+					// 3. Recalculate and save aspects
+					using (var aspCommand = new SqlCommand("[HOR].[prc_HOR_GAD_GetAspectData]", connection))
+					{
+						aspCommand.CommandType = System.Data.CommandType.StoredProcedure;
+						aspCommand.CommandTimeout = 60;
+						aspCommand.Parameters.AddWithValue("@iMethod", "PLANET_ASPECTS");
+						aspCommand.Parameters.AddWithValue("@URD_ID", savedId);
+						aspCommand.Parameters.AddWithValue("@Full", 1);
+						aspCommand.Parameters.AddWithValue("@LNG", languageId);
+						await aspCommand.ExecuteNonQueryAsync();
+					}
+
+					_logger.LogInformation("✅ AUTO-CALC SUCCESS: Houses, planets & aspects cleaned and recalculated for URD_ID={UrdId}", savedId);
 				}
 				catch (Exception planetEx)
 				{
-					_logger.LogError(planetEx, "❌ AUTO-CALC PLANETS FAILED for URD_ID={UrdId} - User can manually calculate via Planets page", savedId);
-					// Don't fail the save - planets can be calculated manually later
+					_logger.LogError(planetEx, "❌ AUTO-CALC PLANETS/ASPECTS FAILED for URD_ID={UrdId}", savedId);
 				}
-				*/
 
 				// Store savedId in Session so Bereken Radix always knows the active URD_ID
 				if (savedId > 0)

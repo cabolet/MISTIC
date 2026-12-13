@@ -72,7 +72,7 @@
     }
 </style>
 
-<div class="container-fluid py-1">
+<div class="container-fluid py-0">
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
         <div class="alert alert-danger">
@@ -81,19 +81,8 @@
     }
     else if (Model.RadixData != null)
     {
-        <div class="text-center mb-2">
-            <span class="fw-bold fs-6">
-                @Model.RadixData.URD_Name @Model.RadixData.URD_MiddleName @Model.RadixData.URD_LastName
-            </span>
-            <span class="text-muted small ms-2">
-                (@Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
-                @(Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm") ?? "")
-                — @Model.RadixData.URD_BirthCity)
-            </span>
-        </div>
-
         <div class="radix-svg-wrap">
-            <svg id="radixSvg" viewBox="55 55 850 850" xmlns="http://www.w3.org/2000/svg"></svg>
+            <svg id="radixSvg" viewBox="15 45 930 870" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
     }
 </div>
@@ -129,11 +118,16 @@
     ];
     // 0 = Fire (light red), 1 = Earth (pastel brown), 2 = Air (pastel blue), 3 = Water (pastel green)
     const ELEMENT_BG_SIGN  = ['#fbd5d5', '#e8d8c8', '#d6ecfa', '#d4f3df'];
-    const ELEMENT_BG_HOUSE = ['#fef0f0', '#f5ede4', '#eef7fd', '#eefaf2'];
+    const ELEMENT_BG_HOUSE = ELEMENT_BG_SIGN;
     const PLANET_GLYPHS = {
         Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂',
         Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇',
         NNode: '☊', SNode: '☋', Chiron: '⚷', Fortune: '⊗'
+    };
+    const PLANET_IMG_MAP = {
+        Sun: 1, Moon: 2, Mercury: 3, Venus: 4, Mars: 5,
+        Jupiter: 6, Saturn: 7, Uranus: 8, Neptune: 9, Pluto: 10,
+        NNode: 11, Chiron: 12, SNode: 14, Fortune: 15
     };
     const ROMAN_HOUSES = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
     const ANGLE_TAGS   = { 0: 'ASC', 3: 'IC', 6: 'DSC', 9: 'MC' };
@@ -262,16 +256,18 @@
         }));
 
         const pGlyph = polar((R_ZODIAC_IN + R_OUTER) / 2, wMid);
-        const gText = el('text', {
-            x: pGlyph.x, y: pGlyph.y,
-            'text-anchor': 'middle', 'dominant-baseline': 'central',
-            'class': 'sign-label',
-            style: `fill: ${ZODIAC_COLORS[s]};`
-        }, ZODIAC_GLYPHS[s]);
+        const ZODIAC_IMG_SZ = 22;
+        const gImg = el('image', {
+            href: `/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/${s + 1}.svg`,
+            x: pGlyph.x - ZODIAC_IMG_SZ / 2,
+            y: pGlyph.y - ZODIAC_IMG_SZ / 2,
+            width: ZODIAC_IMG_SZ,
+            height: ZODIAC_IMG_SZ
+        });
         if (signNames && signNames[s]) {
-            gText.appendChild(el('title', {}, signNames[s]));
+            gImg.appendChild(el('title', {}, signNames[s]));
         }
-        svg.appendChild(gText);
+        svg.appendChild(gImg);
     }
 
     // 3. Equal 30° House Lines + Cusp Labels Outside the Circle
@@ -315,17 +311,37 @@
 
         const dms = formatDMS(cusps[h]);
         const tag = ANGLE_TAGS[h] ? `${ANGLE_TAGS[h]} ` : `H${h + 1} `;
+        const cuspIconSz = 13;
+        let textX = pLbl.x;
+        let textAnchor = anchor;
+        let iconX = pLbl.x;
+        if (anchor === 'start') {
+            iconX = pLbl.x;
+            textX = pLbl.x + cuspIconSz + 3;
+        } else if (anchor === 'end') {
+            iconX = pLbl.x - cuspIconSz;
+            textX = pLbl.x - cuspIconSz - 3;
+        } else {
+            iconX = pLbl.x - 42;
+            textX = pLbl.x - 42 + cuspIconSz + 3;
+            textAnchor = 'start';
+        }
+        const iconY = baseline === 'auto' ? (pLbl.y - cuspIconSz) : baseline === 'hanging' ? pLbl.y : (pLbl.y - cuspIconSz / 2);
+
+        svg.appendChild(el('image', {
+            href: `/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/${dms.signIdx + 1}.svg`,
+            x: iconX, y: iconY,
+            width: cuspIconSz, height: cuspIconSz
+        }));
 
         const txt = el('text', {
             id: `cusp-label-${h + 1}`,
-            x: pLbl.x, y: pLbl.y,
-            'text-anchor': anchor,
+            x: textX, y: pLbl.y,
+            'text-anchor': textAnchor,
             'dominant-baseline': baseline,
             'class': isAngular ? 'cusp-label-angle' : 'cusp-label',
             'data-orig-fill': isAngular ? '#0d6efd' : '#1f2937'
-        });
-        txt.appendChild(el('tspan', {}, `${tag}${dms.glyph} `));
-        txt.appendChild(el('tspan', {}, dms.text));
+        }, `${tag}${dms.text}`);
         svg.appendChild(txt);
     }
 
@@ -513,16 +529,37 @@
             display: 'none'
         }));
 
-        // Planet glyph
+        // Planet glyph (purchased SVG)
         const dms = formatDMS(p.eclLon);
-        const g = el('text', {
-            id: `planet-glyph-${p.key}`,
-            x: pSym.x, y: pSym.y,
-            'text-anchor': 'middle', 'dominant-baseline': 'central',
-            'class': 'planet-glyph'
-        }, p.glyph + (p.isRetro ? '℞' : ''));
-        g.appendChild(el('title', {}, `${p.name}: ${dms.glyph} ${dms.text}${p.isRetro ? ' (R)' : ''}`));
-        svg.appendChild(g);
+        const pImgNum = PLANET_IMG_MAP[p.key];
+        if (pImgNum) {
+            const pSz = 20;
+            const gImg = el('image', {
+                id: `planet-glyph-${p.key}`,
+                href: `/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/${pImgNum}.svg`,
+                x: pSym.x - pSz / 2,
+                y: pSym.y - pSz / 2,
+                width: pSz,
+                height: pSz
+            });
+            gImg.appendChild(el('title', {}, `${p.name}: ${dms.text}${p.isRetro ? ' (R)' : ''}`));
+            svg.appendChild(gImg);
+            if (p.isRetro) {
+                svg.appendChild(el('text', {
+                    x: pSym.x + 11, y: pSym.y + 6,
+                    'font-size': '9px', 'font-weight': 'bold', fill: '#dc2626'
+                }, '℞'));
+            }
+        } else {
+            const g = el('text', {
+                id: `planet-glyph-${p.key}`,
+                x: pSym.x, y: pSym.y,
+                'text-anchor': 'middle', 'dominant-baseline': 'central',
+                'class': 'planet-glyph'
+            }, p.glyph + (p.isRetro ? '℞' : ''));
+            g.appendChild(el('title', {}, `${p.name}: ${dms.glyph} ${dms.text}${p.isRetro ? ' (R)' : ''}`));
+            svg.appendChild(g);
+        }
 
         // Degree label
         svg.appendChild(el('text', {

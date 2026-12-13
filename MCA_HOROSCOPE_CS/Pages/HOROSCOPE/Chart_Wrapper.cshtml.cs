@@ -19,6 +19,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public Dictionary<(int CardId, int LabelNumber), string> PopupLabels { get; set; } = new();
         public List<UserRadixData> SavedRadixList { get; set; } = new();
         public UserRadixData? CurrentRadix { get; set; }
+        public string CurrentHouseSystemName { get; set; } = string.Empty;
 
         public string SavedHouseTipPositionsJson   { get; set; } = "null";
         public string SavedPlanetTipPositionsJson  { get; set; } = "null";
@@ -59,6 +60,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             CurrentRadix = urdId.HasValue
                 ? await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value)
                 : await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
+
+            CurrentHouseSystemName = await ResolveHouseSystemNameAsync(CurrentRadix?.URD_HouseSystem, LanguageNumber);
 
             SavedHouseTipPositionsJson  = await LoadHouseTipPositionsAsync(CurrentRadix?.URD_ID ?? 0);
             SavedPlanetTipPositionsJson = await LoadPlanetTipPositionsAsync(CurrentRadix?.URD_ID ?? 0);
@@ -168,10 +171,71 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             return new JsonResult(result);
         }
 
-        public IActionResult OnGetSetCurrentRadix(int urdId)
+        public static string FormatCoordColon(string? dms, string? dir)
         {
+            var dirPart = string.IsNullOrWhiteSpace(dir) ? string.Empty : " " + dir.Trim().ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(dms)) return dirPart.Trim();
+            var m = System.Text.RegularExpressions.Regex.Match(dms, @"(\d+)\D+(\d+)\D+(\d+)");
+            if (m.Success)
+            {
+                return $"{int.Parse(m.Groups[1].Value):D2}:{int.Parse(m.Groups[2].Value):D2}:{int.Parse(m.Groups[3].Value):D2}{dirPart}";
+            }
+            return $"{dms.Trim()}{dirPart}".Trim();
+        }
+
+        private async Task<string> ResolveHouseSystemNameAsync(int? houseSystemId, int languageId)
+        {
+            var id = houseSystemId ?? 1;
+            try
+            {
+                var systems = await _userRadixDataService.GetHouseSystemsAsync(languageId);
+                var match = systems.FirstOrDefault(h => h.HST_ID == id)
+                         ?? systems.FirstOrDefault(h => h.HST_Order == id);
+                return match?.HST_Name ?? id.ToString();
+            }
+            catch
+            {
+                return id.ToString();
+            }
+        }
+
+        public object? BuildRadixInfo(UserRadixData? r, string? houseSystemName = null)
+        {
+            if (r == null) return null;
+            return new
+            {
+                title          = GetLabel(17, 19),
+                lblName        = GetLabel(17, 20),
+                lblDate        = GetLabel(17, 21),
+                lblTime        = GetLabel(17, 22),
+                lblGmt         = GetLabel(17, 30),
+                lblCity        = GetLabel(17, 23),
+                lblLat         = GetLabel(17, 24),
+                lblLong        = GetLabel(17, 25),
+                lblTz          = GetLabel(17, 26),
+                lblDst         = GetLabel(17, 27),
+                lblHouseSystem = GetLabel(17, 31),
+                name = string.Join(" ", new[] { r.URD_Name, r.URD_MiddleName, r.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                date = r.URD_BirthDay.ToString("d", System.Globalization.CultureInfo.CurrentCulture),
+                time = r.URD_BirthTime?.ToString(@"hh\:mm\:ss") ?? "-",
+                gmt  = r.URD_GMT?.ToString(@"hh\:mm\:ss") ?? "-",
+                city = r.URD_BirthCity ?? "-",
+                lat  = FormatCoordColon(r.URD_Latitude_DMS, r.URD_Lat_NS),
+                lng  = FormatCoordColon(r.URD_Longitude_DMS, r.URD_Long_EW),
+                tz   = r.URD_TimeZone?.ToString("0.##") ?? "0",
+                dst  = (r.URD_IsDST ? (r.URD_DSTOffset ?? 1m) : 0m).ToString("0.##"),
+                houseSystem = houseSystemName ?? CurrentHouseSystemName
+            };
+        }
+
+        public async Task<IActionResult> OnGetSetCurrentRadixAsync(int urdId)
+        {
+            LanguageNumber = ResolveLanguageId();
+            LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 5, LanguageNumber);
             HttpContext.Session.SetInt32("CurrentUrdId", urdId);
-            return new OkResult();
+            var radix = urdId > 0 ? await _userRadixDataService.GetRadixDataByIdAsync(urdId) : null;
+            var hsName = radix != null ? await ResolveHouseSystemNameAsync(radix.URD_HouseSystem, LanguageNumber) : string.Empty;
+            return new JsonResult(new { success = true, radixInfo = BuildRadixInfo(radix, hsName) });
         }
     }
 
