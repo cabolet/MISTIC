@@ -1,6 +1,6 @@
 ﻿# LIVE PROJECT STATUS — MCA MISTIC (`MCA_HOROSCOPE_CS` / `MCA_Shared`)
 
-**Laatste update:** 2026-12-11 02:40
+**Laatste update:** 2026-12-13 01:30
 **Actieve branch / repositories:**
 - Web/C#: `D:\GIT\GIT-PROJECTS\WEB\WWWROOT`
 - SQL: `D:\GIT\MISTIC_SQL` (`LCM_MISTIC`, `MCA_HOROSCOPE_CS`)
@@ -31,7 +31,14 @@
     - Form `3` (`Aspects`)
     - Form `4` (`Aspect Matrix`, inclusief dynamische legenda uit `tbl_HOR_UAT_UserAspectType`)
     - Forms `5` / `5001` / `5002` (`Chart_Wrapper`, `Chart_v5`, `ChartAspectsPopup`)
+    - Form `6` (`Horoscope` — Klassieke Astrologie LLM Analyse + versiebeheer) — Cards `22..23`
     - Form `7` (`Calendar` / `ProgressionCalculator`)
+
+- **Klassieke Astrologie LLM (`mca-astro` op `192.168.4.40:11434`) & Desktop Wrapper:**
+  - `OllamaService.cs` (`MCA_Shared`) en `HoroscopeAnalysisContextService.cs` (`MCA_HOROSCOPE_CS`) gekoppeld aan het eigen Ollama-model `mca-astro` (`temperature: 0.2`, strikte `OUTPUT_LANGUAGE`).
+  - Versiebeheer en SQL-opslag via `[HOR].[tbl_CAR_ChartAnalyseResults]` en `[HOR].[prc_HOR_CAR_ChartAnalyseResults]`.
+  - Compacte popups (`?popup=1`) voor `Chart_Wrapper` (met losse `Aspects` en `Planets/Houses` child-popups + auto-close), `Chart_v5` en `AspectMatrix` (tweerichtings zoom/scroll).
+  - Nieuw project `MCA_ASTRO_Desktop` (.NET 10 WinForms + `Microsoft.Web.WebView2`): opent `https://localhost:59850` (met automatische fallback naar `https://mca-astro.cabolet.net`) zonder browserframes of adresbalk.
 
 - **Lokale Astrology LLM Server (Proxmox):**
   - LXC `103` (`llm-astrology`, Ubuntu 24.04) op `192.168.4.40`: Docker met `ollama/ollama:rocm` (poort `11434`, modellen `qwen2.5:14b`, `7b`, `3b`) en Open WebUI (poort `3000`).
@@ -40,18 +47,21 @@
 
 ## 2. Waar we gebleven zijn
 
-- Alle bestaande `MCA_HOROSCOPE_CS` schermen zijn omgezet naar de LCM-standaard en lokaal én live op `https://mca-astro.cabolet.net` getest en werkend bevonden.
-- Documentatie (`LIVE_PROJECT_STATUS.md`, `DOC\VOORTGANG_MISTIC.MD`) is bijgewerkt en klaar voor Git commit.
+- **Alle `MCA_HOROSCOPE_CS` schermen (incl. Form `6` Horoscope LLM & vernieuwde Chart/Matrix popups) zijn opnieuw gedeployed naar `https://mca-astro.cabolet.net` (`W:\WEB\WWWROOT\MCA-ASTRO`).**
+- `MCA_ASTRO_Desktop` (WebView2 Windows-app) is gebouwd (`0 Error(s)`) voor gebruik zonder browserframes/URL-balk.
+- Documentatie (`LIVE_PROJECT_STATUS.md`, `DOC\VOORTGANG_MISTIC.MD`) is bijgewerkt voor Git commit & push.
 
 ---
 
 ## 3. Directe Volgende Stappen
 
-1. **Astrology LLM-koppeling (`OllamaService.cs`):**
-   - Integratie bouwen tussen `MCA_HOROSCOPE_CS` en Ollama op `192.168.4.40:11434` voor horoscoopduiding op basis van opgeslagen radix-, planeet- en aspectdata.
-2. **Nog niet gebouwde Horoscope Forms (optioneel later):**
-   - Form `6` (`Horoscope`) en Form `8` (`Timeconverter`).
-3. **Overige MISTIC-projecten (optioneel later):**
+1. **`MCA_ASTRO_Desktop` & live test op `https://mca-astro.cabolet.net`:**
+   - Testen van de nieuwe deploy via `MCA_ASTRO_Desktop.exe` (zonder URL-balk).
+2. **Database-opschoning (`tbl_HOR_URD_UserRadixData`):**
+   - `URD_User` omzetten naar `URD_SAP_ID` (`GUD_ID` uit `[MCA_SHARED_CS].[SHA].[tbl_SHA_GUD_GlobalUserDB]`).
+3. **Nog niet gebouwde Horoscope Form (optioneel later):**
+   - Form `8` (`Timeconverter`).
+4. **Overige MISTIC-projecten (optioneel later):**
    - `MCA_Kaballa_CS` (`PRJ_ID = 2`), `iChing` (`PRJ_ID = 3`), `Tarot` (`PRJ_ID = 4`) naar `LCM_MISTIC` overzetten.
 
 ---

@@ -35,3 +35,20 @@
 ### 5. Productie-deploy & HTTPS SSL (`https://mca-astro.cabolet.net`)
 - `Release`-publish succesvol uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en uitgerold naar `win2022` (`W:\WEB\WWWROOT\MCA-ASTRO`).
 - SSL-certificaat aangevraagd en gekoppeld op IIS site `15` (`https *:443:MCA-ASTRO.Cabolet.net`, SNI) via `win-acme` (`C:\Tools\win-acme\wacs.exe`, ZeroSSL ACME) met automatische verlenging (`win-acme renew`, volgende vernieuwing na `2027-02-04`).
+
+
+---
+
+## 2026-12-13
+
+### 1. Klassieke Astrologie LLM (`mca-astro`) & SQL Opslag (Form 6)
+- Eigen Ollama-model `mca-astro` ingericht op `192.168.4.40:11434` (`temperature: 0.2`, strikte `OUTPUT_LANGUAGE`).
+- `OllamaService.cs` (`MCA_Shared`) en `HoroscopeAnalysisContextService.cs` (`MCA_HOROSCOPE_CS`) gebouwd om deterministische radix-, heerser-, waardigheids- en aspectfeiten aan het model mee te geven.
+- Versiebeheer en opslag ingericht via `[HOR].[tbl_CAR_ChartAnalyseResults]` en `[HOR].[prc_HOR_CAR_ChartAnalyseResults]` (`SAVE_ANALYSIS`, `GET_LATEST`, `GET_VERSIONS`, `GET_BY_ID`), plus LCM Cards `22..23` in `LCM_MISTIC`.
+
+### 2. Compacte Popups & `MCA_ASTRO_Desktop` (WebView2)
+- `Chart_Wrapper.cshtml`, `Chart_v5.cshtml`, `AspectMatrix.cshtml` en `Horoscope.cshtml` uitgebreid met `?popup=1` modus, automatische vensterschaling bij zoom, losse child-popups (Aspects & Planets/Houses met auto-close) en Browser Link `\x3C/body>`-fix.
+- Nieuw .NET 10 WinForms WebView2-project `MCA_ASTRO_Desktop` aangemaakt om `MCA-ASTRO` en alle popups als echte Windows-vensters zonder adresbalk/browserframes te draaien (`https://localhost:59850` met automatische fallback naar `https://mca-astro.cabolet.net`).
+
+### 3. Productie-deploy
+- `Release`-publish naar `D:\PUBLISH\MISTIC_SHARED` en uitrol naar `win2022` (`W:\WEB\WWWROOT\MCA-ASTRO` / `https://mca-astro.cabolet.net`) succesvol afgerond.

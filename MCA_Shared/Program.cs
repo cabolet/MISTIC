@@ -35,6 +35,8 @@ var mvcBuilder = builder.Services.AddRazorPages()
 
 // Enable Controllers for API endpoints
 builder.Services.AddControllers();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<MCA_Shared.Services.OllamaService>();
 
 // Load ApplicationParts from current bin folder (copied by post-build event)
 Assembly? horoscopeAssembly = null;
@@ -130,6 +132,14 @@ try
                 return Activator.CreateInstance(radixRendererType, new object[] { typedLogger! })!;
             });
             Console.WriteLine($"  ✓ Registered RadixRenderer");
+        }
+
+        // Register HoroscopeAnalysisContextService from the dynamically loaded assembly
+        var analysisCtxType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Services.HoroscopeAnalysisContextService");
+        if (analysisCtxType != null)
+        {
+            builder.Services.AddScoped(analysisCtxType);
+            Console.WriteLine($"  ✓ Registered HoroscopeAnalysisContextService");
         }
     }
     else
