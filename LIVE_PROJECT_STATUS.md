@@ -1,6 +1,6 @@
 ﻿# LIVE PROJECT STATUS — MCA MISTIC (`MCA_HOROSCOPE_CS` / `MCA_Shared`)
 
-**Laatste update:** 2026-12-13 19:27
+**Laatste update:** 2026-12-13 19:56
 **Actieve branch / repositories:**
 - Web/C#: `D:\GIT\GIT-PROJECTS\WEB\WWWROOT`
 - SQL: `D:\GIT\MISTIC_SQL` (`LCM_MISTIC`, `MCA_HOROSCOPE_CS`)
@@ -53,14 +53,14 @@
 - **Alle recente `Calculate` & `Chart` verbeteringen lokaal gebouwd en getest:**
   - `Calculate.cshtml` / `.cs`: volledige decimale precisie uit City Search (`.toFixed(6)` / `.toFixed(8)` + DMS-omrekening), regex-fix in `parseDMSAndFillFields`, en bij opslaan/calculeren eerst opschonen + opnieuw berekenen van huizen (`tbl_HOR_UHR_UserHoroscopeRadix`), planeten (`tbl_HOR_UHP_UserHoroscopePlanets`), aspecten (`tbl_HOR_UHA_UserHoroscopeAspects`) en verouderde analyses (`tbl_CAR_ChartAnalyseResults`).
   - `[HOR].[prc_HOR_RadixData]`: `urd.URD_BirthCity = @URD_BirthCity` toegevoegd aan het `UPDATE`-statement (`CREATESCRIPT\FIX_prc_HOR_RadixData_BirthCity.sql`).
-  - `Chart_v5.cshtml` & `Chart_Wrapper.cshtml(.cs)`: titelregel boven de radix verwijderd, SVG `viewBox` verruimd naar `15 45 930 870` voor volledige `ASC`/`DSC` graden, inklapbare **Birth Data** kaart (`#cwRadixCard`, ook in `popup=1` standaard ingeklapt) met live update bij wisselen van radix, `DD:MM:SS` coördinaten, aparte `GMT` (`hh:mm:ss`) regel, numerieke `Summertime`/`Zomertijd` (`0`/`1`) en `House System` (`Placidus`/`Koch`) via LCM (`SEED_LCM_FRM5_RadixInfo_GMT.sql`, `UPDATE_LCM_FRM5_RadixInfo_Summertime.sql`, `SEED_LCM_FRM5_RadixInfo_HouseSystem.sql`).
+  - `Chart_v5.cshtml` & `Chart_Wrapper.cshtml(.cs)`: titelregel boven de radix verwijderd, SVG `viewBox` verruimd naar `15 45 930 870` voor volledige `ASC`/`DSC` graden, inklapbare **Birth Data** kaart (`#cwRadixCard`, ook in `popup=1` standaard ingeklapt) met live update bij wisselen van radix, `DD:MM:SS` coördinaten, aparte `GMT` (`hh:mm:ss`) regel, numerieke `Summertime`/`Zomertijd` (`0`/`1`) en `House System` (`Placidus`/`Koch`) via LCM (`SEED_LCM_FRM5_RadixInfo_GMT.sql`, `UPDATE_LCM_FRM5_RadixInfo_Summertime.sql`, `SEED_LCM_FRM5_RadixInfo_HouseSystem.sql`), en schakelbare wielmodus (`30° Huizen` ↔ `30° Dierenriem`) opgeslagen per radix in `URD_WheelMode` met meertalige definities in `[HOR].[tbl_WTY_WheelType]` (`CREATE_tbl_WTY_WheelType.sql`, `ADD_URD_WheelMode.sql`, `SEED_LCM_FRM5_WheelMode.sql`, gesynchroniseerd naar `D:\GIT\MISTIC_SQL`).
 
 ---
 
 ## 3. Directe Volgende Stappen
 
-1. **`Chart_v5` wielmodus-toggle (`Equal 30° Houses` vs `Zodiac 30° / Ongelijke huizen`):**
-   - Toggle-knop toevoegen in `Chart_Wrapper` / `Chart_v5` (met LCM-label) om te schakelen tussen het gelijke 30°-huizenwiel en het klassieke dierenriemwiel met ongelijke huizen.
+1. **Productie-deploy naar `win2022` (`https://mca-astro.cabolet.net`):**
+   - Na lokaal testen op verzoek deployen naar `W:\WEB\WWWROOT\MCA-ASTRO`.
 2. **Database-opschoning (`tbl_HOR_URD_UserRadixData`):**
    - `URD_User` omzetten naar `URD_SAP_ID` (`GUD_ID` uit `[MCA_SHARED_CS].[SHA].[tbl_SHA_GUD_GlobalUserDB]`).
 3. **Nog niet gebouwde Horoscope Form (optioneel later):**

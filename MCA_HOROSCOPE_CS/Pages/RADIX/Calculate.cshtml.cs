@@ -693,10 +693,27 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 				_logger.LogInformation("Saving coordinates - Lat: {LatDMS} {LatNS} = {LatDec}, Long: {LongDMS} {LongEW} = {LongDec}",
 					displayLatDMS, Lat_NS, latDecimal, displayLongDMS, Long_EW, longDecimal);
 
+				int defaultWheelMode = 0;
+				if (CurrentURD_ID == 0)
+				{
+					var lastMode = HttpContext.Session.GetInt32("LastWheelMode");
+					if (!lastMode.HasValue && Request.Cookies.TryGetValue("MCA_WheelMode", out var wmCookie) && int.TryParse(wmCookie, out var parsedWm))
+					{
+						lastMode = parsedWm;
+					}
+					if (!lastMode.HasValue)
+					{
+						var latestRadix = await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
+						lastMode = latestRadix?.URD_WheelMode;
+					}
+					defaultWheelMode = (lastMode == 2) ? 2 : 1;
+				}
+
 				// Create UserRadixData object
 				var userData = new UserRadixData
 				{
 					URD_ID = CurrentURD_ID, // BELANGRIJK: Voor UPDATE scenario!
+					URD_WheelMode = defaultWheelMode,
 					URD_User = userName,
 					URD_Name = Name,
 					URD_MiddleName = MiddleName,

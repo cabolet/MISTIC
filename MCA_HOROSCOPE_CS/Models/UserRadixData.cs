@@ -73,8 +73,10 @@ namespace MCA_HOROSCOPE_CS.Models
 
         public decimal? URD_DSTOffset { get; set; }
 
-        // House system
+        // House system & wheel projection mode (1 = Equal 30° Houses, 2 = Zodiac 30°)
         public int? URD_HouseSystem { get; set; }
+
+        public int URD_WheelMode { get; set; } = 0;
 
         // Language ID
         public int? URD_LNG_ID { get; set; }
@@ -91,5 +93,14 @@ namespace MCA_HOROSCOPE_CS.Models
         public DateTime URD_Created_Date { get; set; } = DateTime.Now;
 
         public DateTime URD_Modified_Date { get; set; } = DateTime.Now;
+    }
+
+    public class WheelTypeItem
+    {
+        public int WTY_ID { get; set; }
+        public int WTY_Number { get; set; }
+        public int WTY_LNG_Number { get; set; }
+        public string WTY_Name { get; set; } = string.Empty;
+        public string? WTY_Description { get; set; }
     }
 }

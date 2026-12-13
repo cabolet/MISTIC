@@ -142,9 +142,18 @@
         return normDeg(endDeg - startDeg);
     }
 
-    // Project any ecliptic longitude onto the 30°-equal-house wheel (0..360° from ASC)
+    let wheelMode = new URLSearchParams(window.location.search).get('wheelMode') === 'zodiac' ? 'zodiac' : 'equal';
+
+    function getHouseWheelDeg(h) {
+        return wheelMode === 'zodiac' ? arcSpan(cusps[0], cusps[h]) : h * 30;
+    }
+
+    // Project any ecliptic longitude onto the active wheel (0..360° from ASC)
     function projectToWheelDeg(eclLon) {
         const lon = normDeg(eclLon);
+        if (wheelMode === 'zodiac') {
+            return arcSpan(cusps[0], lon);
+        }
         for (let h = 0; h < 12; h++) {
             const cStart = cusps[h];
             const cEnd   = cusps[(h + 1) % 12];
@@ -217,6 +226,21 @@
         };
     }
 
+    const planetsList = [];
+    const aspectLines = [];
+    const highlightedPlanets = new Set();
+    const pinnedHouses = new Set();
+    const highlightedAspects = new Set();
+    let hideNormalAspects = false;
+    let showHouseAspects = false;
+    let enabledAspectDegrees = new Set([0, 30, 45, 60, 90, 120, 135, 150, 180]);
+    let disabledAspectPlanets = new Set();
+
+    function renderWheel() {
+        svg.innerHTML = '';
+        planetsList.length = 0;
+        aspectLines.length = 0;
+
     // 1. Background & Concentric Circles
     svg.appendChild(el('circle', { cx: CX, cy: CY, r: R_OUTER, fill: '#fafafa', stroke: '#1f2937', 'stroke-width': 2 }));
 
@@ -270,9 +294,11 @@
         svg.appendChild(gImg);
     }
 
-    // 3. Equal 30° House Lines + Cusp Labels Outside the Circle
+    // 3. House Lines (Equal 30° or Ecliptical) + Cusp Labels Outside the Circle
     for (let h = 0; h < 12; h++) {
-        const wDeg = h * 30;
+        const wDeg = getHouseWheelDeg(h);
+        const nextWDeg = getHouseWheelDeg((h + 1) % 12);
+        const hSpan = arcSpan(wDeg, nextWDeg) || 30;
         const isAngular = (h % 3 === 0);
         const pInner = polar(R_ASPECT, wDeg);
         const pOuter = polar(R_OUTER, wDeg);
@@ -290,7 +316,7 @@
         }));
 
         // House number inside aspect ring edge
-        const pNum = polar(R_HOUSE_NUM, wDeg + 15);
+        const pNum = polar(R_HOUSE_NUM, normDeg(wDeg + hSpan / 2));
         svg.appendChild(el('text', {
             x: pNum.x, y: pNum.y,
             'text-anchor': 'middle', 'dominant-baseline': 'central',
@@ -346,7 +372,6 @@
     }
 
     // 4. Planets on the Wheel (with anti-overlap spreading)
-    const planetsList = [];
     for (const [key, arr] of Object.entries(chartData.planets || {})) {
         if (!Array.isArray(arr) || arr.length === 0) continue;
         const eclLon = arr[0];
@@ -392,7 +417,6 @@
         return { normal: fallbackColor || '#6b7280', intense: '#1f2937' };
     }
 
-    const aspectLines = [];
     const planetMap = {};
     planetsList.forEach(p => { planetMap[p.key] = p; });
 
@@ -402,7 +426,7 @@
             const hNum = parseInt(key.substring(1), 10);
             if (hNum >= 1 && hNum <= 12) {
                 const dispName = hNum === 1 ? 'ASC' : hNum === 10 ? 'MC' : key;
-                return { key, name: dispName, deg: (hNum - 1) * 30, isHouse: true };
+                return { key, name: dispName, deg: getHouseWheelDeg(hNum - 1), isHouse: true };
             }
         }
         return null;
@@ -570,18 +594,15 @@
         }, dms.shortText));
     });
 
+        updateAspectHighlights();
+    }
+
+    renderWheel();
+
     // Notify Chart_Wrapper parent so PLANETEN and HUIZEN tables populate
     if (window.parent && window.parent !== window) {
         window.parent.postMessage({ type: 'chartData', data: { ...chartData, validAspects } }, '*');
     }
-
-    const highlightedPlanets = new Set();
-    const pinnedHouses = new Set();
-    const highlightedAspects = new Set();
-    let hideNormalAspects = false;
-    let showHouseAspects = false;
-    let enabledAspectDegrees = new Set([0, 30, 45, 60, 90, 120, 135, 150, 180]);
-    let disabledAspectPlanets = new Set();
 
     function aspectPairKey(a, b) {
         return [a, b].sort().join('|');
@@ -717,6 +738,12 @@
         } else if (e.data.type === 'setDisabledAspectPlanets') {
             disabledAspectPlanets = new Set(Array.isArray(e.data.disabledPlanets) ? e.data.disabledPlanets : []);
             updateAspectHighlights();
+        } else if (e.data.type === 'setWheelMode') {
+            const nextMode = e.data.mode === 'zodiac' ? 'zodiac' : 'equal';
+            if (nextMode !== wheelMode) {
+                wheelMode = nextMode;
+                renderWheel();
+            }
         }
     });
 })();

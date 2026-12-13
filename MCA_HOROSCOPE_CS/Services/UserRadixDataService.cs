@@ -79,6 +79,7 @@ namespace MCA_HOROSCOPE_CS.Services
             command.Parameters.AddWithValue("@URD_DSTOffset", (object?)data.URD_DSTOffset ?? DBNull.Value);
             command.Parameters.AddWithValue("@URD_HouseSystem", (object?)data.URD_HouseSystem ?? DBNull.Value);
             command.Parameters.AddWithValue("@LNG", (object?)data.URD_LNG_ID ?? DBNull.Value);
+            command.Parameters.AddWithValue("@URD_WheelMode", data.URD_WheelMode > 0 ? data.URD_WheelMode : DBNull.Value);
             command.Parameters.AddWithValue("@URD_WCC_ID", (object?)data.URD_WCC_ID ?? DBNull.Value);
             command.Parameters.AddWithValue("@URD_ManualCoordinate", data.URD_ManualCoordinate);
             command.Parameters.AddWithValue("@URD_SiderealTime", (object?)data.URD_SiderealTime ?? DBNull.Value);
@@ -235,6 +236,21 @@ namespace MCA_HOROSCOPE_CS.Services
             }
         }
 
+        public async Task SaveWheelModeAsync(int urdId, int wheelMode)
+        {
+            if (urdId <= 0) return;
+            using var connection = new SqlConnection(_connectionString);
+            using var command = new SqlCommand("HOR.prc_HOR_RadixData", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.AddWithValue("@iMethod", "SAVE_WHEEL_MODE");
+            command.Parameters.AddWithValue("@URD_ID", urdId);
+            command.Parameters.AddWithValue("@URD_WheelMode", wheelMode == 2 ? 2 : 1);
+            await connection.OpenAsync();
+            await command.ExecuteNonQueryAsync();
+        }
+
         /// <summary>
         /// Helper: Map SqlDataReader naar UserRadixData object
         /// Voorkomt code duplicatie in alle Get methodes - DRY principle!
@@ -266,12 +282,39 @@ namespace MCA_HOROSCOPE_CS.Services
                 URD_DSTOffset = reader.IsDBNull(reader.GetOrdinal("URD_DSTOffset")) ? null : reader.GetDecimal(reader.GetOrdinal("URD_DSTOffset")),
                 URD_HouseSystem = reader.IsDBNull(reader.GetOrdinal("URD_HouseSystem")) ? null : reader.GetInt32(reader.GetOrdinal("URD_HouseSystem")),
                 URD_LNG_ID = reader.IsDBNull(reader.GetOrdinal("URD_LNG_ID")) ? null : reader.GetInt32(reader.GetOrdinal("URD_LNG_ID")),
+                URD_WheelMode = reader.IsDBNull(reader.GetOrdinal("URD_WheelMode")) ? 1 : reader.GetInt32(reader.GetOrdinal("URD_WheelMode")),
                 URD_WCC_ID = reader.IsDBNull(reader.GetOrdinal("URD_WCC_ID")) ? null : reader.GetInt32(reader.GetOrdinal("URD_WCC_ID")),
                 URD_ManualCoordinate = !reader.IsDBNull(reader.GetOrdinal("URD_ManualCoordinate")) && Convert.ToBoolean(reader.GetValue(reader.GetOrdinal("URD_ManualCoordinate"))),
                 URD_SiderealTime = reader.IsDBNull(reader.GetOrdinal("URD_SiderealTime")) ? null : reader.GetDecimal(reader.GetOrdinal("URD_SiderealTime")),
                 URD_Created_Date = reader.GetDateTime(reader.GetOrdinal("URD_Created_Date")),
                 URD_Modified_Date = reader.GetDateTime(reader.GetOrdinal("URD_Modified_Date"))
             };
+        }
+
+        public async Task<List<WheelTypeItem>> GetWheelTypesAsync(int languageId)
+        {
+            var result = new List<WheelTypeItem>();
+            using var connection = new SqlConnection(_connectionString);
+            using var command = new SqlCommand("HOR.prc_HOR_RadixData", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.AddWithValue("@iMethod", "GET_WHEEL_TYPES");
+            command.Parameters.AddWithValue("@LNG", languageId);
+            await connection.OpenAsync();
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                result.Add(new WheelTypeItem
+                {
+                    WTY_ID = reader.GetInt32(reader.GetOrdinal("WTY_ID")),
+                    WTY_Number = reader.GetInt32(reader.GetOrdinal("WTY_Number")),
+                    WTY_LNG_Number = reader.GetInt32(reader.GetOrdinal("WTY_LNG_Number")),
+                    WTY_Name = reader.GetString(reader.GetOrdinal("WTY_Name")),
+                    WTY_Description = reader.IsDBNull(reader.GetOrdinal("WTY_Description")) ? null : reader.GetString(reader.GetOrdinal("WTY_Description"))
+                });
+            }
+            return result;
         }
 
         /// <summary>

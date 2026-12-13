@@ -20,6 +20,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public List<UserRadixData> SavedRadixList { get; set; } = new();
         public UserRadixData? CurrentRadix { get; set; }
         public string CurrentHouseSystemName { get; set; } = string.Empty;
+        public int CurrentWheelMode { get; set; } = 1;
+        public List<WheelTypeItem> WheelTypes { get; set; } = new();
 
         public string SavedHouseTipPositionsJson   { get; set; } = "null";
         public string SavedPlanetTipPositionsJson  { get; set; } = "null";
@@ -62,6 +64,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 : await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
 
             CurrentHouseSystemName = await ResolveHouseSystemNameAsync(CurrentRadix?.URD_HouseSystem, LanguageNumber);
+            CurrentWheelMode = CurrentRadix?.URD_WheelMode == 2 ? 2 : 1;
+            WheelTypes = await _userRadixDataService.GetWheelTypesAsync(LanguageNumber);
 
             SavedHouseTipPositionsJson  = await LoadHouseTipPositionsAsync(CurrentRadix?.URD_ID ?? 0);
             SavedPlanetTipPositionsJson = await LoadPlanetTipPositionsAsync(CurrentRadix?.URD_ID ?? 0);
@@ -235,7 +239,26 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             HttpContext.Session.SetInt32("CurrentUrdId", urdId);
             var radix = urdId > 0 ? await _userRadixDataService.GetRadixDataByIdAsync(urdId) : null;
             var hsName = radix != null ? await ResolveHouseSystemNameAsync(radix.URD_HouseSystem, LanguageNumber) : string.Empty;
-            return new JsonResult(new { success = true, radixInfo = BuildRadixInfo(radix, hsName) });
+            var wm = radix?.URD_WheelMode == 2 ? 2 : 1;
+            return new JsonResult(new { success = true, wheelMode = wm, radixInfo = BuildRadixInfo(radix, hsName) });
+        }
+
+        public async Task<IActionResult> OnGetSaveWheelModeAsync(int urdId, int wheelMode)
+        {
+            var mode = wheelMode == 2 ? 2 : 1;
+            if (urdId > 0)
+            {
+                await _userRadixDataService.SaveWheelModeAsync(urdId, mode);
+            }
+            HttpContext.Session.SetInt32("LastWheelMode", mode);
+            Response.Cookies.Append("MCA_WheelMode", mode.ToString(), new CookieOptions
+            {
+                Expires = DateTimeOffset.UtcNow.AddYears(1),
+                HttpOnly = false,
+                IsEssential = true,
+                SameSite = SameSiteMode.Lax
+            });
+            return new JsonResult(new { success = true, wheelMode = mode });
         }
     }
 

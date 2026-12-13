@@ -79,6 +79,8 @@
             <option value="5" selected>v5</option>
         </select>
 
+        <button id="wheelModeToggle" type="button" class="btn btn-sm btn-outline-secondary" title="@Model.GetLabel(17, 34)">@Model.GetLabel(17, 32)</button>
+
         <button id="aspectToggle"      class="btn btn-sm btn-outline-secondary" title="@Model.GetLabel(17, 5)">☌</button>
         <button id="houseAspectLinesToggle" class="btn btn-sm btn-outline-secondary" title="@Model.GetLabel(17, 18)"><i class="bi bi-house-door-fill"></i> <img src="/IMAGE/HOROSCOPE/ASPECTS/Conjunction.svg" width="13" height="13" style="vertical-align:text-bottom;"></button>
         @if (isPopup)
@@ -151,7 +153,7 @@
                 </div>
             }
             <iframe id="chartFrame" class="cw-frame"
-                    src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber"></iframe>
+                    src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber&wheelMode=@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")"></iframe>
         </div>
         @if (!isPopup)
         {
@@ -425,6 +427,10 @@
         if (setResp.ok) {
             try {
                 var setJson = await setResp.json();
+                if (setJson && setJson.wheelMode) {
+                    _wheelMode = (setJson.wheelMode === 2) ? 'zodiac' : 'equal';
+                    _updateWheelModeBtn();
+                }
                 if (setJson && setJson.radixInfo) {
                     _radixInfoData = setJson.radixInfo;
                     _renderRadixInfoCard(_radixInfoData);
@@ -433,7 +439,7 @@
         }
         await _loadSavedPositions(urdId);
         await _loadSavedPlanetPositions(urdId);
-        document.getElementById('chartFrame').src = '/HOROSCOPE/Chart_v' + version + '?frame=1&urdId=' + urdId + '&lng=' + _currentLng;
+        document.getElementById('chartFrame').src = '/HOROSCOPE/Chart_v' + version + '?frame=1&urdId=' + urdId + '&lng=' + _currentLng + '&wheelMode=' + _wheelMode;
     }
     document.getElementById('radixSelect')?.addEventListener('change', updateChart);
     document.getElementById('versionSelect').addEventListener('change', updateChart);
@@ -903,6 +909,36 @@
     var _extRadixInfoWin = null;
     var _disabledAspectPlanets = new Set();
     var _radixInfoData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BuildRadixInfo(Model.CurrentRadix, Model.CurrentHouseSystemName)));
+    @{
+        var _wty1 = Model.WheelTypes.FirstOrDefault(w => w.WTY_Number == 1);
+        var _wty2 = Model.WheelTypes.FirstOrDefault(w => w.WTY_Number == 2);
+    }
+    var _lblWheelEqual  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(_wty1?.WTY_Name ?? Model.GetLabel(17, 32)));
+    var _lblWheelZodiac = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(_wty2?.WTY_Name ?? Model.GetLabel(17, 33)));
+    var _descWheelEqual  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(_wty1?.WTY_Description ?? Model.GetLabel(17, 34)));
+    var _descWheelZodiac = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(_wty2?.WTY_Description ?? Model.GetLabel(17, 34)));
+    var _wheelMode = '@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")';
+    function _updateWheelModeBtn() {
+        var btn = document.getElementById('wheelModeToggle');
+        if (!btn) return;
+        btn.textContent = _wheelMode === 'zodiac' ? _lblWheelZodiac : _lblWheelEqual;
+        btn.title = _wheelMode === 'zodiac' ? _descWheelZodiac : _descWheelEqual;
+        btn.classList.toggle('btn-primary', _wheelMode === 'zodiac');
+        btn.classList.toggle('btn-outline-secondary', _wheelMode !== 'zodiac');
+    }
+    _updateWheelModeBtn();
+    document.getElementById('chartFrame')?.addEventListener('load', function () {
+        this.contentWindow?.postMessage({ type: 'setWheelMode', mode: _wheelMode }, '*');
+    });
+    document.getElementById('wheelModeToggle')?.addEventListener('click', function () {
+        _wheelMode = (_wheelMode === 'zodiac') ? 'equal' : 'zodiac';
+        _updateWheelModeBtn();
+        document.getElementById('chartFrame')?.contentWindow?.postMessage({ type: 'setWheelMode', mode: _wheelMode }, '*');
+        var urdId = parseInt(document.getElementById('radixSelect')?.value || 0);
+        var modeInt = (_wheelMode === 'zodiac') ? 2 : 1;
+        fetch('?handler=SaveWheelMode&urdId=' + urdId + '&wheelMode=' + modeInt).catch(function () {});
+    });
+
     var _lblAspectsTitle = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 1)));
     var _lblNoAspects = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 2)));
     var _lblPlanetsHdr = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(18, 1)));
