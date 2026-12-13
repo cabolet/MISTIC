@@ -95,10 +95,15 @@
                     </button>
                 </div>
 
-                <!-- Print Button -->
-                <button class="btn btn-primary btn-sm" onclick="printMatrix()">
-                    <i class="bi bi-printer"></i> @Model.GetLabel(14, 10)
-                </button>
+                <!-- Print & Help Buttons -->
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-primary btn-sm" onclick="printMatrix()">
+                        <i class="bi bi-printer"></i> @Model.GetLabel(14, 10)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" onclick="_openLcmHelp(4)" title="Help">
+                        <i class="bi bi-question-circle"></i>
+                    </button>
+                </div>
             </div>
 
             <!-- Radix Info Header -->
@@ -267,6 +272,7 @@ else if (cell != null && !string.IsNullOrEmpty(cell.AspectSymbol))
     }
 </div>
 
+<script src="/js/lcm-help.js"></script>
 <script>
     const _isPopupMode = @(isPopup ? "true" : "false");
 

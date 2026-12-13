@@ -1,6 +1,6 @@
 ﻿# LIVE PROJECT STATUS — MCA MISTIC (`MCA_HOROSCOPE_CS` / `MCA_Shared`)
 
-**Laatste update:** 2026-12-13 01:30
+**Laatste update:** 2026-12-13 16:17
 **Actieve branch / repositories:**
 - Web/C#: `D:\GIT\GIT-PROJECTS\WEB\WWWROOT`
 - SQL: `D:\GIT\MISTIC_SQL` (`LCM_MISTIC`, `MCA_HOROSCOPE_CS`)
@@ -38,6 +38,9 @@
   - `OllamaService.cs` (`MCA_Shared`) en `HoroscopeAnalysisContextService.cs` (`MCA_HOROSCOPE_CS`) gekoppeld aan het eigen Ollama-model `mca-astro` (`temperature: 0.2`, strikte `OUTPUT_LANGUAGE`).
   - Versiebeheer en SQL-opslag via `[HOR].[tbl_CAR_ChartAnalyseResults]` en `[HOR].[prc_HOR_CAR_ChartAnalyseResults]`.
   - Compacte popups (`?popup=1`) voor `Chart_Wrapper` (met losse `Aspects` en `Planets/Houses` child-popups + auto-close), `Chart_v5` en `AspectMatrix` (tweerichtings zoom/scroll).
+  - Aspects-popup uitgebreid met planeet-naar-huis aspecten (`ASC`, `MC`, `H2..H12`), Excel-achtige kolomsortering (`↕`/`▲`/`▼`), `Alles / Wis` en `Objecten` (`Pl.1`) bulk-selectie, en een `H Lijnen`-toggle in de Chart-header.
+  - Planets/Houses-popup uitgebreid met aspect-zichtbaarheid checkboxes (harde override voor fictieve punten en planeten op alle aspectlijnen).
+  - Alle popups (`Chart`, `Aspects`, `Planets/Houses`, `Aspect Matrix`, `City Search`) voorzien van een **`?`** Help-knop die een losse Help-popup opent vanuit `[LCM_MISTIC].[dbo].[tbl_HLP_Helptext]` (`LcmService.GetHelpTextAsync` + `/api/lcm/help`).
   - Nieuw project `MCA_ASTRO_Desktop` (.NET 10 WinForms + `Microsoft.Web.WebView2`): opent `https://localhost:59850` (met automatische fallback naar `https://mca-astro.cabolet.net`) zonder browserframes of adresbalk.
 
 - **Lokale Astrology LLM Server (Proxmox):**
@@ -70,5 +73,5 @@
 
 - **Werkstation / Visual Studio:** Lokaal testen op `localhost` (Visual Studio), build met `-p:SolutionDir="D:\GIT\GIT-PROJECTS\WEB\WWWROOT\\"`.
 - **SQL Server:** `win2022\SQL25` (databases `MCA_HOROSCOPE_CS`, `LCM_MISTIC`, `MCA_SHARED`, `sqlcmd` altijd met `-f 65001`).
-- **Productieserver (`win2022`):** IIS site `MCA-ASTRO.Cabolet.net` (`W:\WEB\WWWROOT\MCA-ASTRO`), publish staging in `D:\PUBLISH\MISTIC_SHARED`.
+- **Productieserver (`win2022`):** IIS site `MCA-ASTRO.Cabolet.net` (`W:\WEB\WWWROOT\MCA-ASTRO`), publish staging in `D:\PUBLISH\MISTIC_SHARED` en UNC staging op `\\win2022\MCA-DEPLOY\MCA-ASTRO` (`Deploy-MCA-ASTRO.ps1`).
 - **LLM Server:** Proxmox LXC `103` (`192.168.4.40`, Ollama `11434`, Open WebUI `3000`).

@@ -69,6 +69,7 @@
         </select>
 
         <button id="aspectToggle"      class="btn btn-sm btn-outline-secondary" title="@Model.GetLabel(17, 5)">☌</button>
+        <button id="houseAspectLinesToggle" class="btn btn-sm btn-outline-secondary" title="@Model.GetLabel(17, 18)">@Model.GetLabel(17, 17)</button>
         @if (isPopup)
         {
             <button id="planetsHousesToggle" class="btn btn-sm btn-outline-secondary" title="@Model.GetLabel(18, 1) / @Model.GetLabel(18, 4)">☉ H</button>
@@ -108,6 +109,7 @@
                 <input class="form-check-input asp-type-chk mt-1" type="checkbox" value="135" checked>
             </label>
         </div>
+        <button type="button" class="btn btn-sm btn-outline-info ms-1" onclick="_openLcmHelp(5)" title="Help"><i class="bi bi-question-circle"></i></button>
     </div>
 
     <div class="cw-body">
@@ -137,16 +139,22 @@
      style="display:none;position:fixed;left:10px;top:55px;width:315px;
             max-height:calc(100vh - 120px);overflow-y:auto;background:#fff;
             border:1px solid #ccc;border-radius:6px;box-shadow:3px 4px 16px rgba(0,0,0,.25);z-index:1000;">
-    <div style="display:flex;justify-content:space-between;align-items:center;
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;
                 padding:5px 8px;background:#f0f0f0;border-bottom:1px solid #ddd;
                 font-weight:bold;font-size:12px;border-radius:6px 6px 0 0;">
         <span>@Model.GetPopupLabel(20, 1)</span>
-        <button id="aspectClose" style="border:none;background:none;cursor:pointer;font-size:16px;line-height:1">×</button>
+        <div style="display:flex;align-items:center;gap:3px;">
+            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" style="font-size:10px;" onclick="_bulkToggleAspects('all')">@Model.GetPopupLabel(20, 10)</button>
+            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size:10px;" onclick="_bulkToggleAspects('planets')">@Model.GetPopupLabel(20, 11)</button>
+            <button type="button" onclick="_openLcmHelp(5002)" title="Help" style="border:1px solid #0dcaf0;background:#fff;color:#087990;border-radius:3px;font-size:10px;padding:0 5px;cursor:pointer;line-height:1.4;">?</button>
+            <button id="aspectClose" style="border:none;background:none;cursor:pointer;font-size:16px;line-height:1;margin-left:2px;">×</button>
+        </div>
     </div>
     <div id="aspectList"></div>
 </div>
 
 @Html.AntiForgeryToken()
+<script src="/js/lcm-help.js"></script>
 <script>
     var _savedHousePositions  = @Html.Raw(Model.SavedHouseTipPositionsJson);
     var _savedPlanetPositions = @Html.Raw(Model.SavedPlanetTipPositionsJson);
@@ -572,7 +580,27 @@
         var d = ((lon%360)+360)%360, dg=Math.floor(d%30), mn=Math.floor((d%1)*60), sc=Math.floor(((d%1)*60-mn)*60);
         return dg+'\u00b0'+String(mn).padStart(2,'0')+"'"+String(sc).padStart(2,'0')+'"';
     }
+    function _isHouseKey(name) {
+        return typeof name === 'string' && /^H\d+$/.test(name);
+    }
+    function _houseDisplayLabel(name) {
+        if (name === 'H1') return 'ASC';
+        if (name === 'H10') return 'MC';
+        return name;
+    }
+    function _getAspectObjLon(name, pl, cu) {
+        if (pl && pl[name]) return pl[name][0];
+        if (_isHouseKey(name) && Array.isArray(cu)) {
+            var idx = parseInt(name.substring(1), 10) - 1;
+            if (idx >= 0 && idx < cu.length) return cu[idx];
+        }
+        return null;
+    }
     function _aspImg(name) {
+        if (_isHouseKey(name)) {
+            var disp = _houseDisplayLabel(name);
+            return '<span style="display:inline-block;min-width:24px;text-align:center;font-size:10px;font-weight:700;color:#1f4e79;background:#eef5fc;border:1px solid #b8d4f0;border-radius:3px;padding:0 3px;">' + disp + '</span>';
+        }
         var n=_plImgMap[name];
         return n ? '<img src="'+_aspImgP+n+'.svg" width="16" height="16">' : name;
     }
@@ -581,68 +609,200 @@
         return '<img src="'+_aspImgA+asp.img+'" width="16" height="16" style="vertical-align:middle" '+
                'onerror="this.style.display=\'none\';this.insertAdjacentHTML(\'afterend\',\'<span style=\\\'font-size:13px;font-weight:bold;color:'+asp.color+'\\\'>'+asp.sym+'</span>\')">';
     }
+
+    var _lblColBase   = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 3)));
+    var _lblColSign   = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 4)));
+    var _lblColPos    = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 5)));
+    var _lblColHouse  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 6)));
+    var _lblColAspect = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 7)));
+    var _lblColOrb    = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 8)));
+    var _lblColTarget = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 9)));
+    var _lblBtnAll    = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 10)));
+    var _lblBtnObj    = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 11)));
+    var _lblBtnHouse  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 12)));
+
+    var _aspectSortCol = -1;
+    var _aspectSortDir = 'asc';
+    var _selectedAspectPairs = new Set();
+    var _lastRenderedAspectRows = [];
+
+    window._bulkToggleAspects = function(mode) {
+        if (!_lastRenderedAspectRows.length) return;
+        if (mode === 'all') {
+            if (_selectedAspectPairs.size > 0) {
+                _selectedAspectPairs.clear();
+            } else {
+                _lastRenderedAspectRows.forEach(function(r) { _selectedAspectPairs.add(_aspectPairKey(r.n1, r.n2)); });
+            }
+        } else if (mode === 'planets' || mode === 'houses') {
+            var matchByPl1 = (mode === 'planets');
+            var selectedKeys = new Set();
+            _lastRenderedAspectRows.forEach(function(r) {
+                if (_selectedAspectPairs.has(_aspectPairKey(r.n1, r.n2))) {
+                    selectedKeys.add(matchByPl1 ? r.n1 : r.n2);
+                }
+            });
+            if (selectedKeys.size === 0) return;
+            var subset = _lastRenderedAspectRows.filter(function(r) {
+                return selectedKeys.has(matchByPl1 ? r.n1 : r.n2);
+            });
+            var allSel = subset.length > 0 && subset.every(function(r) { return _selectedAspectPairs.has(_aspectPairKey(r.n1, r.n2)); });
+            subset.forEach(function(r) {
+                var k = _aspectPairKey(r.n1, r.n2);
+                if (allSel) _selectedAspectPairs.delete(k);
+                else _selectedAspectPairs.add(k);
+            });
+        }
+        document.getElementById('chartFrame')?.contentWindow
+            .postMessage({ type: 'setHighlightedAspects', pairs: Array.from(_selectedAspectPairs) }, '*');
+        renderAspects();
+        if (_extAspectWin && !_extAspectWin.closed) _renderExternalAspectsWindow();
+    };
+
+    function _aspectPairKey(p1, p2) {
+        return [p1, p2].sort().join('|');
+    }
+
+    function _objSortRank(name) {
+        var idx = PO.indexOf(name);
+        if (idx >= 0) return idx;
+        if (_isHouseKey(name)) return 100 + parseInt(name.substring(1), 10);
+        return 999;
+    }
+
     function renderAspects() {
         if (!_chartData) {
             document.getElementById('aspectList').innerHTML = '<div style="padding:8px;color:#888">Wacht op chart data...</div>';
             return;
         }
         var pl=_chartData.planets, cu=_chartData.cusps, names=Object.keys(pl);
-        var html='<table><tbody>';
+        var rows = [];
         if (Array.isArray(_chartData.validAspects) && _chartData.validAspects.length > 0) {
             var seenAsp = {};
             _chartData.validAspects.forEach(function(va) {
                 var n1 = va.p1, n2 = va.p2;
-                if (!pl[n1] || !pl[n2]) return;
-                var pairKey = [n1, n2].sort().join('|');
+                var l1 = _getAspectObjLon(n1, pl, cu), l2 = _getAspectObjLon(n2, pl, cu);
+                if (l1 === null || l2 === null) return;
+                var pairKey = _aspectPairKey(n1, n2);
                 if (seenAsp[pairKey]) return;
                 seenAsp[pairKey] = true;
 
-                var l1 = pl[n1][0], l2 = pl[n2][0];
-                var si1 = Math.floor(((l1%360)+360)%360/30), si2 = Math.floor(((l2%360)+360)%360/30);
+                var d1 = ((l1%360)+360)%360, d2 = ((l2%360)+360)%360;
+                var si1 = Math.floor(d1/30), si2 = Math.floor(d2/30);
+                var h1Num = _isHouseKey(n1) ? 0 : getHouse(l1, cu);
+                var h2Num = _isHouseKey(n2) ? 0 : getHouse(l2, cu);
                 var orb = Number(va.orb) || 0;
-                var orbColor = orb<1?'#27ae60':orb<3?'#e67e22':'#e74c3c';
                 var asp = _aspDefs.find(function(a) { return a.degree === va.degree; }) || { name: va.aspect, degree: va.degree };
-                html+='<tr class="aspect-row" data-p1="'+n1+'" data-p2="'+n2+'" style="cursor:pointer;"><td>'+_aspImg(n1)+'</td><td>'+_aspSignImg(si1)+'</td><td>'+_aspCoord(l1)+'</td>'+
-                      '<td class="asp-h">H'+getHouse(l1,cu)+'</td>'+
-                      '<td style="text-align:center">'+_aspAspImg(asp)+'</td>'+
-                      '<td style="text-align:center;font-size:9px;font-weight:bold;color:'+orbColor+'">'+orb.toFixed(1)+'\u00b0</td>'+
-                      '<td>'+_aspImg(n2)+'</td><td>'+_aspSignImg(si2)+'</td><td>'+_aspCoord(l2)+'</td>'+
-                      '<td class="asp-h">H'+getHouse(l2,cu)+'</td></tr>';
+                rows.push({
+                    n1: n1, n2: n2, l1: l1, l2: l2,
+                    si1: si1, si2: si2, pos1: d1 % 30, pos2: d2 % 30,
+                    h1Num: h1Num, h2Num: h2Num,
+                    h1Text: h1Num ? ('H' + h1Num) : '',
+                    h2Text: h2Num ? ('H' + h2Num) : '',
+                    asp: asp, aspDeg: Number(va.degree) || 0, orb: orb
+                });
             });
         } else {
             for (var i=0;i<names.length;i++) for (var j=i+1;j<names.length;j++) {
                 var n1=names[i],n2=names[j],l1=pl[n1][0],l2=pl[n2][0];
-                var s1=Math.floor(((l1%360)+360)%360/30), s2=Math.floor(((l2%360)+360)%360/30);
+                var d1=((l1%360)+360)%360, d2=((l2%360)+360)%360;
+                var s1=Math.floor(d1/30), s2=Math.floor(d2/30);
                 var sDiff=Math.abs(s1-s2); if (sDiff>6) sDiff=12-sDiff;
-                var diff=Math.abs(((l1%360)+360)%360-((l2%360)+360)%360);
+                var diff=Math.abs(d1-d2);
                 if (diff>180) diff=360-diff;
                 for (var k=0;k<_aspDefs.length;k++) {
                     var asp=_aspDefs[k];
                     if (asp.degree % 30 === 0 && sDiff * 30 !== asp.degree) continue;
                     if (Math.abs(diff-asp.degree)<=asp.orbit) {
-                        var si1=s1, si2=s2;
-                        var orb=Math.abs(diff-asp.degree);
-                        var orbColor=orb<1?'#27ae60':orb<3?'#e67e22':'#e74c3c';
-                        html+='<tr class="aspect-row" data-p1="'+n1+'" data-p2="'+n2+'" style="cursor:pointer;"><td>'+_aspImg(n1)+'</td><td>'+_aspSignImg(si1)+'</td><td>'+_aspCoord(l1)+'</td>'+
-                              '<td class="asp-h">H'+getHouse(l1,cu)+'</td>'+
-                              '<td style="text-align:center">'+_aspAspImg(asp)+'</td>'+
-                              '<td style="text-align:center;font-size:9px;font-weight:bold;color:'+orbColor+'">'+orb.toFixed(1)+'\u00b0</td>'+
-                              '<td>'+_aspImg(n2)+'</td><td>'+_aspSignImg(si2)+'</td><td>'+_aspCoord(l2)+'</td>'+
-                              '<td class="asp-h">H'+getHouse(l2,cu)+'</td></tr>';
+                        var h1Num = getHouse(l1, cu), h2Num = getHouse(l2, cu);
+                        rows.push({
+                            n1: n1, n2: n2, l1: l1, l2: l2,
+                            si1: s1, si2: s2, pos1: d1 % 30, pos2: d2 % 30,
+                            h1Num: h1Num, h2Num: h2Num,
+                            h1Text: 'H' + h1Num, h2Text: 'H' + h2Num,
+                            asp: asp, aspDeg: asp.degree, orb: Math.abs(diff-asp.degree)
+                        });
                         break;
                     }
                 }
             }
         }
+
+        if (_aspectSortCol >= 0) {
+            var dir = _aspectSortDir === 'desc' ? -1 : 1;
+            rows.sort(function(a, b) {
+                var va, vb;
+                switch (_aspectSortCol) {
+                    case 0: va = _objSortRank(a.n1); vb = _objSortRank(b.n1); break;
+                    case 1: va = a.si1; vb = b.si1; break;
+                    case 2: va = a.pos1; vb = b.pos1; break;
+                    case 3: va = a.h1Num; vb = b.h1Num; break;
+                    case 4: va = a.aspDeg; vb = b.aspDeg; break;
+                    case 5: va = a.orb; vb = b.orb; break;
+                    case 6: va = _objSortRank(a.n2); vb = _objSortRank(b.n2); break;
+                    case 7: va = a.si2; vb = b.si2; break;
+                    case 8: va = a.pos2; vb = b.pos2; break;
+                    case 9: va = a.h2Num; vb = b.h2Num; break;
+                    default: va = 0; vb = 0;
+                }
+                if (va < vb) return -1 * dir;
+                if (va > vb) return 1 * dir;
+                return a.orb - b.orb;
+            });
+        }
+
+        _lastRenderedAspectRows = rows;
+
+        function _th(colIdx, label) {
+            var arrow = _aspectSortCol === colIdx ? (_aspectSortDir === 'asc' ? ' ▲' : ' ▼') : ' ↕';
+            var activeStyle = _aspectSortCol === colIdx ? 'background:#e2ecf7;color:#0d47a1;' : '';
+            return '<th class="asp-sort-th" data-sort-col="'+colIdx+'" style="cursor:pointer;user-select:none;padding:3px 3px;background:#f8f9fa;border-bottom:2px solid #dee2e6;font-size:9.5px;white-space:nowrap;'+activeStyle+'">'+
+                   label+'<span style="font-size:8px;opacity:0.75;">'+arrow+'</span></th>';
+        }
+
+        var html = '<table><thead><tr>' +
+            _th(0, _lblColBase) + _th(1, _lblColSign) + _th(2, _lblColPos) + _th(3, _lblColHouse) +
+            _th(4, _lblColAspect) + _th(5, _lblColOrb) +
+            _th(6, _lblColTarget) + _th(7, _lblColSign) + _th(8, _lblColPos) + _th(9, _lblColHouse) +
+            '</tr></thead><tbody>';
+
+        rows.forEach(function(r) {
+            var orbColor = r.orb<1?'#27ae60':r.orb<3?'#e67e22':'#e74c3c';
+            var isSel = _selectedAspectPairs.has(_aspectPairKey(r.n1, r.n2));
+            var rowCls = 'aspect-row' + (isSel ? ' aspect-active' : '');
+            var rowStyle = 'cursor:pointer;' + (isSel ? 'background:#fff3cd;font-weight:700;' : '');
+            html += '<tr class="'+rowCls+'" data-p1="'+r.n1+'" data-p2="'+r.n2+'" style="'+rowStyle+'">'+
+                    '<td>'+_aspImg(r.n1)+'</td><td>'+_aspSignImg(r.si1)+'</td><td>'+_aspCoord(r.l1)+'</td>'+
+                    '<td class="asp-h">'+r.h1Text+'</td>'+
+                    '<td style="text-align:center">'+_aspAspImg(r.asp)+'</td>'+
+                    '<td style="text-align:center;font-size:9px;font-weight:bold;color:'+orbColor+'">'+r.orb.toFixed(1)+'\u00b0</td>'+
+                    '<td>'+_aspImg(r.n2)+'</td><td>'+_aspSignImg(r.si2)+'</td><td>'+_aspCoord(r.l2)+'</td>'+
+                    '<td class="asp-h">'+r.h2Text+'</td></tr>';
+        });
         html+='</tbody></table>';
         var listEl = document.getElementById('aspectList');
-        listEl.innerHTML = html || '<div style="padding:8px;color:#888">' + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 2))) + '</div>';
+        listEl.innerHTML = rows.length ? html : '<div style="padding:8px;color:#888">' + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 2))) + '</div>';
+
+        listEl.querySelectorAll('th.asp-sort-th').forEach(function (th) {
+            th.addEventListener('click', function () {
+                var col = parseInt(this.dataset.sortCol, 10);
+                if (_aspectSortCol === col) {
+                    _aspectSortDir = (_aspectSortDir === 'asc') ? 'desc' : 'asc';
+                } else {
+                    _aspectSortCol = col;
+                    _aspectSortDir = 'asc';
+                }
+                renderAspects();
+            });
+        });
 
         listEl.querySelectorAll('tr.aspect-row').forEach(function (row) {
             row.addEventListener('click', function () {
                 var p1 = this.dataset.p1;
                 var p2 = this.dataset.p2;
+                var pair = _aspectPairKey(p1, p2);
                 var active = !this.classList.contains('aspect-active');
+                if (active) _selectedAspectPairs.add(pair); else _selectedAspectPairs.delete(pair);
                 this.classList.toggle('aspect-active', active);
                 this.style.background = active ? '#fff3cd' : '';
                 this.style.fontWeight = active ? '700' : '';
@@ -655,6 +815,7 @@
     var _isPopupMode = @(isPopup ? "true" : "false");
     var _extAspectWin = null;
     var _extPlanetsWin = null;
+    var _disabledAspectPlanets = new Set();
     var _lblAspectsTitle = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 1)));
     var _lblNoAspects = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetPopupLabel(20, 2)));
     var _lblPlanetsHdr = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(18, 1)));
@@ -683,26 +844,65 @@
         return active;
     };
 
+    window._togglePlanetAspectEnabled = function(pName, enabled) {
+        if (enabled) _disabledAspectPlanets.delete(pName);
+        else _disabledAspectPlanets.add(pName);
+        document.getElementById('chartFrame')?.contentWindow
+            .postMessage({ type: 'setDisabledAspectPlanets', disabledPlanets: Array.from(_disabledAspectPlanets) }, '*');
+    };
+
     function _renderExternalAspectsWindow() {
         if (!_extAspectWin || _extAspectWin.closed) return;
         renderAspects();
         var bodyHtml = document.getElementById('aspectList')?.innerHTML || ('<div style="padding:8px;color:#888">' + _lblNoAspects + '</div>');
         var origin = window.location.origin;
         var doc = _extAspectWin.document;
+        var hdrHtml = '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin:0 0 6px 0;padding:4px 6px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;font-weight:bold;">' +
+            '<span>' + _lblAspectsTitle + '</span>' +
+            '<span style="display:inline-flex;gap:4px;align-items:center;">' +
+            '<button type="button" class="ext-asp-bulk" data-mode="all" style="font-size:10px;padding:1px 6px;border:1px solid #888;background:#fff;border-radius:3px;cursor:pointer;">' + _lblBtnAll + '</button>' +
+            '<button type="button" class="ext-asp-bulk" data-mode="planets" style="font-size:10px;padding:1px 6px;border:1px solid #0d6efd;color:#0d6efd;background:#fff;border-radius:3px;cursor:pointer;">' + _lblBtnObj + '</button>' +
+            '<button type="button" class="ext-asp-help" title="Help" style="font-size:10px;padding:1px 6px;border:1px solid #0dcaf0;color:#087990;background:#fff;border-radius:3px;cursor:pointer;font-weight:bold;">?</button>' +
+            '</span></div>';
         doc.open();
         doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + _lblAspectsTitle + '</title>' +
             '<base href="' + origin + '/">' +
             '<style>body{margin:0;padding:8px;font-family:"Segoe UI",sans-serif;background:#fff;font-size:11px;}' +
-            'h6{margin:0 0 6px 0;padding:4px 6px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;}' +
             'table{width:100%;border-collapse:collapse;font-size:10px;}' +
             'td{padding:3px 4px;border-bottom:1px solid #f0f0f0;vertical-align:middle;white-space:nowrap;}' +
             'tr:hover td{background:#f0f7ff;} .asp-h{color:#666;font-size:9px;}</style></head><body>' +
-            '<h6>' + _lblAspectsTitle + '</h6>' + bodyHtml + '\x3C/body>\x3C/html>');
+            hdrHtml + bodyHtml + '\x3C/body>\x3C/html>');
         doc.close();
+
+        doc.querySelectorAll('.ext-asp-help').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                window._openLcmHelp(5002, _extAspectWin);
+            });
+        });
+        doc.querySelectorAll('.ext-asp-bulk').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                window._bulkToggleAspects(this.dataset.mode);
+            });
+        });
+
+        doc.querySelectorAll('th.asp-sort-th').forEach(function (th) {
+            th.addEventListener('click', function () {
+                var col = parseInt(this.dataset.sortCol, 10);
+                if (_aspectSortCol === col) {
+                    _aspectSortDir = (_aspectSortDir === 'asc') ? 'desc' : 'asc';
+                } else {
+                    _aspectSortCol = col;
+                    _aspectSortDir = 'asc';
+                }
+                _renderExternalAspectsWindow();
+            });
+        });
 
         doc.querySelectorAll('tr.aspect-row').forEach(function (r) {
             r.addEventListener('click', function () {
+                var pair = _aspectPairKey(this.dataset.p1, this.dataset.p2);
                 var a = !this.classList.contains('aspect-active');
+                if (a) _selectedAspectPairs.add(pair); else _selectedAspectPairs.delete(pair);
                 this.classList.toggle('aspect-active', a);
                 this.style.background = a ? '#fff3cd' : '';
                 this.style.fontWeight = a ? '700' : '';
@@ -726,8 +926,12 @@
                 var coord = p.dg + '\u00b0' + String(p.mn).padStart(2,'0') + "'" + String(p.sc).padStart(2,'0') + '"' +
                     (spd < 0 ? ' <span style="color:#e74c3c;font-size:9px">℞</span>' : '');
                 var isPin = _pinnedPlanets.has(name);
+                var isAspOn = !_disabledAspectPlanets.has(name);
                 pRows += '<tr><td>' + pImg + '</td><td>' + siImg + '</td><td>' + coord + '</td><td><strong>H' + h + '</strong></td>' +
-                    '<td><button class="pin-p" data-planet="' + name + '" style="border:1px solid #e67e22;background:' + (isPin?'#e67e22':'none') + ';color:' + (isPin?'#fff':'#e67e22') + ';border-radius:3px;padding:0 4px;cursor:pointer">⊙</button></td></tr>';
+                    '<td style="white-space:nowrap;">' +
+                    '<button class="pin-p" data-planet="' + name + '" style="border:1px solid #e67e22;background:' + (isPin?'#e67e22':'none') + ';color:' + (isPin?'#fff':'#e67e22') + ';border-radius:3px;padding:0 4px;cursor:pointer">⊙</button>' +
+                    '<input type="checkbox" class="asp-planet-chk" data-planet="' + name + '" ' + (isAspOn ? 'checked' : '') + ' style="vertical-align:middle;margin-left:5px;cursor:pointer;" />' +
+                    '</td></tr>';
             });
             _chartData.cusps.forEach(function(lon, i) {
                 var p = sPos(lon);
@@ -748,16 +952,28 @@
             'th{background:#f8f9fa;padding:2px 3px;border-bottom:1px solid #dee2e6;text-align:left;}' +
             'td{padding:2px 3px;border-bottom:1px solid #f0f0f0;white-space:nowrap;}' +
             'tr:hover td{background:#f0f7ff;}</style></head><body>' +
-            '<h6>' + _lblPlanetsHdr + '</h6><table><thead><tr><th></th><th></th><th>' + _lblPosCol + '</th><th>' + _lblHCol + '</th><th></th></tr></thead><tbody>' + pRows + '</tbody></table>' +
+            '<h6 style="display:flex;justify-content:space-between;align-items:center;"><span>' + _lblPlanetsHdr + '</span>' +
+            '<button type="button" class="ext-pl-help" title="Help" style="font-size:10px;padding:0 5px;border:1px solid #0dcaf0;color:#087990;background:#fff;border-radius:3px;cursor:pointer;font-weight:bold;">?</button></h6>' +
+            '<table><thead><tr><th></th><th></th><th>' + _lblPosCol + '</th><th>' + _lblHCol + '</th><th></th></tr></thead><tbody>' + pRows + '</tbody></table>' +
             '<h6>' + _lblHousesHdr + '</h6><table><thead><tr><th>' + _lblHCol + '</th><th></th><th>' + _lblPosCol + '</th><th></th></tr></thead><tbody>' + cRows + '</tbody></table>' +
             '\x3C/body>\x3C/html>');
         doc.close();
 
+        doc.querySelectorAll('.ext-pl-help').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                window._openLcmHelp(5003, _extPlanetsWin);
+            });
+        });
         doc.querySelectorAll('.pin-p').forEach(function (b) {
             b.addEventListener('click', function () {
                 var a = window._togglePlanetFromPopup(this.dataset.planet);
                 this.style.background = a ? '#e67e22' : 'none';
                 this.style.color = a ? '#fff' : '#e67e22';
+            });
+        });
+        doc.querySelectorAll('.asp-planet-chk').forEach(function (chk) {
+            chk.addEventListener('change', function () {
+                window._togglePlanetAspectEnabled(this.dataset.planet, this.checked);
             });
         });
         doc.querySelectorAll('.pin-h').forEach(function (b) {
@@ -817,6 +1033,15 @@
         this.textContent = _aspectLinesHidden ? _linesHideLabel : _linesShowLabel;
         document.getElementById('chartFrame').contentWindow
             .postMessage({ type: 'toggleAspectLinesVisibility', hideNormal: _aspectLinesHidden }, '*');
+    });
+
+    var _showHouseAspects = false;
+    document.getElementById('houseAspectLinesToggle')?.addEventListener('click', function () {
+        _showHouseAspects = !_showHouseAspects;
+        this.classList.toggle('btn-warning', _showHouseAspects);
+        this.classList.toggle('btn-outline-secondary', !_showHouseAspects);
+        document.getElementById('chartFrame').contentWindow
+            .postMessage({ type: 'toggleHouseAspectLinesVisibility', showHouseAspects: _showHouseAspects }, '*');
     });
 
     function sendAspectTypeFilter() {

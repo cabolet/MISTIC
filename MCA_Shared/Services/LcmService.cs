@@ -146,5 +146,47 @@ namespace MCA_Shared.Services
 
             return 1;
         }
+
+        /// <summary>
+        /// Loads help text from [dbo].[tbl_HLP_Helptext] for the requested language, falling back to English (1) if not yet translated.
+        /// </summary>
+        public async Task<(string Title, string Html)> GetHelpTextAsync(int projectId, int formId, int languageId, int labelId = 0)
+        {
+            try
+            {
+                var connStr = ConnectionHelper.GetConnectionString(_configuration, "LCM_MISTIC", _logger);
+                await using var connection = new SqlConnection(connStr);
+                await connection.OpenAsync();
+
+                const string sql = @"
+                    SELECT TOP 1 HLP_Title, HLP_Text
+                    FROM [dbo].[tbl_HLP_Helptext]
+                    WHERE HLP_PRJ_ID = @PrjId
+                      AND HLP_FRM_ID = @FrmId
+                      AND ISNULL(HLP_LAB_ID, 0) = @LabId
+                      AND HLP_LNG_ID IN (@LngId, 1)
+                    ORDER BY CASE WHEN HLP_LNG_ID = @LngId THEN 0 ELSE 1 END, HLP_ID DESC";
+
+                await using var cmd = new SqlCommand(sql, connection);
+                cmd.Parameters.AddWithValue("@PrjId", projectId);
+                cmd.Parameters.AddWithValue("@FrmId", formId);
+                cmd.Parameters.AddWithValue("@LabId", labelId);
+                cmd.Parameters.AddWithValue("@LngId", languageId);
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
+                {
+                    var title = reader.IsDBNull(0) ? string.Empty : reader.GetString(0);
+                    var text = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                    return (title, text);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading LCM help text for PRJ={PrjId}, FRM={FrmId}, LNG={LngId}", projectId, formId, languageId);
+            }
+
+            return ($"[Help #{formId} missing in LCM]", $"<p>[Help text for Form {formId} is missing in tbl_HLP_Helptext]</p>");
+        }
     }
 }

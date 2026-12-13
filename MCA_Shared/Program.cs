@@ -318,4 +318,11 @@ app.MapGet("/", context =>
     return Task.CompletedTask;
 });
 
+app.MapGet("/api/lcm/help", async (HttpContext ctx, MCA_Shared.Services.LcmService lcm, int prj = 1, int frm = 0, int lab = 0, int? lng = null) =>
+{
+    var resolvedLng = MCA_Shared.Services.LcmService.ResolveLanguageId(ctx, lng);
+    var (title, html) = await lcm.GetHelpTextAsync(prj, frm, resolvedLng, lab);
+    return Results.Json(new { title, html });
+});
+
 app.Run();

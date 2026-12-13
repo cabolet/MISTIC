@@ -52,3 +52,10 @@
 
 ### 3. Productie-deploy
 - `Release`-publish naar `D:\PUBLISH\MISTIC_SHARED` en uitrol naar `win2022` (`W:\WEB\WWWROOT\MCA-ASTRO` / `https://mca-astro.cabolet.net`) succesvol afgerond.
+
+### 4. Aspects, Planets/Houses & Help Popups (`tbl_HLP_Helptext`)
+- Planeet-naar-huis aspecten (`APN 101..112` met **`ASC`** voor huis 1 en **`MC`** voor huis 10) toegevoegd aan `Chart_v5.cshtml(.cs)` en de Aspects-popup in `Chart_Wrapper.cshtml`, inclusief een **`H Lijnen`**-togglebutton.
+- Excel-achtige kolomsortering (`↕`/`▲`/`▼`), **`Alles / Wis`**-knop en **`Objecten`** (`Pl.1`) bulk-selectie toegevoegd aan de Aspects-popup.
+- Planets/Houses-popup voorzien van checkboxes om planeten of fictieve punten (zoals Chiron, Maansknopen, Gelukspunt) hard uit te sluiten van alle aspectlijnen.
+- `[LCM_MISTIC].[dbo].[tbl_HLP_Helptext]` gevuld met Engelstalige helpteksten voor Forms `4`, `5`, `1002`, `5002` en `5003` (`SEED_LCM_HLP_Popups.sql`), ontsloten via `LcmService.GetHelpTextAsync`, `/api/lcm/help` en `lcm-help.js` (opent als losse Help-popup naast elk scherm).
+- Nieuwe Release-bundel klaargezet op `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle` voor `Deploy-MCA-ASTRO.ps1`.

@@ -380,19 +380,32 @@
     const planetMap = {};
     planetsList.forEach(p => { planetMap[p.key] = p; });
 
+    function getAspectEndpoint(key) {
+        if (planetMap[key]) return { key, name: planetMap[key].name, deg: planetMap[key].exactDeg, isHouse: false };
+        if (typeof key === 'string' && /^H\d+$/.test(key)) {
+            const hNum = parseInt(key.substring(1), 10);
+            if (hNum >= 1 && hNum <= 12) {
+                const dispName = hNum === 1 ? 'ASC' : hNum === 10 ? 'MC' : key;
+                return { key, name: dispName, deg: (hNum - 1) * 30, isHouse: true };
+            }
+        }
+        return null;
+    }
+
     if (Array.isArray(validAspects) && validAspects.length > 0) {
         // Use authoritative validated aspects from tbl_HOR_UHA_UserHoroscopeAspects (UHA_IsValidAspect = 1)
         const drawnPairs = new Set();
         validAspects.forEach(va => {
-            const p1 = planetMap[va.p1];
-            const p2 = planetMap[va.p2];
+            const p1 = getAspectEndpoint(va.p1);
+            const p2 = getAspectEndpoint(va.p2);
             if (!p1 || !p2) return;
             const pairKey = [p1.key, p2.key].sort().join('|');
             if (drawnPairs.has(pairKey)) return;
             drawnPairs.add(pairKey);
 
-            const pt1 = polar(R_ASPECT, p1.exactDeg);
-            const pt2 = polar(R_ASPECT, p2.exactDeg);
+            const isHouseAsp = p1.isHouse || p2.isHouse;
+            const pt1 = polar(R_ASPECT, p1.deg);
+            const pt2 = polar(R_ASPECT, p2.deg);
             const isMinor = (va.degree !== 0 && va.degree !== 60 && va.degree !== 90 && va.degree !== 120 && va.degree !== 180);
             const palette = getAspectPalette(va.degree, '#888888');
             const origWidth = isMinor ? 0.9 : 1.4;
@@ -402,6 +415,8 @@
                 'stroke-width': origWidth,
                 'stroke-opacity': 0.75,
                 'stroke-dasharray': isMinor ? '4,3' : 'none',
+                'display': isHouseAsp ? 'none' : 'inline',
+                'data-is-house-aspect': isHouseAsp ? '1' : '0',
                 'data-p1': p1.key,
                 'data-p2': p2.key,
                 'data-degree': va.degree,
@@ -524,12 +539,31 @@
     }
 
     const highlightedPlanets = new Set();
+    const pinnedHouses = new Set();
     const highlightedAspects = new Set();
     let hideNormalAspects = false;
+    let showHouseAspects = false;
     let enabledAspectDegrees = new Set([0, 30, 45, 60, 90, 120, 135, 150, 180]);
+    let disabledAspectPlanets = new Set();
 
     function aspectPairKey(a, b) {
         return [a, b].sort().join('|');
+    }
+
+    function applyHouseHighlightVisual(h, active) {
+        const line = document.getElementById(`cusp-line-${h}`);
+        const lbl  = document.getElementById(`cusp-label-${h}`);
+        if (line) {
+            const origW = parseFloat(line.getAttribute('data-orig-width')) || 1.1;
+            const origS = line.getAttribute('data-orig-stroke') || '#374151';
+            line.setAttribute('stroke-width', active ? (origW * 2).toFixed(2) : origW);
+            line.setAttribute('stroke', active ? '#e67e22' : origS);
+        }
+        if (lbl) {
+            const origF = lbl.getAttribute('data-orig-fill') || '#1f2937';
+            lbl.style.fill = active ? '#e67e22' : origF;
+            lbl.style.fontWeight = active ? '800' : '';
+        }
     }
 
     function applyPlanetHighlightVisual(key, active) {
@@ -555,15 +589,24 @@
             if (b) aspectEndpointPlanets.add(b);
         });
 
-        // Update planet visuals (either explicitly toggled OR part of a toggled aspect row)
+        // Update planet and house visuals (either explicitly toggled OR part of a toggled aspect row)
         planetsList.forEach(p => {
             const active = highlightedPlanets.has(p.key) || aspectEndpointPlanets.has(p.key);
             applyPlanetHighlightVisual(p.key, active);
         });
+        for (let h = 1; h <= 12; h++) {
+            const active = pinnedHouses.has(h) || aspectEndpointPlanets.has(`H${h}`);
+            applyHouseHighlightVisual(h, active);
+        }
 
         aspectLines.forEach(line => {
             const p1 = line.getAttribute('data-p1');
             const p2 = line.getAttribute('data-p2');
+            if (disabledAspectPlanets.has(p1) || disabledAspectPlanets.has(p2)) {
+                line.setAttribute('display', 'none');
+                return;
+            }
+            const isHouseAsp = line.getAttribute('data-is-house-aspect') === '1';
             const origW = parseFloat(line.getAttribute('data-orig-width')) || 1.4;
             const origC = line.getAttribute('data-orig-color') || '#888888';
             const intC  = line.getAttribute('data-intense-color') || origC;
@@ -571,7 +614,7 @@
             const degVal = parseFloat(line.getAttribute('data-degree'));
             const isTypeEnabled = isNaN(degVal) || enabledAspectDegrees.has(degVal);
 
-            const isPlanetPairMatch = hasTwoOrMore && highlightedPlanets.has(p1) && highlightedPlanets.has(p2);
+            const isPlanetPairMatch = !isHouseAsp && hasTwoOrMore && highlightedPlanets.has(p1) && highlightedPlanets.has(p2);
             const isAspectRowMatch  = highlightedAspects.has(aspectPairKey(p1, p2));
             if (isPlanetPairMatch || isAspectRowMatch) {
                 line.setAttribute('display', 'inline');
@@ -579,7 +622,10 @@
                 line.setAttribute('stroke', intC);
                 line.setAttribute('stroke-opacity', '1');
             } else {
-                line.setAttribute('display', (hideNormalAspects || !isTypeEnabled) ? 'none' : 'inline');
+                const shouldShow = isHouseAsp
+                    ? (showHouseAspects && isTypeEnabled)
+                    : (!hideNormalAspects && isTypeEnabled);
+                line.setAttribute('display', shouldShow ? 'inline' : 'none');
                 line.setAttribute('stroke-width', origW);
                 line.setAttribute('stroke', origC);
                 line.setAttribute('stroke-opacity', '0.75');
@@ -602,19 +648,9 @@
         } else if (e.data.type === 'pinHouse') {
             const h = e.data.house;
             const active = !!e.data.active;
-            const line = document.getElementById(`cusp-line-${h}`);
-            const lbl  = document.getElementById(`cusp-label-${h}`);
-            if (line) {
-                const origW = parseFloat(line.getAttribute('data-orig-width')) || 1.1;
-                const origS = line.getAttribute('data-orig-stroke') || '#374151';
-                line.setAttribute('stroke-width', active ? (origW * 2).toFixed(2) : origW);
-                line.setAttribute('stroke', active ? '#e67e22' : origS);
-            }
-            if (lbl) {
-                const origF = lbl.getAttribute('data-orig-fill') || '#1f2937';
-                lbl.style.fill = active ? '#e67e22' : origF;
-                lbl.style.fontWeight = active ? '800' : '';
-            }
+            if (active) pinnedHouses.add(h);
+            else pinnedHouses.delete(h);
+            updateAspectHighlights();
         } else if (e.data.type === 'highlightPlanet') {
             const key = e.data.planet;
             const active = !!e.data.active;
@@ -626,11 +662,23 @@
             if (e.data.active) highlightedAspects.add(pair);
             else highlightedAspects.delete(pair);
             updateAspectHighlights();
+        } else if (e.data.type === 'setHighlightedAspects') {
+            highlightedAspects.clear();
+            if (Array.isArray(e.data.pairs)) {
+                e.data.pairs.forEach(p => highlightedAspects.add(p));
+            }
+            updateAspectHighlights();
         } else if (e.data.type === 'toggleAspectLinesVisibility') {
             hideNormalAspects = !!e.data.hideNormal;
             updateAspectHighlights();
+        } else if (e.data.type === 'toggleHouseAspectLinesVisibility') {
+            showHouseAspects = !!e.data.showHouseAspects;
+            updateAspectHighlights();
         } else if (e.data.type === 'filterAspectTypes') {
             enabledAspectDegrees = new Set(Array.isArray(e.data.enabledDegrees) ? e.data.enabledDegrees : []);
+            updateAspectHighlights();
+        } else if (e.data.type === 'setDisabledAspectPlanets') {
+            disabledAspectPlanets = new Set(Array.isArray(e.data.disabledPlanets) ? e.data.disabledPlanets : []);
             updateAspectHighlights();
         }
     });

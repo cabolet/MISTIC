@@ -198,10 +198,17 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                     WHERE UHA_URD_ID = @URD_ID
                       AND UHA_IsValidAspect = 1
                       AND UHA_Base_APN_Number <= 15
-                      AND UHA_Target_APN_Number <= 15";
+                      AND (UHA_Target_APN_Number <= 15 OR (UHA_Target_APN_Number >= 101 AND UHA_Target_APN_Number <= 112))";
 
                 using var command = new SqlCommand(sql, connection);
                 command.Parameters.AddWithValue("@URD_ID", urdId);
+
+                static string? ResolveAspectObjectKey(int apn)
+                {
+                    if (AstroChartNames.TryGetValue(apn, out var pKey)) return pKey;
+                    if (apn >= 101 && apn <= 112) return $"H{apn - 100}";
+                    return null;
+                }
 
                 using var reader = await command.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
@@ -211,9 +218,9 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                     int uat  = reader.GetInt32(2);
                     double orb = reader.IsDBNull(3) ? 0.0 : Convert.ToDouble(reader.GetDecimal(3));
 
-                    if (AstroChartNames.TryGetValue(apn1, out var p1) &&
-                        AstroChartNames.TryGetValue(apn2, out var p2) &&
-                        uatMap.TryGetValue(uat, out var aspInfo))
+                    var p1 = ResolveAspectObjectKey(apn1);
+                    var p2 = ResolveAspectObjectKey(apn2);
+                    if (p1 != null && p2 != null && uatMap.TryGetValue(uat, out var aspInfo))
                     {
                         list.Add(new
                         {
