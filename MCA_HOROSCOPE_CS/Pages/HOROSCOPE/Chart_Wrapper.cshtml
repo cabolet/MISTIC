@@ -772,6 +772,7 @@
             var seenAsp = {};
             _chartData.validAspects.forEach(function(va) {
                 var n1 = va.p1, n2 = va.p2;
+                if (_isHouseKey(n1) && _isHouseKey(n2)) return;
                 var l1 = _getAspectObjLon(n1, pl, cu), l2 = _getAspectObjLon(n2, pl, cu);
                 if (l1 === null || l2 === null) return;
                 var pairKey = _aspectPairKey(n1, n2);

@@ -1,6 +1,6 @@
 ﻿# LIVE PROJECT STATUS — MCA MISTIC (`MCA_HOROSCOPE_CS` / `MCA_Shared`)
 
-**Laatste update:** 2026-12-13 19:56
+**Laatste update:** 2026-12-13 21:30
 **Actieve branch / repositories:**
 - Web/C#: `D:\GIT\GIT-PROJECTS\WEB\WWWROOT`
 - SQL: `D:\GIT\MISTIC_SQL` (`LCM_MISTIC`, `MCA_HOROSCOPE_CS`)
@@ -55,12 +55,17 @@
   - `[HOR].[prc_HOR_RadixData]`: `urd.URD_BirthCity = @URD_BirthCity` toegevoegd aan het `UPDATE`-statement (`CREATESCRIPT\FIX_prc_HOR_RadixData_BirthCity.sql`).
   - `Chart_v5.cshtml` & `Chart_Wrapper.cshtml(.cs)`: titelregel boven de radix verwijderd, SVG `viewBox` verruimd naar `15 45 930 870` voor volledige `ASC`/`DSC` graden, inklapbare **Birth Data** kaart (`#cwRadixCard`, ook in `popup=1` standaard ingeklapt) met live update bij wisselen van radix, `DD:MM:SS` coördinaten, aparte `GMT` (`hh:mm:ss`) regel, numerieke `Summertime`/`Zomertijd` (`0`/`1`) en `House System` (`Placidus`/`Koch`) via LCM (`SEED_LCM_FRM5_RadixInfo_GMT.sql`, `UPDATE_LCM_FRM5_RadixInfo_Summertime.sql`, `SEED_LCM_FRM5_RadixInfo_HouseSystem.sql`), en schakelbare wielmodus (`30° Huizen` ↔ `30° Dierenriem`) opgeslagen per radix in `URD_WheelMode` met meertalige definities in `[HOR].[tbl_WTY_WheelType]` (`CREATE_tbl_WTY_WheelType.sql`, `ADD_URD_WheelMode.sql`, `SEED_LCM_FRM5_WheelMode.sql`, gesynchroniseerd naar `D:\GIT\MISTIC_SQL`).
 
+  - `Planets.cshtml(.cs)`, `Aspects.cshtml(.cs)` & `AspectMatrix.cshtml`: omgezet naar dezelfde vaste 2-regelige layout als `Calculate.cshtml` (gecentreerde blauwe `.content-title`, naam-badge, compacte dropdown en actieknoppen; aparte scrollbare viewport; oude info-boxen en overbodige "loaded"-melding verwijderd).
+  - `Planets.cshtml` & `Aspects.cshtml`: alle kolommen sorteerbaar gemaakt (incl. numerieke sortering van huizen `101..112`, DMS-posities en tekens `1..12`), bold SVG-iconen zonder losse tekstnamen, en dubbele sticky tabelkop (`position: sticky` op `<th>` zonder `overflow-x: hidden`).
+  - Huis-naar-huis aspecten (`>= 101` onderling) expliciet uitgesloten in `Aspects.cshtml.cs`, `AspectMatrix.cshtml.cs`, `Chart_Wrapper.cshtml` en `Chart_v5.cshtml`.
+  - Release-bundel gepubliceerd naar `D:\PUBLISH\MISTIC_SHARED` en gestaged op `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle` voor uitrol met `Deploy-MCA-ASTRO.ps1`.
+
 ---
 
 ## 3. Directe Volgende Stappen
 
-1. **Productie-deploy naar `win2022` (`https://mca-astro.cabolet.net`):**
-   - Na lokaal testen op verzoek deployen naar `W:\WEB\WWWROOT\MCA-ASTRO`.
+1. **Productie-deploy afronden op `win2022` (`https://mca-astro.cabolet.net`):**
+   - `Deploy-MCA-ASTRO.ps1` uitvoeren op `win2022` en controleren op `https://mca-astro.cabolet.net`.
 2. **Database-opschoning (`tbl_HOR_URD_UserRadixData`):**
    - `URD_User` omzetten naar `URD_SAP_ID` (`GUD_ID` uit `[MCA_SHARED_CS].[SHA].[tbl_SHA_GUD_GlobalUserDB]`).
 3. **Nog niet gebouwde Horoscope Form (optioneel later):**

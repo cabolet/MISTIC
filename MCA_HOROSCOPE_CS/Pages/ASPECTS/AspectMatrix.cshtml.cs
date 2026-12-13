@@ -431,6 +431,9 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 				var basePlanet = aspect.UHA_Base_APN_Number;
 				var targetPlanet = aspect.UHA_Target_APN_Number;
 
+				// Houses never form aspects with other houses (only objects with house cusps)
+				if (basePlanet >= 101 && targetPlanet >= 101) continue;
+
 				// Check if base/target are in rows and columns
 				var baseInRows = grid.Planets.Any(p => p.PlanetNumber == basePlanet);
 				var targetInRows = grid.Planets.Any(p => p.PlanetNumber == targetPlanet);

@@ -200,6 +200,12 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
                     var targetApn = reader.GetInt32(reader.GetOrdinal("UHA_Target_APN_Number"));
                     var aspectSymbol = reader.IsDBNull(reader.GetOrdinal("UHA_AspectSymbol")) ? "" : reader.GetString(reader.GetOrdinal("UHA_AspectSymbol"));
 
+                    // ✅ FILTER: Houses never form aspects with other houses (only objects with objects or house cusps)
+                    if (baseApn >= 101 && targetApn >= 101)
+                    {
+                        continue;
+                    }
+
                     // ✅ FILTER: Skip inherente aspecten (ASC-DESC oppositie, MC-IC oppositie)
                     if (IsInherentAspect(baseApn, targetApn, aspectSymbol))
                     {

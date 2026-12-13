@@ -3,11 +3,24 @@
 @using MCA_HOROSCOPE_CS.Helpers
 @{
     Layout = "_Global_Layout";
-    ViewData["Title"] = Model.GetLabel(11, 1);
+    ViewData["Title"] = "";
     ViewData["Section"] = "HOROSCOPE";
+    ViewData["ProjectCSS"] = "HOROSCOPE/Layout_Horoscope?v=" + DateTime.Now.Ticks;
 }
 
 <style>
+    .aspects-scroll-body { padding-top: 0 !important; }
+    .aspects-table-container { overflow: visible !important; }
+    .aspects-table { margin-top: 0 !important; border-collapse: separate !important; border-spacing: 0 !important; }
+    .aspects-table thead tr:first-child th { position: sticky; top: 0; z-index: 20; background-color: #0066cc; color: #fff; }
+    .aspects-table thead tr.column-headers th { position: sticky; top: 32px; z-index: 19; background-color: #f8f9fa; box-shadow: inset 0 -2px 0 #dee2e6; user-select: none; }
+    @@media print {
+        .aspects-page-shell { position: static !important; overflow: visible !important; padding: 0 !important; }
+        .aspects-sticky-header { display: none !important; }
+        .aspects-scroll-body { overflow: visible !important; border: none !important; }
+        .aspects-table thead tr:first-child th,
+        .aspects-table thead tr.column-headers th { position: static !important; }
+    }
     /* ✅ Highlight animatie voor aspect vanuit AspectMatrix */
     @@keyframes aspectHighlightPulse {
         0%   { background-color: #ffc107; }
@@ -27,7 +40,7 @@
     }
 </style>
 
-<div class="container-fluid mt-2 px-2">
+<div class="aspects-page-shell" style="position: fixed; top: 56px; left: 220px; right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; padding: 10px 16px;">
     @if (Model.ErrorMessage != null)
     {
         <div class="alert alert-danger">
@@ -44,78 +57,59 @@
     }
     else
     {
-        <!-- Main Container -->
-        <div class="radix-container">
-            <!-- Radix Selection Dropdown -->
-            @if (Model.SavedRadixList.Any())
-            {
-                <div class="mb-3 p-3 border rounded bg-light">
-                    <label for="radixSelect" class="form-label fw-bold">
-                        <i class="bi bi-list-ul"></i> @Model.GetLabel(11, 5)
-                    </label>
-                    <select id="radixSelect" class="form-select" onchange="loadSelectedRadix(this.value)">
-                        <option value="">@Model.GetLabel(11, 6)</option>
-                        @foreach (var radix in Model.SavedRadixList)
-                        {
-                            var displayName = "";
-                            if (!string.IsNullOrEmpty(radix.URD_Name))
-                            {
-                                displayName = radix.URD_Name;
-                                if (!string.IsNullOrEmpty(radix.URD_MiddleName))
-                                    displayName += " " + radix.URD_MiddleName;
-                                if (!string.IsNullOrEmpty(radix.URD_LastName))
-                                    displayName += " " + radix.URD_LastName;
-                            }
-                            else if (!string.IsNullOrEmpty(radix.URD_LastName))
-                            {
-                                displayName = radix.URD_LastName;
-                            }
-                            else
-                            {
-                                displayName = Model.GetLabel(11, 7);
-                            }
+        var selectedFullName = string.Join(" ", new[] { Model.RadixData.URD_Name, Model.RadixData.URD_MiddleName, Model.RadixData.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        if (string.IsNullOrWhiteSpace(selectedFullName)) selectedFullName = Model.GetLabel(11, 7);
 
-                            var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
-                            if (!string.IsNullOrEmpty(radix.URD_BirthCity))
+        <!-- Fixed 2-Row Header (matching Calculate.cshtml / Planets.cshtml) -->
+        <div id="AspectsStickyHeader" class="aspects-sticky-header" style="flex-shrink: 0; background: #fff; padding: 6px 10px; border: 2px solid #333; border-bottom: 2px solid #dee2e6;">
+            <h2 class="content-title text-center mb-2" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                @Model.GetLabel(11, 1)
+            </h2>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-primary" style="font-size: 0.9rem; padding: 6px 10px;" title="URD_ID: @Model.RadixData.URD_ID">
+                    @selectedFullName
+                </span>
+
+                @if (Model.SavedRadixList.Any())
+                {
+                    <div class="d-flex align-items-center gap-1 ms-2">
+                        <label for="radixSelect" class="form-label mb-0 small fw-bold text-muted" style="white-space: nowrap;">@Model.GetLabel(11, 5):</label>
+                        <select id="radixSelect" class="form-select form-select-sm" onchange="loadSelectedRadix(this.value)" style="min-width: 230px; max-width: 300px;">
+                            <option value="">@Model.GetLabel(11, 6)</option>
+                            @foreach (var radix in Model.SavedRadixList)
                             {
-                                birthInfo += $" - {radix.URD_BirthCity}";
+                                var displayName = string.Join(" ", new[] { radix.URD_Name, radix.URD_MiddleName, radix.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                                if (string.IsNullOrWhiteSpace(displayName)) displayName = Model.GetLabel(11, 7);
+
+                                var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
+                                if (!string.IsNullOrEmpty(radix.URD_BirthCity)) birthInfo += $" - {radix.URD_BirthCity}";
+
+                                <option value="@radix.URD_ID" selected="@(radix.URD_ID == Model.RadixData.URD_ID)">
+                                    @displayName @birthInfo
+                                </option>
                             }
+                        </select>
+                    </div>
+                }
 
-                            var isSelected = Model.RadixData != null && radix.URD_ID == Model.RadixData.URD_ID;
-
-                            <option value="@radix.URD_ID" selected="@isSelected">
-                                @displayName @birthInfo
-                            </option>
-                        }
-                    </select>
-                </div>
-            }
-
-            <!-- Action Buttons -->
-            <div class="mb-2 p-2 d-flex justify-content-between align-items-center">
-                <div>
-                    <a href="/RADIX/Calculate" class="btn btn-primary btn-sm me-2">
+                <div class="d-flex align-items-center gap-1 ms-2">
+                    <a href="/RADIX/Calculate" class="btn btn-primary btn-sm">
                         <i class="bi bi-arrow-left"></i> @Model.GetLabel(11, 8)
                     </a>
-
-                    <button class="btn btn-primary btn-sm ms-2" onclick="printPDF()">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="printPDF()">
                         <i class="bi bi-printer"></i> @Model.GetLabel(11, 9)
                     </button>
                 </div>
 
-                <!-- Delete button rechts -->
-                <div>
-                    @if (Model.AreAspectsSaved)
-                    {
-                        <button id="deleteBtn" class="btn btn-primary btn-sm" onclick="deleteAspects()">
-                            <i class="bi bi-trash-fill"></i> @Model.GetLabel(11, 10)
-                        </button>
-                    }
-                </div>
+                @if (Model.AreAspectsSaved)
+                {
+                    <button type="button" id="deleteBtn" class="btn btn-danger btn-sm ms-auto" onclick="deleteAspects()">
+                        <i class="bi bi-trash-fill"></i> @Model.GetLabel(11, 10)
+                    </button>
+                }
             </div>
 
-            <!-- Message Container (ALTIJD aanwezig) -->
-            <div id="actionMessage" class="alert mb-2" style="min-height: 50px; @(Model.SuccessMessage == null && Model.ErrorMessage == null ? "display: none;" : "")" role="alert">
+            <div id="actionMessage" class="alert mt-2 mb-0" style="min-height: 36px; @(Model.SuccessMessage == null && Model.ErrorMessage == null ? "display: none;" : "")" role="alert">
                 @if (Model.ErrorMessage != null)
                 {
                     <i class="bi bi-exclamation-triangle-fill"></i> <span id="messageText">@Model.ErrorMessage</span>
@@ -130,50 +124,10 @@
                 }
                 <button type="button" class="btn-close" onclick="hideMessage()" aria-label="Close"></button>
             </div>
+        </div>
 
-            <!-- Radix Info Header (Compact voor print) -->
-            <div class="mb-3 p-3 border rounded bg-light print-header">
-                <h5 class="mb-2 text-center">
-                    <i class="bi bi-diagram-3"></i> 
-                    @Model.GetLabel(12, 1)
-                </h5>
-                <div class="row small">
-                    <div class="col-md-3">
-                        <strong>@Model.GetLabel(12, 2)</strong> 
-                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_Name))
-                        {
-                            @Model.RadixData.URD_Name
-                            @:&nbsp;
-                        }
-                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_MiddleName))
-                        {
-                            @Model.RadixData.URD_MiddleName
-                            @:&nbsp;
-                        }
-                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_LastName))
-                        {
-                            @Model.RadixData.URD_LastName
-                        }
-                    </div>
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(12, 3)</strong> @(Model.RadixData?.URD_BirthDay.ToString("dd-MM-yyyy") ?? "-")
-                    </div>
-                    <div class="col-md-3">
-                        <strong>@Model.GetLabel(12, 4)</strong> 
-                        @(Model.RadixData?.URD_BirthCity ?? "-")@if (!string.IsNullOrEmpty(Model.RadixData?.URD_Country))
-                        {
-                            <text>, @Model.RadixData.URD_Country</text>
-                        }
-                    </div>
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(12, 5)</strong> @(Model.RadixData?.URD_HouseSystem == 1 ? "Koch" : "Placidus")
-                    </div>
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(12, 6)</strong> @Model.Aspects.Count
-                    </div>
-                </div>
-            </div>
-
+        <!-- Scrollable Viewport strictly below Fixed Header -->
+        <div class="radix-container aspects-scroll-body" style="flex: 1; overflow-y: auto; margin: 0; max-width: 100%; border-top: none;">
             <!-- Aspects Table -->
             @if (Model.Aspects.Any())
             {
@@ -187,11 +141,11 @@
                             <th style="width: 8%; cursor: pointer;" onclick="sortTable(0)" title="@Model.GetLabel(13, 10)">
                                 @Model.GetLabel(13, 2) <span class="sort-indicator"></span>
                             </th>
-                            <th style="width: 9%;">
-                                @Model.GetLabel(13, 3)
+                            <th style="width: 9%; cursor: pointer;" onclick="sortTable(1)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 3) <span class="sort-indicator"></span>
                             </th>
-                            <th style="width: 8%;">
-                                @Model.GetLabel(13, 4)
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(2)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 4) <span class="sort-indicator"></span>
                             </th>
                             <th style="width: 5%; cursor: pointer;" onclick="sortTable(3)" title="@Model.GetLabel(13, 10)">
                                 @Model.GetLabel(13, 5) <span class="sort-indicator"></span>
@@ -202,11 +156,11 @@
                             <th style="width: 8%; cursor: pointer;" onclick="sortTable(5)" title="@Model.GetLabel(13, 10)">
                                 @Model.GetLabel(13, 7) <span class="sort-indicator"></span>
                             </th>
-                            <th style="width: 9%;">
-                                @Model.GetLabel(13, 3)
+                            <th style="width: 9%; cursor: pointer;" onclick="sortTable(6)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 3) <span class="sort-indicator"></span>
                             </th>
-                            <th style="width: 8%;">
-                                @Model.GetLabel(13, 4)
+                            <th style="width: 8%; cursor: pointer;" onclick="sortTable(7)" title="@Model.GetLabel(13, 10)">
+                                @Model.GetLabel(13, 4) <span class="sort-indicator"></span>
                             </th>
                             <th style="width: 5%; cursor: pointer;" onclick="sortTable(8)" title="@Model.GetLabel(13, 10)">
                                 @Model.GetLabel(13, 5) <span class="sort-indicator"></span>
@@ -244,21 +198,22 @@
                             // ✅ NIEUW: unieke id + highlight klasse op de rij
                             <tr id="aspect-@aspect.UHA_Base_APN_Number-@aspect.UHA_Target_APN_Number"
                                 class="@(isHighlighted ? "table-warning fw-bold" : "")">
-                                <!-- Base Planet Symbol + Name -->
-                                <td class="aspect-planet-cell">
+                                <!-- Base Planet Symbol (bold) -->
+                                <td class="aspect-planet-cell text-center" data-sort-num="@aspect.UHA_Base_APN_Number">
                                     @if (aspect.UHA_Base_APN_Number >= 101 && aspect.UHA_Base_APN_Number <= 112)
                                     {
-                                        <!-- House cusp: show text label -->
-                                        <span class="house-cusp-label">@AstrologyIconHelper.GetHouseDisplayText(aspect.UHA_Base_APN_Number)</span>
+                                        <span class="house-cusp-label fw-bold" title="@aspect.BasePlanetName">@AstrologyIconHelper.GetHouseDisplayText(aspect.UHA_Base_APN_Number)</span>
+                                    }
+                                    else if (aspect.UHA_Base_APN_Number >= 1 && aspect.UHA_Base_APN_Number <= 15 && aspect.UHA_Base_APN_Number != 13)
+                                    {
+                                        <img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/@(aspect.UHA_Base_APN_Number).svg" width="22" height="22" alt="@aspect.BasePlanetName" title="@aspect.BasePlanetName" style="vertical-align: middle;" />
                                     }
                                     else
                                     {
-                                        <!-- Planet: show SVG icon -->
-                                        <svg class="astro-icon-planet">
+                                        <svg class="astro-icon-planet" title="@aspect.BasePlanetName">
                                             <use href="#@AstrologyIconHelper.GetPlanetIconId(aspect.UHA_Base_APN_Number, bold: true)"></use>
                                         </svg>
                                     }
-                                    <span class="aspect-planet-name">@aspect.BasePlanetName</span>
                                 </td>
 
                                 <!-- Base Position -->
@@ -269,11 +224,9 @@
                                     }
                                 </td>
 
-                                <!-- Base Sign -->
-                                <td class="horoscope-zodiac-sign">
-                                    <svg class="astro-icon-sign">
-                                        <use href="#@AstrologyIconHelper.GetSignIconId(aspect.UHA_Base_ASI_Number, bold: true)"></use>
-                                    </svg>
+                                <!-- Base Sign (bold) -->
+                                <td class="horoscope-zodiac-sign text-center" data-sort-num="@aspect.UHA_Base_ASI_Number">
+                                    <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(aspect.UHA_Base_ASI_Number).svg" width="22" height="22" alt="@aspect.UHA_BaseSign" style="vertical-align: middle;" />
                                 </td>
 
                                 <!-- Base House -->
@@ -281,28 +234,27 @@
                                     @(aspect.UHA_BaseHouse_Number?.ToString() ?? "-")
                                 </td>
 
-                                <!-- Aspect Symbol + Name -->
-                                <td class="aspect-symbol-cell">
-                                    <span class="aspect-symbol @aspectClass">@aspect.UHA_AspectSymbol</span>
-                                    <br/>
-                                    <span class="aspect-name @aspectClass">@aspect.UHA_AspectName</span>
+                                <!-- Aspect Symbol (bold) -->
+                                <td class="aspect-symbol-cell text-center">
+                                    <span class="aspect-symbol @aspectClass" style="font-size: 1.45em; font-weight: 800;" title="@aspect.UHA_AspectName">@aspect.UHA_AspectSymbol</span>
                                 </td>
 
-                                <!-- Target Planet Symbol + Name -->
-                                <td class="aspect-planet-cell">
+                                <!-- Target Planet Symbol (bold) -->
+                                <td class="aspect-planet-cell text-center" data-sort-num="@aspect.UHA_Target_APN_Number">
                                     @if (aspect.UHA_Target_APN_Number >= 101 && aspect.UHA_Target_APN_Number <= 112)
                                     {
-                                        <!-- House cusp: show text label -->
-                                        <span class="house-cusp-label">@AstrologyIconHelper.GetHouseDisplayText(aspect.UHA_Target_APN_Number)</span>
+                                        <span class="house-cusp-label fw-bold" title="@aspect.TargetPlanetName">@AstrologyIconHelper.GetHouseDisplayText(aspect.UHA_Target_APN_Number)</span>
+                                    }
+                                    else if (aspect.UHA_Target_APN_Number >= 1 && aspect.UHA_Target_APN_Number <= 15 && aspect.UHA_Target_APN_Number != 13)
+                                    {
+                                        <img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/@(aspect.UHA_Target_APN_Number).svg" width="22" height="22" alt="@aspect.TargetPlanetName" title="@aspect.TargetPlanetName" style="vertical-align: middle;" />
                                     }
                                     else
                                     {
-                                        <!-- Planet: show SVG icon -->
-                                        <svg class="astro-icon-planet">
+                                        <svg class="astro-icon-planet" title="@aspect.TargetPlanetName">
                                             <use href="#@AstrologyIconHelper.GetPlanetIconId(aspect.UHA_Target_APN_Number, bold: true)"></use>
                                         </svg>
                                     }
-                                    <span class="aspect-planet-name">@aspect.TargetPlanetName</span>
                                 </td>
 
                                 <!-- Target Position -->
@@ -313,11 +265,9 @@
                                     }
                                 </td>
 
-                                <!-- Target Sign -->
-                                <td class="horoscope-zodiac-sign">
-                                    <svg class="astro-icon-sign">
-                                        <use href="#@AstrologyIconHelper.GetSignIconId(aspect.UHA_Target_ASI_Number, bold: true)"></use>
-                                    </svg>
+                                <!-- Target Sign (bold) -->
+                                <td class="horoscope-zodiac-sign text-center" data-sort-num="@aspect.UHA_Target_ASI_Number">
+                                    <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(aspect.UHA_Target_ASI_Number).svg" width="22" height="22" alt="@aspect.UHA_TargetSign" style="vertical-align: middle;" />
                                 </td>
 
                                 <!-- Target House -->
@@ -567,16 +517,26 @@
 
             if (!cellA || !cellB) return 0;
 
-            // Get text content (strip HTML/whitespace)
-            let textA = cellA.textContent.trim();
-            let textB = cellB.textContent.trim();
-
-            // Special handling for numeric columns (Afstand, Orb, Huis)
-            if (columnIndex === 3 || columnIndex === 8 || columnIndex === 9 || columnIndex === 10) {
-                // Extract numeric value (remove ° symbol)
-                textA = parseFloat(textA.replace('°', '').replace('-', '999')) || 999;
-                textB = parseFloat(textB.replace('°', '').replace('-', '999')) || 999;
+            // Numeric / DMS / Sign / Text extraction
+            function parseCellSortVal(cell, colIdx) {
+                if (colIdx === 0 || colIdx === 2 || colIdx === 5 || colIdx === 7) {
+                    return parseFloat(cell.getAttribute('data-sort-num')) || 0;
+                }
+                if (colIdx === 1 || colIdx === 6) {
+                    const m = (cell.textContent || '').match(/(\d+)\D+(\d+)\D+(\d+)/);
+                    return m ? (parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10)) : 0;
+                }
+                if (colIdx === 3 || colIdx === 8 || colIdx === 9 || colIdx === 10) {
+                    return parseFloat((cell.textContent || '').trim().replace('°', '').replace('-', '999')) || 999;
+                }
+                if (colIdx === 4) {
+                    return cell.querySelector('span')?.getAttribute('title') || cell.textContent.trim();
+                }
+                return cell.textContent.trim() || cell.querySelector('img')?.getAttribute('alt') || '';
             }
+
+            let textA = parseCellSortVal(cellA, columnIndex);
+            let textB = parseCellSortVal(cellB, columnIndex);
 
             // Compare
             if (typeof textA === 'number' && typeof textB === 'number') {
@@ -600,6 +560,14 @@
                  || document.getElementById(`aspect-${tp}-${bp}`);
         if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const r1 = document.querySelector('.aspects-table thead tr:first-child');
+        if (r1) {
+            const h = r1.offsetHeight + 'px';
+            document.querySelectorAll('.aspects-table thead tr.column-headers th').forEach(th => th.style.top = h);
+        }
+    });
 </script>
 
 @* Anti-forgery token for AJAX *@

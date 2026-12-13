@@ -158,10 +158,7 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
                 if (MediumCoeli != null)
                     _logger.LogInformation("  MC (Huis 10): {Pos} in {Sign}", MediumCoeli.FormattedPosition, MediumCoeli.SignSymbol);
 
-                var displayName = BuildDisplayName(targetRadix);
-                SuccessMessage = string.Format(GetLabel(8, ArePlanetsSaved ? 16 : 17), displayName, Planets.Count);
-
-                // ✅ Override with TempData message if present (from Save/Delete)
+                // Override with TempData message if present (from Save/Delete)
                 if (TempData["SuccessMessage"] != null)
                 {
                     SuccessMessage = TempData["SuccessMessage"]?.ToString();

@@ -3,8 +3,12 @@
 @{
     var isPopup = Request.Query["popup"] == "1";
     Layout = isPopup ? null : "_Global_Layout";
-    ViewData["Title"] = Model.GetLabel(14, 1);
+    ViewData["Title"] = isPopup ? Model.GetLabel(14, 1) : "";
     ViewData["Section"] = "HOROSCOPE";
+    if (!isPopup)
+    {
+        ViewData["ProjectCSS"] = "HOROSCOPE/Layout_Horoscope?v=" + DateTime.Now.Ticks;
+    }
 }
 @if (isPopup)
 {
@@ -23,8 +27,18 @@
 
 <!-- ✅ Aspect Grid CSS -->
 <link rel="stylesheet" href="~/css/HOROSCOPE/AspectGrid.css" asp-append-version="true" />
+@if (!isPopup)
+{
+<style>
+    @@media print {
+        .matrix-page-shell { position: static !important; overflow: visible !important; padding: 0 !important; }
+        .matrix-sticky-header { display: none !important; }
+        .matrix-scroll-body { overflow: visible !important; border: none !important; }
+    }
+</style>
+}
 
-<div class="container-fluid mt-2 px-2">
+<div class="@(isPopup ? "container-fluid mt-2 px-2" : "matrix-page-shell")" style="@(isPopup ? "" : "position: fixed; top: 56px; left: 220px; right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; padding: 10px 16px;")">
     @if (Model.ErrorMessage != null)
     {
         <div class="alert alert-danger">
@@ -41,108 +55,86 @@
     }
     else
     {
-        <!-- ========================================================================= -->
-        <!-- ASPECT MATRIX PAGINA -->
-        <!-- ========================================================================= -->
-        <div class="radix-container">
-            <!-- Radix Selection Dropdown -->
-            @if (!isPopup && Model.SavedRadixList.Any())
-            {
-                <div class="mb-3 p-3 border rounded bg-light no-print">
-                    <label for="radixSelect" class="form-label fw-bold">
-                        <i class="bi bi-list-ul"></i> @Model.GetLabel(14, 6)
-                    </label>
-                    <select id="radixSelect" class="form-select" onchange="loadSelectedRadix(this.value)">
-                        <option value="">@Model.GetLabel(14, 7)</option>
-                        @foreach (var radix in Model.SavedRadixList)
-                        {
-                            var displayName = "";
-                            if (!string.IsNullOrEmpty(radix.URD_Name))
-                            {
-                                displayName = radix.URD_Name;
-                                if (!string.IsNullOrEmpty(radix.URD_MiddleName))
-                                    displayName += " " + radix.URD_MiddleName;
-                                if (!string.IsNullOrEmpty(radix.URD_LastName))
-                                    displayName += " " + radix.URD_LastName;
-                            }
-                            else if (!string.IsNullOrEmpty(radix.URD_LastName))
-                            {
-                                displayName = radix.URD_LastName;
-                            }
+        var selectedFullName = string.Join(" ", new[] { Model.RadixData.URD_Name, Model.RadixData.URD_MiddleName, Model.RadixData.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        if (string.IsNullOrWhiteSpace(selectedFullName)) selectedFullName = "-";
 
-                            var isSelected = radix.URD_ID == Model.RadixData.URD_ID;
-                            var birthDate = radix.URD_BirthDay.ToString("dd-MM-yyyy");
-                            var birthTime = radix.URD_BirthTime.HasValue ? radix.URD_BirthTime.Value.ToString(@"hh\:mm") : "";
+        @if (!isPopup)
+        {
+            <!-- Fixed 2-Row Header (matching Calculate.cshtml / Planets.cshtml / Aspects.cshtml) -->
+            <div id="MatrixStickyHeader" class="matrix-sticky-header no-print" style="flex-shrink: 0; background: #fff; padding: 6px 10px; border: 2px solid #333; border-bottom: 2px solid #dee2e6;">
+                <h2 class="content-title text-center mb-2" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                    @Model.GetLabel(14, 1)
+                </h2>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge bg-primary" style="font-size: 0.9rem; padding: 6px 10px;" title="URD_ID: @Model.RadixData.URD_ID">
+                        @selectedFullName
+                    </span>
 
-                            <option value="@radix.URD_ID" selected="@isSelected">
-                                @displayName (@birthDate @birthTime) - @radix.URD_BirthCity
-                            </option>
-                        }
-                    </select>
-                </div>
-            }
+                    @if (Model.SavedRadixList.Any())
+                    {
+                        <div class="d-flex align-items-center gap-1 ms-2">
+                            <label for="radixSelect" class="form-label mb-0 small fw-bold text-muted" style="white-space: nowrap;">@Model.GetLabel(14, 6):</label>
+                            <select id="radixSelect" class="form-select form-select-sm" onchange="loadSelectedRadix(this.value)" style="min-width: 220px; max-width: 280px;">
+                                <option value="">@Model.GetLabel(14, 7)</option>
+                                @foreach (var radix in Model.SavedRadixList)
+                                {
+                                    var displayName = string.Join(" ", new[] { radix.URD_Name, radix.URD_MiddleName, radix.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                                    var birthDate = radix.URD_BirthDay.ToString("dd-MM-yyyy");
+                                    var birthTime = radix.URD_BirthTime.HasValue ? radix.URD_BirthTime.Value.ToString(@"hh\:mm") : "";
 
-            <!-- Print & Zoom Controls -->
-            <div class="mb-2 no-print d-flex @(isPopup ? "justify-content-center gap-3 py-1 border-bottom" : "justify-content-between") align-items-center">
-                <!-- Zoom Slider -->
-                <div class="zoom-control d-flex align-items-center">
-                    <label for="zoomSlider" class="form-label mb-0 me-2">
-                        <i class="bi bi-zoom-in"></i> @Model.GetLabel(14, 8) <span id="zoomValue">100</span>%
-                    </label>
-                    <input type="range" class="form-range" id="zoomSlider" min="40" max="200" value="100" step="5" style="width: @(isPopup ? "140px" : "200px");">
-                    <button class="btn btn-sm btn-outline-secondary ms-2" onclick="resetZoom()">
-                        <i class="bi bi-arrow-counterclockwise"></i> @Model.GetLabel(14, 9)
-                    </button>
-                </div>
+                                    <option value="@radix.URD_ID" selected="@(radix.URD_ID == Model.RadixData.URD_ID)">
+                                        @displayName (@birthDate @birthTime) - @radix.URD_BirthCity
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                    }
 
-                <!-- Print & Help Buttons -->
-                <div class="d-flex align-items-center gap-2">
-                    <button class="btn btn-primary btn-sm" onclick="printMatrix()">
-                        <i class="bi bi-printer"></i> @Model.GetLabel(14, 10)
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-info" onclick="_openLcmHelp(4)" title="Help">
-                        <i class="bi bi-question-circle"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Radix Info Header -->
-            @if (!isPopup)
-            {
-            <div class="mb-3 p-3 border rounded bg-light print-header">
-                <h5 class="mb-2 text-center">
-                    <i class="bi bi-grid-3x3"></i>
-                    @Model.GetLabel(15, 1)
-                </h5>
-                <div class="row small">
-                    <div class="col-md-3">
-                        <strong>@Model.GetLabel(15, 2)</strong>
-                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_Name))
-                        {
-                            @Model.RadixData.URD_Name
-                            @:&nbsp;
-                        }
-                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_MiddleName))
-                        {
-                            @Model.RadixData.URD_MiddleName
-                            @:&nbsp;
-                        }
-                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_LastName))
-                        {
-                            @Model.RadixData.URD_LastName
-                        }
+                    <div class="zoom-control d-flex align-items-center ms-2">
+                        <label for="zoomSlider" class="form-label mb-0 me-2 small fw-bold text-muted" style="white-space: nowrap;">
+                            <i class="bi bi-zoom-in"></i> @Model.GetLabel(14, 8) <span id="zoomValue">100</span>%
+                        </label>
+                        <input type="range" class="form-range" id="zoomSlider" min="40" max="200" value="100" step="5" style="width: 150px;">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="resetZoom()">
+                            <i class="bi bi-arrow-counterclockwise"></i> @Model.GetLabel(14, 9)
+                        </button>
                     </div>
-                    <div class="col-md-3">
-                        <strong>@Model.GetLabel(15, 3)</strong> @Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
-                    </div>
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(15, 4)</strong> @(Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm") ?? "-")
-                    </div>
-                    <div class="col-md-4">
-                        <strong>@Model.GetLabel(15, 5)</strong> @Model.RadixData.URD_BirthCity
+
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="printMatrix()">
+                            <i class="bi bi-printer"></i> @Model.GetLabel(14, 10)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="_openLcmHelp(4)" title="Help">
+                            <i class="bi bi-question-circle"></i>
+                        </button>
                     </div>
                 </div>
             </div>
+        }
+
+        <!-- Scrollable Viewport strictly below Fixed Header -->
+        <div class="radix-container @(isPopup ? "" : "matrix-scroll-body")" style="@(isPopup ? "" : "flex: 1; overflow: auto; margin: 0; max-width: 100%; border-top: none;")">
+            @if (isPopup)
+            {
+                <div class="mb-2 no-print d-flex justify-content-center gap-3 py-1 border-bottom align-items-center">
+                    <div class="zoom-control d-flex align-items-center">
+                        <label for="zoomSlider" class="form-label mb-0 me-2">
+                            <i class="bi bi-zoom-in"></i> @Model.GetLabel(14, 8) <span id="zoomValue">100</span>%
+                        </label>
+                        <input type="range" class="form-range" id="zoomSlider" min="40" max="200" value="100" step="5" style="width: 140px;">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="resetZoom()">
+                            <i class="bi bi-arrow-counterclockwise"></i> @Model.GetLabel(14, 9)
+                        </button>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="printMatrix()">
+                            <i class="bi bi-printer"></i> @Model.GetLabel(14, 10)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="_openLcmHelp(4)" title="Help">
+                            <i class="bi bi-question-circle"></i>
+                        </button>
+                    </div>
+                </div>
             }
 
             <!-- ✅ Success/Warning Message -->

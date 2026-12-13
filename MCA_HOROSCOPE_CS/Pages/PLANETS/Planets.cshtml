@@ -3,11 +3,12 @@
 @using MCA_HOROSCOPE_CS.Helpers
 @{
     Layout = "_Global_Layout";
-    ViewData["Title"] = Model.GetLabel(8, 1);
+    ViewData["Title"] = "";
     ViewData["Section"] = "HOROSCOPE";
+    ViewData["ProjectCSS"] = "HOROSCOPE/Layout_Horoscope?v=" + DateTime.Now.Ticks;
 }
 
-<div class="container-fluid mt-2 px-2">
+<div class="planets-page-shell" style="position: fixed; top: 56px; left: 220px; right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; padding: 10px 16px;">
     @if (Model.ErrorMessage != null)
     {
         <div class="alert alert-danger">
@@ -24,78 +25,59 @@
     }
     else
     {
-        <!-- Main Container -->
-        <div class="radix-container">
-            <!-- Radix Selection Dropdown -->
-            @if (Model.SavedRadixList.Any())
-            {
-                <div class="mb-3 p-3 border rounded bg-light">
-                    <label for="radixSelect" class="form-label fw-bold">
-                        <i class="bi bi-list-ul"></i> @Model.GetLabel(8, 5)
-                    </label>
-                    <select id="radixSelect" class="form-select" onchange="loadSelectedRadix(this.value)">
-                        <option value="">@Model.GetLabel(8, 6)</option>
-                        @foreach (var radix in Model.SavedRadixList)
-                        {
-                            var displayName = "";
-                            if (!string.IsNullOrEmpty(radix.URD_Name))
-                            {
-                                displayName = radix.URD_Name;
-                                if (!string.IsNullOrEmpty(radix.URD_MiddleName))
-                                    displayName += " " + radix.URD_MiddleName;
-                                if (!string.IsNullOrEmpty(radix.URD_LastName))
-                                    displayName += " " + radix.URD_LastName;
-                            }
-                            else if (!string.IsNullOrEmpty(radix.URD_LastName))
-                            {
-                                displayName = radix.URD_LastName;
-                            }
-                            else
-                            {
-                                displayName = Model.GetLabel(8, 7);
-                            }
+        var selectedFullName = string.Join(" ", new[] { Model.RadixData.URD_Name, Model.RadixData.URD_MiddleName, Model.RadixData.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        if (string.IsNullOrWhiteSpace(selectedFullName)) selectedFullName = Model.GetLabel(8, 7);
 
-                            var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
-                            if (!string.IsNullOrEmpty(radix.URD_BirthCity))
+        <!-- Fixed 2-Row Header (matching Calculate.cshtml) -->
+        <div id="PlanetsStickyHeader" class="planets-sticky-header" style="flex-shrink: 0; background: #fff; padding: 6px 10px; border: 2px solid #333; border-bottom: 2px solid #dee2e6;">
+            <h2 class="content-title text-center mb-2" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                @Model.GetLabel(8, 1)
+            </h2>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-primary" style="font-size: 0.9rem; padding: 6px 10px;" title="URD_ID: @Model.RadixData.URD_ID">
+                    @selectedFullName
+                </span>
+
+                @if (Model.SavedRadixList.Any())
+                {
+                    <div class="d-flex align-items-center gap-1 ms-2">
+                        <label for="radixSelect" class="form-label mb-0 small fw-bold text-muted" style="white-space: nowrap;">@Model.GetLabel(8, 5):</label>
+                        <select id="radixSelect" class="form-select form-select-sm" onchange="loadSelectedRadix(this.value)" style="min-width: 230px; max-width: 300px;">
+                            <option value="">@Model.GetLabel(8, 6)</option>
+                            @foreach (var radix in Model.SavedRadixList)
                             {
-                                birthInfo += $" - {radix.URD_BirthCity}";
+                                var displayName = string.Join(" ", new[] { radix.URD_Name, radix.URD_MiddleName, radix.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                                if (string.IsNullOrWhiteSpace(displayName)) displayName = Model.GetLabel(8, 7);
+
+                                var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
+                                if (!string.IsNullOrEmpty(radix.URD_BirthCity)) birthInfo += $" - {radix.URD_BirthCity}";
+
+                                <option value="@radix.URD_ID" selected="@(radix.URD_ID == Model.RadixData.URD_ID)">
+                                    @displayName @birthInfo
+                                </option>
                             }
+                        </select>
+                    </div>
+                }
 
-                            var isSelected = Model.RadixData != null && radix.URD_ID == Model.RadixData.URD_ID;
-
-                            <option value="@radix.URD_ID" selected="@isSelected">
-                                @displayName @birthInfo
-                            </option>
-                        }
-                    </select>
-                </div>
-            }
-
-            <!-- Action Buttons -->
-            <div class="mb-2 p-2 d-flex justify-content-between align-items-center">
-                <div>
-                    <a href="/RADIX/Calculate" class="btn btn-primary btn-sm me-2">
+                <div class="d-flex align-items-center gap-1 ms-2">
+                    <a href="/RADIX/Calculate" class="btn btn-primary btn-sm">
                         <i class="bi bi-arrow-left"></i> @Model.GetLabel(8, 8)
                     </a>
-
-                    <button class="btn btn-primary btn-sm ms-2" onclick="printPDF()">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="printPDF()">
                         <i class="bi bi-printer"></i> @Model.GetLabel(8, 9)
                     </button>
                 </div>
 
-                <!-- Delete button rechts -->
-                <div>
-                    @if (Model.ArePlanetsSaved)
-                    {
-                        <button id="deleteBtn" class="btn btn-primary btn-sm" onclick="deletePlanets()">
-                            <i class="bi bi-trash-fill"></i> @Model.GetLabel(8, 10)
-                        </button>
-                    }
-                </div>
+                @if (Model.ArePlanetsSaved)
+                {
+                    <button type="button" id="deleteBtn" class="btn btn-danger btn-sm ms-auto" onclick="deletePlanets()">
+                        <i class="bi bi-trash-fill"></i> @Model.GetLabel(8, 10)
+                    </button>
+                }
             </div>
 
-            <!-- Message Container (ALTIJD aanwezig) -->
-            <div id="actionMessage" class="alert mb-2" style="min-height: 50px; @(Model.SuccessMessage == null && Model.ErrorMessage == null ? "display: none;" : "")" role="alert">
+            <div id="actionMessage" class="alert mt-2 mb-0" style="min-height: 36px; @(Model.SuccessMessage == null && Model.ErrorMessage == null ? "display: none;" : "")" role="alert">
                 @if (Model.ErrorMessage != null)
                 {
                     <i class="bi bi-exclamation-triangle-fill"></i> <span id="messageText">@Model.ErrorMessage</span>
@@ -110,95 +92,10 @@
                 }
                 <button type="button" class="btn-close" onclick="hideMessage()" aria-label="Close"></button>
             </div>
+        </div>
 
-            <!-- Radix Info Header (Compact voor print) -->
-            <div class="mb-3 p-3 border rounded bg-light print-header">
-                <h5 class="mb-2 text-center">
-                    <i class="bi bi-stars"></i> 
-                    @Model.GetLabel(9, 1)
-                </h5>
-                <div class="row small">
-                    <div class="col-md-3">
-                        <strong>@Model.GetLabel(9, 2)</strong> 
-                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_Name))
-                        {
-                            @Model.RadixData.URD_Name
-                            @:&nbsp;
-                        }
-                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_MiddleName))
-                        {
-                            @Model.RadixData.URD_MiddleName
-                            @:&nbsp;
-                        }
-                        @if (!string.IsNullOrEmpty(Model.RadixData.URD_LastName))
-                        {
-                            @Model.RadixData.URD_LastName
-                        }
-                    </div>
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(9, 3)</strong> @Model.RadixData.URD_BirthDay.ToString("dd-MM-yyyy")
-                    </div>
-                    <div class="col-md-3">
-                        <strong>@Model.GetLabel(9, 4)</strong> 
-                        @Model.RadixData.URD_BirthCity@if (!string.IsNullOrEmpty(Model.RadixData.URD_Country))
-                        {
-                            <text>, @Model.RadixData.URD_Country</text>
-                        }
-                    </div>
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(9, 5)</strong> @(Model.RadixData.URD_HouseSystem == 1 ? "Koch" : "Placidus")
-                    </div>
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(9, 6)</strong> 
-                        @Model.RadixData.URD_Latitude_DMS @(Model.RadixData.URD_Latitude_Decimal >= 0 ? "N" : "S"),
-                        @Model.RadixData.URD_Longitude_DMS @(Model.RadixData.URD_Longitude_Decimal >= 0 ? "E" : "W")
-                    </div>
-                </div>
-                <div class="row small mt-1">
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(9, 7)</strong> @Model.RadixData.URD_BirthTime?.ToString(@"hh\:mm")
-                    </div>
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(9, 8)</strong> 
-                        @{
-                            var localTime = Model.RadixData.URD_BirthTime ?? TimeSpan.Zero;
-                            var gmtTime = Model.RadixData.URD_GMT ?? localTime;
-                        }
-                        @gmtTime.ToString(@"hh\:mm")
-                    </div>
-                    <div class="col-md-2">
-                        <strong>@Model.GetLabel(9, 9)</strong> 
-                        @if (Model.RadixData.URD_TimeZone.HasValue)
-                        {
-                            var tz = Model.RadixData.URD_TimeZone.Value;
-                            <text>UTC@(tz >= 0 ? "+" : "")@tz.ToString("F1")</text>
-                        }
-                        else
-                        {
-                            <text>UTC+0.0</text>
-                        }
-                    </div>
-                    <div class="col-md-3">
-                        <strong>@Model.GetLabel(9, 10)</strong> @(Model.RadixData.URD_IsDST ? Model.GetLabel(9, 11) : Model.GetLabel(9, 12))
-                        @if (Model.RadixData.URD_IsDST && Model.RadixData.URD_DSTOffset.HasValue)
-                        {
-                            <text> (+@Model.RadixData.URD_DSTOffset.Value.ToString("F1")h)</text>
-                        }
-                    </div>
-                    <div class="col-md-3">
-                        <strong>@Model.GetLabel(9, 13)</strong> 
-                        @if (Model.RadixData.URD_SiderealTime.HasValue)
-                        {
-                            @Model.RadixData.URD_SiderealTime.Value.ToString("F2")<text>h</text>
-                        }
-                        else
-                        {
-                            <text>-</text>
-                        }
-                    </div>
-                </div>
-            </div>
-
+        <!-- Scrollable Viewport strictly below Fixed Header -->
+        <div class="radix-container planets-scroll-body" style="flex: 1; overflow-y: auto; margin: 0; max-width: 100%; border-top: none;">
             <!-- Planets Table (Centered) -->
             @if (Model.Planets.Any())
             {
@@ -209,15 +106,15 @@
                             <th colspan="12" class="section-header">@Model.GetLabel(10, 1)</th>
                         </tr>
                         <tr class="column-headers">
-                            <th style="width: 5%;">@Model.GetLabel(10, 2)</th>
-                            <th style="width: 10%;">@Model.GetLabel(10, 3)</th>
-                            <th style="width: 13%;">@Model.GetLabel(10, 4)</th>
-                            <th style="width: 12%;">@Model.GetLabel(10, 5)</th>
-                            <th style="width: 6%;">@Model.GetLabel(10, 6)</th>
-                            <th style="width: 13%;">@Model.GetLabel(10, 7)</th>
-                            <th style="width: 6%;">@Model.GetLabel(10, 8)</th>
-                            <th style="width: 13%;">@Model.GetLabel(10, 9)</th>
-                            <th style="width: 13%;">@Model.GetLabel(10, 10)</th>
+                            <th style="width: 5%; cursor: pointer;" onclick="sortPlanetsTable(0)">@Model.GetLabel(10, 2) <span class="sort-indicator"></span></th>
+                            <th style="width: 10%; cursor: pointer;" onclick="sortPlanetsTable(1)">@Model.GetLabel(10, 3) <span class="sort-indicator"></span></th>
+                            <th style="width: 13%; cursor: pointer;" onclick="sortPlanetsTable(2)">@Model.GetLabel(10, 4) <span class="sort-indicator"></span></th>
+                            <th style="width: 12%; cursor: pointer;" onclick="sortPlanetsTable(3)">@Model.GetLabel(10, 5) <span class="sort-indicator"></span></th>
+                            <th style="width: 6%; cursor: pointer;" onclick="sortPlanetsTable(4)">@Model.GetLabel(10, 6) <span class="sort-indicator"></span></th>
+                            <th style="width: 13%; cursor: pointer;" onclick="sortPlanetsTable(5)">@Model.GetLabel(10, 7) <span class="sort-indicator"></span></th>
+                            <th style="width: 6%; cursor: pointer;" onclick="sortPlanetsTable(6)">@Model.GetLabel(10, 8) <span class="sort-indicator"></span></th>
+                            <th style="width: 13%; cursor: pointer;" onclick="sortPlanetsTable(7)">@Model.GetLabel(10, 9) <span class="sort-indicator"></span></th>
+                            <th style="width: 13%; cursor: pointer;" onclick="sortPlanetsTable(8)">@Model.GetLabel(10, 10) <span class="sort-indicator"></span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -245,21 +142,22 @@
                                 <!-- Planet Number -->
                                 <td style="text-align: center; font-weight: bold;">@planet.APN_Number</td>
 
-                                <!-- Planet Symbol + Name (or House Label for cusps) -->
-                                <td style="white-space: nowrap;">
+                                <!-- Planet Symbol (bold, or House Label for cusps) -->
+                                <td class="text-center" style="white-space: nowrap;" data-sort-num="@planet.APN_Number">
                                     @if (planet.APN_Number >= 101 && planet.APN_Number <= 112)
                                     {
-                                        <!-- House cusp: show blue label instead of icon -->
-                                        <span class="house-cusp-label">@AstrologyIconHelper.GetHouseDisplayText(planet.APN_Number)</span>
+                                        <span class="house-cusp-label fw-bold" title="@planet.APN_Name">@AstrologyIconHelper.GetHouseDisplayText(planet.APN_Number)</span>
+                                    }
+                                    else if (planet.APN_Number >= 1 && planet.APN_Number <= 15 && planet.APN_Number != 13)
+                                    {
+                                        <img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/@(planet.APN_Number).svg" width="22" height="22" alt="@planet.APN_Name" title="@planet.APN_Name" style="vertical-align: middle;" />
                                     }
                                     else
                                     {
-                                        <!-- Planet: show SVG icon -->
-                                        <svg class="astro-icon-planet">
+                                        <svg class="astro-icon-planet" title="@planet.APN_Name">
                                             <use href="#@AstrologyIconHelper.GetPlanetIconId(planet.APN_Number, bold: true)"></use>
                                         </svg>
                                     }
-                                    <span style="font-size: 0.75em;">@planet.APN_Name</span>
                                 </td>
 
                                 <!-- Formatted Position -->
@@ -279,13 +177,9 @@
                                     }
                                 </td>
 
-                                <!-- Zodiac Sign -->
-                                <td style="white-space: nowrap;">
-                                    @if (!string.IsNullOrEmpty(planet.ASI_SVG_XML))
-                                    {
-                                        <span class="astro-sign-svg">@Html.Raw(planet.ASI_SVG_XML)</span>
-                                    }
-                                    <span style="font-size: 0.75em; font-weight: bold; color: @signColor;">@planet.ASI_Name</span>
+                                <!-- Zodiac Sign (bold) -->
+                                <td class="text-center" style="white-space: nowrap;" data-sort-num="@planet.ASI_Number">
+                                    <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(planet.ASI_Number).svg" width="22" height="22" alt="@planet.ASI_Name" title="@planet.ASI_Name" style="vertical-align: middle;" />
                                 </td>
 
                                 <!-- House Number (for planets: which house they're in, for houses: the house number itself) -->
@@ -363,13 +257,23 @@
 </div>
 
 <style>
-    /* ✅ Center table container - responsive width */
+    .planets-scroll-body { padding-top: 0 !important; }
     .table-container {
-        width: 95%;  /* ✅ 95% van viewport breedte */
-        max-width: none;  /* Geen maximum limiet */
+        width: 95%;
+        max-width: none;
         margin: 0 auto;
         padding: 0 15px;
-        overflow-x: hidden;
+        overflow: visible !important;
+    }
+    .planets-scroll-body .data-table { margin-top: 0 !important; border-collapse: separate !important; border-spacing: 0 !important; }
+    .planets-scroll-body .data-table thead tr:first-child th { position: sticky; top: 0; z-index: 20; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; }
+    .planets-scroll-body .data-table thead tr.column-headers th { position: sticky; top: 32px; z-index: 19; background-color: #f8f9fa; box-shadow: inset 0 -2px 0 #dee2e6; user-select: none; }
+    @@media print {
+        .planets-page-shell { position: static !important; overflow: visible !important; padding: 0 !important; }
+        .planets-sticky-header { display: none !important; }
+        .planets-scroll-body { overflow: visible !important; border: none !important; }
+        .planets-scroll-body .data-table thead tr:first-child th,
+        .planets-scroll-body .data-table thead tr.column-headers th { position: static !important; }
     }
 
     /* Reuse styles from RadixResult.cshtml */
@@ -707,6 +611,51 @@
             messageDiv.style.display = 'none';
         }, 300);
     }
+
+    const _planetSortDir = {};
+    function sortPlanetsTable(columnIndex) {
+        const table = document.querySelector('.planets-scroll-body .data-table');
+        if (!table) return;
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        _planetSortDir[columnIndex] = _planetSortDir[columnIndex] === 'asc' ? 'desc' : 'asc';
+        const isAsc = _planetSortDir[columnIndex] === 'asc';
+        table.querySelectorAll('.sort-indicator').forEach(el => { el.textContent = ''; });
+        const headers = table.querySelectorAll('.column-headers th');
+        if (headers[columnIndex]) {
+            const ind = headers[columnIndex].querySelector('.sort-indicator');
+            if (ind) ind.textContent = isAsc ? ' ▲' : ' ▼';
+        }
+        function getVal(cell, idx) {
+            if (idx === 1 || idx === 3) {
+                return parseFloat(cell.getAttribute('data-sort-num')) || 0;
+            }
+            const txt = (cell.textContent || '').trim();
+            if (idx === 0 || idx === 4 || idx === 5 || idx === 7 || idx === 8) {
+                return parseFloat(txt.replace('°', '').replace(',', '.')) || 0;
+            }
+            if (idx === 2) {
+                const m = txt.match(/(\d+)\D+(\d+)\D+(\d+)/);
+                return m ? (parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10)) : 0;
+            }
+            return txt;
+        }
+        rows.sort((a, b) => {
+            const va = getVal(a.cells[columnIndex], columnIndex);
+            const vb = getVal(b.cells[columnIndex], columnIndex);
+            if (typeof va === 'number' && typeof vb === 'number') return isAsc ? va - vb : vb - va;
+            return isAsc ? String(va).localeCompare(String(vb), 'nl') : String(vb).localeCompare(String(va), 'nl');
+        });
+        rows.forEach(r => tbody.appendChild(r));
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const r1 = document.querySelector('.planets-scroll-body .data-table thead tr:first-child');
+        if (r1) {
+            const h = r1.offsetHeight + 'px';
+            document.querySelectorAll('.planets-scroll-body .data-table thead tr.column-headers th').forEach(th => th.style.top = h);
+        }
+    });
 
     // Delete planets from database
     async function deletePlanets() {

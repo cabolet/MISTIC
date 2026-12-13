@@ -438,7 +438,7 @@
         validAspects.forEach(va => {
             const p1 = getAspectEndpoint(va.p1);
             const p2 = getAspectEndpoint(va.p2);
-            if (!p1 || !p2) return;
+            if (!p1 || !p2 || (p1.isHouse && p2.isHouse)) return;
             const pairKey = [p1.key, p2.key].sort().join('|');
             if (drawnPairs.has(pairKey)) return;
             drawnPairs.add(pairKey);
