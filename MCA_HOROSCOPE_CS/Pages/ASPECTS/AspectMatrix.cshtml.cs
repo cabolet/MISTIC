@@ -1,4 +1,4 @@
-// =============================================================================
+﻿// =============================================================================
 // Created: 2025-01-30
 // File: AspectMatrix.cshtml.cs
 // Location: /Pages/ASPECTS/AspectMatrix.cshtml.cs
@@ -78,7 +78,7 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 				{
 					targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value);
 
-					if (targetRadix == null || targetRadix.URD_User != userName)
+					if (targetRadix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, targetRadix.URD_User))
 					{
 						ErrorMessage = "Radix niet gevonden of geen toegang.";
 						return;

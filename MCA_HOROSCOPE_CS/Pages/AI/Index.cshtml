@@ -1,0 +1,268 @@
+﻿@page
+@model MCA_HOROSCOPE_CS.Pages.AI.IndexModel
+@{
+    ViewData["Title"] = Model.GetLabel(1);
+    ViewData["Section"] = "AI";
+}
+
+<div class="card" style="max-height: calc(100vh - 90px); overflow-y: auto;">
+    <div class="card-header">
+        <h4>@Model.GetLabel(1)</h4>
+    </div>
+    <div class="card-body">
+        @if (!string.IsNullOrEmpty(Model.StatusMessage))
+        {
+            <div class="alert alert-info">@Model.StatusMessage</div>
+        }
+
+        @if (Model.Step == "input")
+        {
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <div class="border rounded p-3 h-100">
+                        <h6>File</h6>
+                        <form method="post" enctype="multipart/form-data" asp-page-handler="ProcessFile">
+                            <div class="mb-3">
+                                <label class="form-label">@Model.GetLabel(2)</label>
+                                <input type="file" name="SourceFile" class="form-control" accept=".pdf,.doc,.docx,.xls,.xlsx,.jsonl" />
+                            </div>
+                            <button type="submit" class="btn btn-primary">@Model.GetLabel(3)</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <div class="border rounded p-3 h-100">
+                        <h6>Database (Table / View)</h6>
+                        <form method="post" asp-page-handler="ImportDatabase">
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-6">
+                                    <label class="form-label">Server</label>
+                                    <input asp-for="DbServer" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Database</label>
+                                    <input asp-for="DbName" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-6">
+                                    <label class="form-label">Username</label>
+                                    <input asp-for="DbUser" class="form-control form-control-sm" autocomplete="off" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Password</label>
+                                    <input asp-for="DbPassword" type="password" class="form-control form-control-sm" autocomplete="new-password" />
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-6">
+                                    <label class="form-label">Table / View</label>
+                                    <input asp-for="DbObject" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Filter (WHERE)</label>
+                                    <input asp-for="DbWhereClause" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Instruction Column</label>
+                                    <input asp-for="InstructionColumn" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Output Column</label>
+                                    <input asp-for="OutputColumn" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Import from Database</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <hr />
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="mb-0">@Model.GetLabel(4) (@Model.TotalPairCount)</h5>
+                    <form method="get" class="d-inline-flex align-items-center gap-1">
+                        <input type="hidden" name="step" value="input" />
+                        <select name="SelectedSourceId" class="form-select form-select-sm" style="width: 240px;" onchange="this.form.submit()">
+                            <option value="">-- Alle bronnen --</option>
+                            @foreach (var s in Model.AvailableSources)
+                            {
+                                <option value="@s.Id" selected="@(Model.SelectedSourceId == s.Id)">@s.Name (@s.Count)</option>
+                            }
+                        </select>
+                    </form>
+                </div>
+                @if (Model.TotalPairCount > 0)
+                {
+                    <form method="post" asp-page-handler="ExportJsonl" class="d-flex align-items-center gap-2">
+                        <input type="hidden" asp-for="SelectedSourceId" />
+                        <input type="text" id="ExportFileName" name="ExportFileName" value="@Model.ExportFileName" autocomplete="off" class="form-control form-control-sm" style="width: 360px;" />
+                        <button type="submit" class="btn btn-sm btn-success text-nowrap">Export .jsonl (@Model.TotalPairCount)</button>
+                    </form>
+                }
+            </div>
+            @if (Model.AvailableJsonlFiles.Count > 0)
+            {
+                <form method="post" asp-page-handler="SendToLlm" class="d-flex align-items-center gap-2 mb-3">
+                    <select asp-for="SelectedJsonlFile" class="form-select form-select-sm" style="max-width: 480px;">
+                        @foreach (var f in Model.AvailableJsonlFiles)
+                        {
+                            <option value="@f">@f</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary text-nowrap">Send to llm_astrology (192.168.4.40)</button>
+                </form>
+            }
+            <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+                <table class="table table-sm table-striped">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Instruction</th>
+                            <th>Output</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.DatasetPairs.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="3" class="text-muted">...</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model.DatasetPairs)
+                            {
+                                <tr>
+                                    <td>@item.Id</td>
+                                    <td style="min-width: 240px;">@item.Instruction</td>
+                                    <td style="white-space: pre-line;">@(item.Output.Length > 300 ? item.Output.Substring(0, 300) + "..." : item.Output)</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Model.Step == "finetune")
+        {
+            <form method="post" asp-page-handler="StartFineTune">
+                <div class="mb-3">
+                    <button type="submit" class="btn btn-primary" style="display:inline-block; background:#0d6efd; color:#fff; border:1px solid #0d6efd; padding:6px 14px; border-radius:4px; margin-right:8px;">@Model.GetLabel(3)</button>
+                    <a asp-page="/AI/Index" asp-route-step="finetune" class="btn btn-secondary" style="display:inline-block; background:#6c757d; color:#fff; border:1px solid #6c757d; padding:6px 14px; border-radius:4px; text-decoration:none;">Refresh Status</a>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">@Model.GetLabel(2)</label>
+                        <input asp-for="BaseModel" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Dataset (192.168.4.40)</label>
+                        <select asp-for="SelectedDataset" class="form-select" style="max-width: 100%;">
+                            @foreach (var d in Model.RemoteDatasets)
+                            {
+                                <option value="@d">@d</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Run Name</label>
+                        <input asp-for="RunName" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Epochs</label>
+                        <input asp-for="Epochs" type="number" min="1" max="20" class="form-control" />
+                    </div>
+                </div>
+            </form>
+        }
+        else if (Model.Step == "merge")
+        {
+            <form method="post" asp-page-handler="StartMerge">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Base Model</label>
+                        <input asp-for="BaseModel" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Trained LoRA Adapter</label>
+                        <select asp-for="SelectedAdapter" class="form-select">
+                            @foreach (var a in Model.RemoteAdapters)
+                            {
+                                <option value="@a">@a</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="display:inline-block; background:#0d6efd; color:#fff; border:1px solid #0d6efd; padding:6px 14px; border-radius:4px; margin-right:8px;">@Model.GetLabel(2)</button>
+                <a asp-page="/AI/Index" asp-route-step="merge" class="btn btn-secondary" style="display:inline-block; background:#6c757d; color:#fff; border:1px solid #6c757d; padding:6px 14px; border-radius:4px; text-decoration:none;">Refresh Status</a>
+            </form>
+        }
+        else if (Model.Step == "export")
+        {
+            <form method="post" asp-page-handler="ExportOllama">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Merged Model</label>
+                        <select asp-for="SelectedMergedModel" class="form-select">
+                            @foreach (var m in Model.RemoteMerged)
+                            {
+                                <option value="@m">@m</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Ollama Model Tag</label>
+                        <input asp-for="OllamaTag" class="form-control" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="display:inline-block; background:#0d6efd; color:#fff; border:1px solid #0d6efd; padding:6px 14px; border-radius:4px; margin-right:8px;">@Model.GetLabel(3)</button>
+                <a asp-page="/AI/Index" asp-route-step="export" class="btn btn-secondary" style="display:inline-block; background:#6c757d; color:#fff; border:1px solid #6c757d; padding:6px 14px; border-radius:4px; text-decoration:none;">Refresh Status</a>
+            </form>
+        }
+
+        @if (Model.Step != "input")
+        {
+            <hr />
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>
+                    Server Job Status: @Model.RemoteJobStatus @(string.IsNullOrEmpty(Model.RemoteJobStep) ? "" : $"({Model.RemoteJobStep})")
+                    @if (Model.RemoteJobDurationSec.HasValue && Model.RemoteJobDurationSec.Value > 0)
+                    {
+                        var ts = TimeSpan.FromSeconds(Model.RemoteJobDurationSec.Value);
+                        <span class="ms-2 text-muted" style="font-weight:normal;">· Duur: @($"{(int)ts.TotalMinutes}m {ts.Seconds:00}s")</span>
+                    }
+                </strong>
+                @if (!string.IsNullOrEmpty(Model.ProgressText))
+                {
+                    <span class="badge bg-primary">@Model.ProgressText</span>
+                }
+            </div>
+            @if (Model.RemoteJobStatus == "RUNNING")
+            {
+                var barWidth = Model.ProgressPercent > 0 ? Model.ProgressPercent : 100;
+                var barLabel = Model.ProgressPercent > 0 ? $"{Model.ProgressPercent}%" : $"Bezig ({Model.RemoteJobStep})...";
+                <div class="progress mb-2" style="height: 22px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
+                         style="width: @(barWidth)%;" aria-valuenow="@barWidth" aria-valuemin="0" aria-valuemax="100">
+                        @barLabel
+                    </div>
+                </div>
+            }
+            <pre class="bg-dark text-light p-3 rounded" style="max-height: 300px; overflow-y: auto; font-size: 12px; white-space: pre-wrap; word-break: break-word;">@(string.IsNullOrWhiteSpace(Model.RemoteLog) ? "Geen actieve log..." : Model.RemoteLog)</pre>
+            @if (Model.RemoteJobStatus == "RUNNING")
+            {
+                <script>
+                    setTimeout(function () {
+                        window.location.href = '?step=@Model.Step';
+                    }, 5000);
+                </script>
+            }
+        }
+    </div>
+</div>

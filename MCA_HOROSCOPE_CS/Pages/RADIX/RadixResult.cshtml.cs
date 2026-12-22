@@ -1,4 +1,4 @@
-// =============================================================================
+﻿// =============================================================================
 // Created: 2024-12-30
 // File: RadixResult.cshtml.cs
 // Location: /Pages/RADIX/RadixResult.cshtml.cs
@@ -326,7 +326,7 @@ namespace MCA_HOROSCOPE_SC.Pages.RADIX
                 }
 
                 // Verify user owns this radix
-                if (string.IsNullOrEmpty(userName) || radix.URD_User != userName)
+                if (!MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, radix.URD_User))
                 {
                     _logger.LogError("❌ ACCESS DENIED! User={User}, Owner={Owner}", userName, radix.URD_User);
                     return new JsonResult(new { success = false, message = "Geen toegang tot deze radix." });

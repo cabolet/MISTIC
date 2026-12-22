@@ -1,3 +1,7 @@
+﻿@inject MCA_Shared.Services.PageAccessService PageAccess
+@{
+    var allowedPages = await PageAccess.GetAllowedPagesForUserAsync(User);
+}
 <header class="site-header">
     <nav class="top-nav">
         <ul class="kaballa-menulist">
@@ -5,21 +9,33 @@
             <li class="spaced_li">
                 <a asp-page="/Index" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Home" ? "active" : "")">Home</a>
             </li>
-            <li class="spaced_li">
-                <a asp-page="/FRAMESET/CONTENT/v2_045_XXX_Kaballa_Calc" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Kaballa" ? "active" : "")">Kaballa</a>
-            </li>
+            @if (allowedPages.Contains("Kaballa"))
+            {
+                <li class="spaced_li">
+                    <a asp-page="/FRAMESET/CONTENT/v2_045_XXX_Kaballa_Calc" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Kaballa" ? "active" : "")">Kaballa</a>
+                </li>
+            }
 
-            <li class="spaced_li">
-                <a asp-page="/FRAMESET/CONTENT/HoroscopeRadix" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Horoscope" ? "active" : "")">Horoscope</a>
-            </li>
+            @if (allowedPages.Contains("Horoscope"))
+            {
+                <li class="spaced_li">
+                    <a asp-page="/FRAMESET/CONTENT/HoroscopeRadix" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Horoscope" ? "active" : "")">Horoscope</a>
+                </li>
+            }
 
-            <li class="spaced_li">
-                <a asp-page="/FRAMESET/CONTENT/iching" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "iChing" ? "active" : "")">iChing</a>
-            </li>
+            @if (allowedPages.Contains("iChing"))
+            {
+                <li class="spaced_li">
+                    <a asp-page="/FRAMESET/CONTENT/iching" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "iChing" ? "active" : "")">iChing</a>
+                </li>
+            }
 
-            <li class="spaced_li">
-                <a asp-page="/FRAMESET/CONTENT/tarot" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Tarot" ? "active" : "")">Tarot</a>
-            </li>
+            @if (allowedPages.Contains("Tarot"))
+            {
+                <li class="spaced_li">
+                    <a asp-page="/FRAMESET/CONTENT/tarot" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Tarot" ? "active" : "")">Tarot</a>
+                </li>
+            }
 
             <li class="spaced_li">
                 <a asp-page="/FRAMESET/CONTENT/AboutUs" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "About" ? "active" : "")" title="About Us">About</a>
@@ -31,6 +47,9 @@
                 {
                     <li class="spaced_li">
                         <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/Admintools" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Admin" ? "active" : "")" title="Admin Tools">Admin Tools</a>
+                    </li>
+                    <li class="spaced_li">
+                        <a asp-page="/AI/Index" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "AI" ? "active" : "")" title="AI">AI</a>
                     </li>
                 }
                 <li class="spaced_li">

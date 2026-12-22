@@ -1,0 +1,38 @@
+@using MCA_Shared.Services
+@inject LcmService Lcm
+@{
+    var lngId = LcmService.ResolveLanguageId(Context);
+    var activeStep = Context.Request.Query["step"].ToString().ToLowerInvariant();
+    var isChat = Context.Request.Path.Value?.EndsWith("/AI/Chat", StringComparison.OrdinalIgnoreCase) ?? false;
+    var isStatus = Context.Request.Path.Value?.EndsWith("/AI/ServerStatus", StringComparison.OrdinalIgnoreCase) ?? false;
+    if (string.IsNullOrWhiteSpace(activeStep) && !isChat && !isStatus) { activeStep = "input"; }
+    var lcmLabels = await Lcm.GetLabelsForFormAsync(1, 10, lngId);
+    string L(int nr) => LcmService.GetLabel(lcmLabels, 26, nr);
+}
+<div class="admin-nav-container">
+    <div class="admin-nav-title">@L(1)</div>
+    <a asp-page="/AI/Index" asp-route-step="input"
+       class="btn-LEFTNAV-side @(activeStep == "input" ? "active" : "")">
+        @L(2)
+    </a>
+    <a asp-page="/AI/Index" asp-route-step="finetune"
+       class="btn-LEFTNAV-side @(activeStep == "finetune" ? "active" : "")">
+        @L(3)
+    </a>
+    <a asp-page="/AI/Index" asp-route-step="merge"
+       class="btn-LEFTNAV-side @(activeStep == "merge" ? "active" : "")">
+        @L(4)
+    </a>
+    <a asp-page="/AI/Index" asp-route-step="export"
+       class="btn-LEFTNAV-side @(activeStep == "export" ? "active" : "")">
+        @L(5)
+    </a>
+    <a asp-page="/AI/Chat"
+       class="btn-LEFTNAV-side @(isChat ? "active" : "")">
+        @L(6)
+    </a>
+    <a asp-page="/AI/ServerStatus"
+       class="btn-LEFTNAV-side @(isStatus ? "active" : "")">
+        @L(7)
+    </a>
+</div>

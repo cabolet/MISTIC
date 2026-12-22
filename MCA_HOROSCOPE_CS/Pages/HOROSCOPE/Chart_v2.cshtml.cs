@@ -1,4 +1,4 @@
-// =============================================================================
+﻿// =============================================================================
 // Created: 2025-02-01
 // File: Chart_v2.cshtml.cs  
 // Purpose: NEW D3.js-based horoscope chart with SQL-generated JSON
@@ -57,7 +57,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 if (urdId.HasValue)
                 {
                     targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value);
-                    if (targetRadix == null || targetRadix.URD_User != userName)
+                    if (targetRadix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, targetRadix.URD_User))
                     {
                         ErrorMessage = "Radix niet gevonden.";
                         return;

@@ -1,4 +1,4 @@
-using MCA_HOROSCOPE_CS.Models;        // UserRadixData
+﻿using MCA_HOROSCOPE_CS.Models;        // UserRadixData
 using MCA_HOROSCOPE_CS.Services;      // UserRadixDataService
 using Microsoft.AspNetCore.Http;      // Session
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -81,7 +81,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 if (urdId.HasValue)
                 {
                     targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value);
-                    if (targetRadix == null || targetRadix.URD_User != userName)
+                    if (targetRadix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, targetRadix.URD_User))
                     {
                         ErrorMessage = GetLabel(19, 3);
                         return;

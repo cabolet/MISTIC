@@ -1,7 +1,187 @@
 ﻿@page
 @model MCA_Shared.Pages.FRAMESET.CONTENT.ADMINTOOLS.MembersModel
+@using MCA_Shared.Services
 @{
     Layout = "_Global_Layout";
-    ViewData["Title"] = "Members";
+    ViewData["Title"] = Model.GetLabel(1);
     ViewData["Section"] = "ADMINTOOLS";
+    ViewData["HeaderActive"] = "Admin";
+    ViewData["ActivePage"] = "Members";
 }
+
+<div style="width:100%; padding:16px 20px; box-sizing:border-box;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">@Model.GetLabel(1)</h3>
+        <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/Members"
+           asp-route-isNew="true"
+           style="display:inline-flex; align-items:center; gap:6px; background:#0d6efd; color:#fff; border:1px solid #0d6efd; padding:6px 14px; border-radius:4px; text-decoration:none; font-size:13px; font-weight:600; cursor:pointer;">
+            <span>+</span>
+            <span>@Model.GetLabel(3)</span>
+        </a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div style="background:#d1e7dd; color:#0f5132; border:1px solid #badbcc; border-radius:4px; padding:8px 12px; margin-bottom:12px;">
+            @Model.StatusMessage
+        </div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div style="background:#f8d7da; color:#842029; border:1px solid #f5c2c7; border-radius:4px; padding:8px 12px; margin-bottom:12px;">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    @if (Model.IsEditorOpen)
+    {
+        <div style="width:100%; background:#fff; border:1px solid #dee2e6; border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,0.06); margin-bottom:16px;">
+            <div style="padding:10px 14px; background:#f8f9fa; border-bottom:1px solid #dee2e6; font-weight:600;">
+                @(Model.EditId.HasValue ? $"{Model.GetLabel(10)}: {Model.InputUserId}" : Model.GetLabel(3))
+            </div>
+            <div style="padding:14px;">
+                <form method="post" asp-page-handler="Save">
+                    <input type="hidden" asp-for="EditId" />
+
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:12px;">
+                        <div>
+                            <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">@Model.GetLabel(4)</label>
+                            <input asp-for="InputUserId" style="width:100%; padding:6px 8px; border:1px solid #ced4da; border-radius:4px; box-sizing:border-box;" required />
+                        </div>
+
+                        <div>
+                            <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">@Model.GetLabel(5)</label>
+                            <input asp-for="InputPassword" type="password" autocomplete="new-password" style="width:100%; padding:6px 8px; border:1px solid #ced4da; border-radius:4px; box-sizing:border-box;" />
+                            <div style="font-size:11px; color:#6c757d; margin-top:2px;">@Model.GetLabel(19)</div>
+                        </div>
+
+                        <div>
+                            <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">@Model.GetLabel(6)</label>
+                            <select asp-for="InputSecurityLevel" id="securityLevelSelect" onchange="toggleAllowedPages()" style="width:100%; padding:6px 8px; border:1px solid #ced4da; border-radius:4px; box-sizing:border-box;">
+                                <option value="1">@Model.GetLabel(15)</option>
+                                <option value="99">@Model.GetLabel(14)</option>
+                            </select>
+                        </div>
+
+                        <div style="display:flex; align-items:center; padding-top:18px;">
+                            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:13px;">
+                                <input asp-for="InputIsBlocked" type="checkbox" id="chkBlocked" />
+                                <span>@Model.GetLabel(7)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="adminAllPagesNote" style="display:@(Model.InputSecurityLevel == 99 ? "block" : "none"); background:#cff4fc; color:#055160; border:1px solid #b6effb; border-radius:4px; padding:8px 12px; font-size:12px; margin-bottom:12px;">
+                        @Model.GetLabel(17)
+                    </div>
+
+                    <div id="allowedPagesSection" style="display:@(Model.InputSecurityLevel == 99 ? "none" : "block"); border:1px solid #dee2e6; border-radius:4px; padding:10px 12px; margin-bottom:12px; background:#fcfcfd;">
+                        <div style="font-weight:600; font-size:13px; margin-bottom:8px;">@Model.GetLabel(16)</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:16px;">
+                            @foreach (var p in PageAccessService.ManagedPages)
+                            {
+                                var isChecked = Model.SelectedPages.Contains(p.Key, StringComparer.OrdinalIgnoreCase);
+                                <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:13px;">
+                                    <input type="checkbox"
+                                           name="SelectedPages"
+                                           value="@p.Key"
+                                           id="page_@p.Key"
+                                           @(isChecked ? "checked" : "") />
+                                    <span>@p.DisplayName</span>
+                                </label>
+                            }
+                        </div>
+                        <div style="font-size:11px; color:#6c757d; margin-top:8px;">@Model.GetLabel(18)</div>
+                    </div>
+
+                    <div style="display:flex; gap:8px;">
+                        <button type="submit" style="background:#0d6efd; color:#fff; border:1px solid #0d6efd; padding:6px 14px; border-radius:4px; font-size:13px; font-weight:600; cursor:pointer;">
+                            @Model.GetLabel(12)
+                        </button>
+                        <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/Members" style="background:#6c757d; color:#fff; border:1px solid #6c757d; padding:6px 14px; border-radius:4px; font-size:13px; text-decoration:none;">
+                            @Model.GetLabel(13)
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <div style="width:100%; background:#fff; border:1px solid #dee2e6; border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,0.06);">
+        <div style="padding:10px 14px; background:#f8f9fa; border-bottom:1px solid #dee2e6; font-weight:600; display:flex; justify-content:space-between; align-items:center;">
+            <span>@Model.GetLabel(2)</span>
+        </div>
+        <div style="width:100%; overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                <thead>
+                    <tr style="background:#f8f9fa; border-bottom:1px solid #dee2e6; text-align:left;">
+                        <th style="padding:8px 12px;">@Model.GetLabel(4)</th>
+                        <th style="padding:8px 12px;">@Model.GetLabel(5)</th>
+                        <th style="padding:8px 12px;">@Model.GetLabel(6)</th>
+                        <th style="padding:8px 12px;">@Model.GetLabel(7)</th>
+                        <th style="padding:8px 12px;">@Model.GetLabel(8)</th>
+                        <th style="padding:8px 12px; text-align:right; white-space:nowrap;">@Model.GetLabel(9)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.Members)
+                    {
+                        var isSelected = Model.EditId == u.Id;
+                        <tr style="border-bottom:1px solid #eee; background:@(isSelected ? "#e7f1ff" : "#fff");">
+                            <td style="padding:8px 12px;">@u.UserId</td>
+                            <td style="padding:8px 12px;"><code>******</code></td>
+                            <td style="padding:8px 12px;">
+                                @if (u.SecurityLevel == 99)
+                                {
+                                    <span style="display:inline-block; background:#dc3545; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600;">@Model.GetLabel(14)</span>
+                                }
+                                else
+                                {
+                                    <span style="display:inline-block; background:#6c757d; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600;">@Model.GetLabel(15)</span>
+                                }
+                            </td>
+                            <td style="padding:8px 12px;">@(u.IsBlocked ? Model.GetLabel(21) : Model.GetLabel(22))</td>
+                            <td style="padding:8px 12px; white-space:nowrap;">@(u.LastLogon?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                            <td style="padding:8px 12px; text-align:right; white-space:nowrap;">
+                                <a asp-page="/FRAMESET/CONTENT/ADMINTOOLS/Members"
+                                   asp-route-editId="@u.Id"
+                                   title="@Model.GetLabel(10)"
+                                   aria-label="@Model.GetLabel(10)"
+                                   style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid #0d6efd; color:#0d6efd; background:#fff; border-radius:4px; text-decoration:none; vertical-align:middle; margin-right:4px;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                        <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293z"/>
+                                    </svg>
+                                </a>
+                                <form method="post" asp-page-handler="Delete" style="display:inline; margin:0;"
+                                      onsubmit="return confirm('@Model.GetLabel(20).Replace("'", "\\'")');">
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <button type="submit"
+                                            title="@Model.GetLabel(11)"
+                                            aria-label="@Model.GetLabel(11)"
+                                            style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid #dc3545; color:#dc3545; background:#fff; border-radius:4px; cursor:pointer; vertical-align:middle; padding:0;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                                            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                                        </svg>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleAllowedPages() {
+        var sel = document.getElementById('securityLevelSelect');
+        var pagesBox = document.getElementById('allowedPagesSection');
+        var adminNote = document.getElementById('adminAllPagesNote');
+        if (!sel || !pagesBox || !adminNote) return;
+        var isAdmin = sel.value === '99';
+        pagesBox.style.display = isAdmin ? 'none' : 'block';
+        adminNote.style.display = isAdmin ? 'block' : 'none';
+    }
+</script>

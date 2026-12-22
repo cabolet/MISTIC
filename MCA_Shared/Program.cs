@@ -184,6 +184,7 @@ builder.Services.AddScoped<MCA_Shared.HELPERS.LogonHelper>();
 builder.Services.AddScoped<MCA_Shared.HELPERS.AdminHelper>();
 builder.Services.AddScoped<MCA_Shared.HELPERS.DatabaseHelper>();
 builder.Services.AddScoped<MCA_Shared.Services.LcmService>();
+builder.Services.AddScoped<MCA_Shared.Services.PageAccessService>();
 
 // Register UserRadixDataService from the dynamically loaded assembly
 var userRadixDataServiceType = horoscopeAssembly?.GetType("MCA_HOROSCOPE_CS.Services.UserRadixDataService");

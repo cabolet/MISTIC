@@ -1,4 +1,4 @@
-// =============================================================================
+﻿// =============================================================================
 // Created: 2024-12-30
 // File: Calculate.cshtml.cs
 // Location: /Pages/RADIX/Calculate.cshtml.cs
@@ -860,7 +860,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 						DELETE FROM [HOR].[tbl_HOR_UHA_UserHoroscopeAspects] WHERE UHA_URD_ID = @URD_ID;
 						DELETE FROM [HOR].[tbl_HOR_UHP_UserHoroscopePlanets] WHERE UHP_URD_ID = @URD_ID;
 						DELETE FROM [HOR].[tbl_HOR_UHR_UserHoroscopeRadix]   WHERE UHR_URD_ID = @URD_ID;
-						DELETE FROM [HOR].[tbl_CAR_ChartAnalyseResults]      WHERE CAR_URD_ID = @URD_ID;";
+						DELETE FROM [HOR].[tbl_HOR_CAR_ChartAnalyseResults]  WHERE CAR_URD_ID = @URD_ID;";
 					using (var cleanupCmd = new SqlCommand(cleanupSql, connection))
 					{
 						cleanupCmd.Parameters.AddWithValue("@URD_ID", savedId);
@@ -1216,7 +1216,7 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 
 				// Verify that the radix belongs to the current user (security check)
 				var radixData = await _userRadixDataService.GetRadixDataByIdAsync(CurrentURD_ID);
-				if (radixData == null || radixData.URD_User != userName)
+				if (radixData == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, radixData.URD_User))
 				{
 					return new JsonResult(new { success = false, message = Labels["msg_NoAccess"] });
 				}

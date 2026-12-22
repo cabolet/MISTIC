@@ -1,4 +1,4 @@
-// =============================================================================
+﻿// =============================================================================
 // Created: 2025-01-31
 // File: Chart.cshtml.cs
 // Location: /Pages/HOROSCOPE/Chart.cshtml.cs
@@ -70,7 +70,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 {
                     targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value);
 
-                    if (targetRadix == null || targetRadix.URD_User != userName)
+                    if (targetRadix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, targetRadix.URD_User))
                     {
                         ErrorMessage = "Radix niet gevonden of geen toegang.";
                         return;

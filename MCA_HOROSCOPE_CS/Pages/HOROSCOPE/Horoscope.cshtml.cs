@@ -124,7 +124,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             }
 
             var radix = await _userRadixDataService.GetRadixDataByIdAsync(request.UrdId);
-            if (radix == null || !string.Equals(radix.URD_User, userName, StringComparison.OrdinalIgnoreCase))
+            if (radix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, radix.URD_User))
             {
                 return new JsonResult(new { success = false, errorMessage = GetLabel(22, 11) });
             }

@@ -9,7 +9,9 @@
     --admin-btn-active: #3182ce;
     --admin-hover-btn-text: #f7d610; /* Pas hier de TEKSTKLEUR aan (nu Wit) */
     --leftnav-color-text: #0078d4;
-    --TextColorMCA: #0090ff
+    --TextColorMCA: #0090ff;
+    --brand-background: #f8f9fa;
+    --brand-border: #dee2e6;
 }
 
 /* 1. BASIS ARCHITECTUUR */
@@ -31,7 +33,7 @@ html, body {
         width: 100vw !important;
     }
 
-    /* 2. SIDEBAR & VIDEO (DE BELANGRIJKE WIJZIGING) */
+    /* 2. SIDEBAR & VIDEO */
     html body .LEFT_NAV {
         width: 250px !important;
         min-width: 250px !important;
@@ -42,6 +44,18 @@ html, body {
         border-right: 1px solid var(--brand-border);
         display: flex;
         flex-direction: column;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
+
+    html body .right-column {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        height: 100vh !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
     }
 
 .sidebar-media {
@@ -71,29 +85,40 @@ html, body {
 
 /* 3. HEADER & COMBOBOX */
 html body .TOP_NAV {
-    height: 60px !important;
+    min-height: 60px !important;
+    height: auto !important;
     background-color: white !important;
     color: #111 !important;
     border-bottom: 1px solid var(--brand-border);
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    padding: 0 20px;
+    padding: 6px 18px !important;
+    flex-wrap: wrap !important;
 }
 
 /* 4. CONTENT NAV */
 html body .CONTENT_NAV {
-    flex: 1 !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    align-items: center !important;
+    align-items: stretch !important;
     justify-content: flex-start !important;
     width: 100% !important;
-    padding: 30px !important;
+    min-width: 0 !important;
+    padding: 20px 24px !important;
     overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
 }
 
 /* 5. CONTAINERS (Kaballa & Logon) */
+.logon-container {
+    margin: 0 auto !important;
+    align-self: center !important;
+}
+
 .kaballa-content, .LogonContainer {
     margin: 0 auto !important;
     width: 100% !important;
@@ -154,6 +179,9 @@ html body .CONTENT_NAV {
 
 /* 8. FOOTER - Geoptimaliseerd voor één regel */
 html body .FOOTER_NAV {
+    flex: 0 0 40px !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
     height: 40px !important;
     background-color: #0078d4 !important;
     display: flex;
@@ -237,19 +265,19 @@ html body .FOOTER_NAV {
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
-    padding: 20px 10px !important;
-    gap: 12px !important;
-    width: 90% !important;
+    padding: 10px 8px !important;
+    gap: 5px !important;
+    width: 100% !important;
 }
 
 .admin-nav-title {
-    width: 85%;
-    font-size: 14px;
+    width: 90%;
+    font-size: 13px;
     color: var(--TextColorMCA) !important; /* Forceer Navy Blauw voor de titel */
     text-align: center;
-    margin-bottom: 15px;
+    margin-bottom: 6px;
     border-bottom: 2px solid var(--TextColorMCA) !important;
-    padding-bottom: 10px;
+    padding-bottom: 5px;
     font-weight: 900;
 }
 
@@ -257,14 +285,14 @@ html body .FOOTER_NAV {
 .btn-admin-side {
     display: block !important;
     width: 90% !important;
-    padding: 12px 0 !important;
+    padding: 8px 0 !important;
     background-color: var(--admin-btn-bg) !important; /* <--- ACHTERGROND */
     color: var(--admin-btn-text) !important; /* <--- LETTERS */
     text-decoration: none !important;
     text-align: center !important;
-    border-radius: 12px !important;
+    border-radius: 10px !important;
     font-weight: 700 !important;
-    font-size: 13px !important;
+    font-size: 12px !important;
     border: 2px solid transparent !important;
     box-sizing: border-box !important;
 }
@@ -276,7 +304,7 @@ html body .FOOTER_NAV {
 
 
 .btn-admin-side.active {
-    background-color: var(admin-btn-active) !important; /* <--- ACHTERGROND */
+    background-color: var(--admin-btn-active) !important; /* <--- ACHTERGROND */
     color: #ffffff !important;
     border: 2px solid #ffffff !important;
     box-shadow: 0 4px 8px rgba(0,0,0,0.2);
@@ -284,20 +312,22 @@ html body .FOOTER_NAV {
 
 .btn-LEFTNAV-side {
     display: block;
-    width: 60% !important;
-    padding: 8px 12px;
+    width: 82% !important;
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.25;
     color: var(--leftnav-color-text); /* donkerblauw */
     background-color: #ffffff; /* wit */
     border: 1px solid var(--leftnav-color-text); /* dunne donkerblauwe border */
     text-decoration: none;
     text-align: center !important;
-    text-align: center;
-    border-radius: 4px; /* optioneel */
-    margin-bottom: 6px;
+    border-radius: 4px;
+    margin-bottom: 0;
+    white-space: nowrap;
 }
 
     .btn-LEFTNAV-side:hover {
-        background-color: #f0f6ff; /* lichte tint blauw, optioneel */
+        background-color: #f0f6ff;
     }
 
     .btn-LEFTNAV-side.active {
@@ -305,11 +335,56 @@ html body .FOOTER_NAV {
         color: white;
     }
 
+@media (max-width: 1440px) {
+    html body .LEFT_NAV {
+        width: 200px !important;
+        min-width: 200px !important;
+        max-width: 200px !important;
+    }
+    .sidebar-media {
+        width: 100% !important;
+        height: 220px !important;
+    }
+    .sidebar-media video {
+        left: 50% !important;
+        width: 220px !important;
+        height: 220px !important;
+    }
+    html body .CONTENT_NAV {
+        padding: 14px 16px !important;
+    }
+    .kaballa-menulist {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+    .kaballa-menulist li a.btn-top-nav {
+        padding: 6px 11px !important;
+        font-size: 12.5px !important;
+        white-space: nowrap !important;
+    }
+}
+
+@media (max-width: 1100px) {
+    html body .LEFT_NAV {
+        width: 170px !important;
+        min-width: 170px !important;
+        max-width: 170px !important;
+    }
+    .sidebar-media {
+        height: 170px !important;
+    }
+    .btn-LEFTNAV-side {
+        width: 92% !important;
+        padding: 4px 6px;
+        font-size: 11.5px;
+    }
+}
+
 /* 11. CONTENT HEADER STYLING */
 .content-header {
     width: 100%;
     max-width: 1100px; /* Matcht met je container breedte */
-    margin-bottom: 25px;
+    margin: 0 auto 20px auto;
     text-align: center;
 }
 
@@ -336,11 +411,12 @@ html body .FOOTER_NAV {
 
 .kaballa-menulist {
     display: flex !important;
+    flex-wrap: wrap !important;
     list-style: none !important;
     padding: 0 !important;
     margin: 0 !important;
     align-items: center !important;
-    gap: 10px !important;
+    gap: 8px !important;
 }
 
     /* DE BASIS STATUS (Niet-actief) */

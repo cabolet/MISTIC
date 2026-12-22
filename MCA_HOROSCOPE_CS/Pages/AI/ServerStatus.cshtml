@@ -1,0 +1,186 @@
+﻿@page
+@model MCA_HOROSCOPE_CS.Pages.AI.ServerStatusModel
+@{
+    ViewData["Title"] = Model.GetLabel(1);
+    ViewData["Section"] = "AI";
+}
+
+<div class="card" style="width: 100%; max-height: calc(100vh - 95px); overflow-y: auto;">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">@Model.GetLabel(1)</h4>
+        <a asp-page="/AI/ServerStatus" class="btn btn-sm btn-primary" style="background:#0d6efd; color:#fff; border:1px solid #0d6efd; padding:4px 12px; border-radius:4px; text-decoration:none;">Refresh</a>
+    </div>
+    <div class="card-body">
+        @if (!string.IsNullOrEmpty(Model.StatusMessage))
+        {
+            <div class="alert alert-info">@Model.StatusMessage</div>
+        }
+
+        <!-- Services overzicht -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-3">
+                <div class="border rounded p-3">
+                    <div class="small text-muted">Ollama (192.168.4.40:11434)</div>
+                    <strong style="color:@(Model.OllamaOnline ? "#198754" : "#dc3545")">@(Model.OllamaOnline ? "ONLINE" : "OFFLINE")</strong>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3">
+                    <div class="small text-muted">LLM Bridge (192.168.4.40:7861)</div>
+                    <strong style="color:@(Model.BridgeOnline ? "#198754" : "#dc3545")">@(Model.BridgeOnline ? $"ONLINE ({Model.JobStatus})" : "OFFLINE")</strong>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3">
+                    <div class="small text-muted">LLaMA-Factory (192.168.4.40:7860)</div>
+                    <strong style="color:@(Model.LlamaFactoryOnline ? "#198754" : "#dc3545")">@(Model.LlamaFactoryOnline ? "ONLINE" : "OFFLINE")</strong>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3">
+                    <div class="small text-muted">Proxmox Host (192.168.4.128:8006)</div>
+                    <strong style="color:@(Model.ProxmoxOnline ? "#198754" : "#dc3545")">@(Model.ProxmoxOnline ? "ONLINE" : "OFFLINE")</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- GPU VRAM & Modellen -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <div class="border rounded p-3 h-100">
+                    <h6>RTX 5060 Ti 16GB (OCuLink) — VRAM</h6>
+                    <div class="progress mb-2" style="height:22px;">
+                        <div class="progress-bar" role="progressbar" style="width:@(Model.VramPct)%;">@Model.VramPct%</div>
+                    </div>
+                    <div class="small mb-2">Gebruikt: <strong>@Model.TotalVramGb GB / 16.0 GB</strong></div>
+                    <ul class="small mb-0">
+                        @if (Model.ActiveVramModels.Count == 0)
+                        {
+                            <li class="text-muted">Geen model actief in VRAM.</li>
+                        }
+                        else
+                        {
+                            @foreach (var am in Model.ActiveVramModels) { <li>@am</li> }
+                        }
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="border rounded p-3 h-100">
+                    <h6>Ollama Modellen (@Model.OllamaModels.Count)</h6>
+                    <ul class="small mb-0">
+                        @foreach (var m in Model.OllamaModels) { <li>@m</li> }
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hardware & Temperaturen -->
+        <div class="border rounded p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Hardware &amp; Temperaturen (<code>proxmoxmini</code> + RTX 5060 Ti)</h6>
+                <span class="small" style="color:@(Model.TelemetryOnline ? "#198754" : "#6c757d")">
+                    @(Model.TelemetryOnline ? "Telemetry actief (:9109)" : "Telemetry niet actief (:9109)")
+                </span>
+            </div>
+            @if (Model.TelemetryOnline)
+            {
+                <div class="row g-2 small">
+                    <div class="col-md-3">
+                        <div class="border rounded p-2">
+                            <div class="text-muted">CPU (AMD Tctl)</div>
+                            <strong style="color:@ServerStatusModel.TempColor(Model.CpuTempC)">@(Model.CpuTempC?.ToString("0.0") ?? "-") °C</strong>
+                            @if (Model.IgpuTempC.HasValue)
+                            {
+                                <span class="text-muted ms-1">(iGPU @Model.IgpuTempC.Value.ToString("0.0") °C)</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border rounded p-2">
+                            <div class="text-muted">RTX 5060 Ti (OCuLink)</div>
+                            <strong style="color:@ServerStatusModel.TempColor(Model.GpuTempC)">@(Model.GpuTempC?.ToString("0") ?? "-") °C</strong>
+                            <span class="text-muted ms-1">· Fan @(Model.GpuFanPct?.ToString() ?? "-")% · @(Model.GpuPowerW?.ToString("0.0") ?? "-")W</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border rounded p-2">
+                            <div class="text-muted">RAM (DDR5)</div>
+                            @if (Model.RamTempsC.Count > 0)
+                            {
+                                <strong>@string.Join(" / ", Model.RamTempsC.Select(t => $"{t:0.0} °C"))</strong>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border rounded p-2">
+                            <div class="text-muted">NVMe SSD's</div>
+                            @foreach (var d in Model.NvmeDrives)
+                            {
+                                <div>
+                                    <span>@d.Name:</span>
+                                    <strong style="color:@ServerStatusModel.TempColor(d.TempC)">@d.TempC.ToString("0.0") °C</strong>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="small text-muted">Start <code>pve-telemetry.service</code> op <code>proxmoxmini</code> (poort 9109) om live CPU-, SSD-, RAM- en GPU-temperaturen te tonen.</div>
+            }
+        </div>
+
+        <!-- Datasets, Adapters, Merged -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="border rounded p-3 h-100">
+                    <h6>Datasets (@Model.Datasets.Count)</h6>
+                    <ul class="small mb-0" style="max-height:140px; overflow-y:auto;">
+                        @foreach (var d in Model.Datasets) { <li>@d</li> }
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded p-3 h-100">
+                    <h6>LoRA Adapters (@Model.Adapters.Count)</h6>
+                    <ul class="small mb-0">
+                        @foreach (var a in Model.Adapters) { <li>@a</li> }
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded p-3 h-100">
+                    <h6>Merged Models (@Model.MergedModels.Count)</h6>
+                    <ul class="small mb-0">
+                        @foreach (var mg in Model.MergedModels) { <li>@mg</li> }
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Proxmox Power Controls -->
+        <div class="border rounded p-3">
+            <h6>Proxmox Host Control (`proxmoxmini` — veilig voor OCuLink)</h6>
+            @if (!Model.HasProxmoxToken)
+            {
+                <div class="small text-muted mb-2">
+                    Tip: Voeg <code>"Proxmox": { "Host": "https://192.168.4.128:8006", "Node": "proxmoxmini", "ApiToken": "USER@pam!TOKEN=SECRET" }</code> toe aan <code>appsettings</code> om deze knoppen te activeren.
+                </div>
+            }
+            <form method="post" asp-page-handler="ProxmoxPower" class="d-inline" onsubmit="return confirm('Weet je zeker dat je proxmoxmini wilt herstarten?');">
+                <input type="hidden" name="command" value="reboot" />
+                <button type="submit" class="btn btn-sm btn-warning" style="background:#ffc107; color:#000; border:1px solid #ffc107; padding:5px 14px; border-radius:4px; margin-right:8px; cursor:pointer;" disabled="@(!Model.HasProxmoxToken)">@Model.GetLabel(2)</button>
+            </form>
+            <form method="post" asp-page-handler="ProxmoxPower" class="d-inline" onsubmit="return confirm('LET OP: proxmoxmini gaat helemaal UIT (fysiek aanzetten vereist). Doorgaan?');">
+                <input type="hidden" name="command" value="shutdown" />
+                <button type="submit" class="btn btn-sm btn-danger" style="background:#dc3545; color:#fff; border:1px solid #dc3545; padding:5px 14px; border-radius:4px; cursor:pointer;" disabled="@(!Model.HasProxmoxToken)">@Model.GetLabel(3)</button>
+            </form>
+        </div>
+    </div>
+</div>

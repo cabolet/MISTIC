@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model MCA_HOROSCOPE_CS.Pages.PLANETS.PlanetsModel
 @using MCA_HOROSCOPE_CS.Helpers
 @{
@@ -8,7 +8,7 @@
     ViewData["ProjectCSS"] = "HOROSCOPE/Layout_Horoscope?v=" + DateTime.Now.Ticks;
 }
 
-<div class="planets-page-shell" style="position: fixed; top: 56px; left: 220px; right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; padding: 10px 16px;">
+<div class="planets-page-shell" style="flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff;">
     @if (Model.ErrorMessage != null)
     {
         <div class="alert alert-danger">
@@ -720,3 +720,21 @@
 <form method="post">
     @Html.AntiForgeryToken()
 </form>
+
+<script>
+    (function () {
+        const bc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('mca_ai_wizard') : null;
+        document.addEventListener('click', function (ev) {
+            const row = ev.target && ev.target.closest ? ev.target.closest('table tbody tr') : null;
+            if (!row) return;
+            if (ev.target.closest('button, a, input, select')) return;
+            const cells = Array.from(row.querySelectorAll('td')).map(td => td.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean);
+            if (cells.length === 0) return;
+            const selected = row.classList.toggle('ai-wizard-selected');
+            row.style.outline = selected ? '2px solid #0d6efd' : '';
+            const payload = { kind: 'planet', selected: selected, text: cells.slice(0, 5).join(' | '), ts: Date.now() };
+            if (bc) bc.postMessage(payload);
+            try { localStorage.setItem('mca_ai_wizard_event', JSON.stringify(payload)); } catch (e) {}
+        });
+    })();
+</script>

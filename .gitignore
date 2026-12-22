@@ -26,3 +26,6 @@ node_modules/
 
 # Ignore external webroot folders outside the project
 ../../WWWROOT/
+
+# Large scanned book PDFs (exceeds GitHub 100 MB limit)
+MCA_HOROSCOPE_CS/DOC/BOOKS/*.pdf

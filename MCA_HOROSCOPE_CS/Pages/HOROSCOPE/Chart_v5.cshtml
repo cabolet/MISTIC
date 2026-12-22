@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.Chart_v5Model
 @{
     ViewData["Title"] = Model.GetLabel(19, 1);
@@ -533,6 +533,7 @@
         // Small tick on aspect circle
         const pAspTick = polar(R_ASPECT + 5, p.exactDeg);
         svg.appendChild(el('line', {
+            id: `planet-tick-${p.key}`,
             x1: pAsp.x, y1: pAsp.y, x2: pAspTick.x, y2: pAspTick.y,
             stroke: '#374151', 'stroke-width': 1.2
         }));
@@ -570,6 +571,7 @@
             svg.appendChild(gImg);
             if (p.isRetro) {
                 svg.appendChild(el('text', {
+                    id: `planet-retro-${p.key}`,
                     x: pSym.x + 11, y: pSym.y + 6,
                     'font-size': '9px', 'font-weight': 'bold', fill: '#dc2626'
                 }, '℞'));
@@ -630,12 +632,18 @@
         const deg    = document.getElementById(`planet-deg-${key}`);
         const dot    = document.getElementById(`planet-dot-${key}`);
         const leader = document.getElementById(`planet-leader-${key}`);
+        const tick   = document.getElementById(`planet-tick-${key}`);
+        const retro  = document.getElementById(`planet-retro-${key}`);
 
-        if (ring)   ring.setAttribute('display', active ? 'inline' : 'none');
-        if (glyph)  glyph.style.fill = active ? '#e67e22' : '#111827';
-        if (deg)    { deg.style.fill = active ? '#e67e22' : '#4b5563'; deg.style.fontWeight = active ? '700' : ''; }
-        if (dot)    { dot.setAttribute('fill', active ? '#e67e22' : '#111827'); dot.setAttribute('r', active ? '4.2' : '2.8'); }
-        if (leader) { leader.setAttribute('stroke', active ? '#e67e22' : '#9ca3af'); leader.setAttribute('stroke-width', active ? '1.8' : '0.8'); }
+        const hidden = disabledAspectPlanets.has(key);
+        const vis = hidden ? 'none' : 'inline';
+        if (glyph)  { glyph.setAttribute('display', vis); glyph.style.fill = active ? '#e67e22' : '#111827'; }
+        if (deg)    { deg.setAttribute('display', vis); deg.style.fill = active ? '#e67e22' : '#4b5563'; deg.style.fontWeight = active ? '700' : ''; }
+        if (dot)    { dot.setAttribute('display', vis); dot.setAttribute('fill', active ? '#e67e22' : '#111827'); dot.setAttribute('r', active ? '4.2' : '2.8'); }
+        if (leader) { leader.setAttribute('display', vis); leader.setAttribute('stroke', active ? '#e67e22' : '#9ca3af'); leader.setAttribute('stroke-width', active ? '1.8' : '0.8'); }
+        if (tick)   tick.setAttribute('display', vis);
+        if (retro)  retro.setAttribute('display', vis);
+        if (ring)   ring.setAttribute('display', (!hidden && active) ? 'inline' : 'none');
     }
 
     function updateAspectHighlights() {
@@ -743,6 +751,10 @@
             if (nextMode !== wheelMode) {
                 wheelMode = nextMode;
                 renderWheel();
+            }
+        } else if (e.data.type === 'requestChartData') {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'chartData', data: { ...chartData, validAspects } }, '*');
             }
         }
     });

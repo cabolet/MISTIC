@@ -13,6 +13,7 @@ namespace MCA_HOROSCOPE_CS.Services
     public class UserRadixDataService
     {
         private readonly string _connectionString;
+        public string ConnectionString => _connectionString;
 
         public UserRadixDataService(string connectionString)
         {

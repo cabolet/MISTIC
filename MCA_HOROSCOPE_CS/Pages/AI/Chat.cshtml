@@ -1,0 +1,330 @@
+﻿@page
+@model MCA_HOROSCOPE_CS.Pages.AI.ChatModel
+@{
+    ViewData["Title"] = Model.GetLabel(1);
+    ViewData["Section"] = "AI";
+}
+
+<div class="card" style="width: 100%; height: calc(100vh - 95px); display: flex; flex-direction: column;">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">@Model.GetLabel(1)</h4>
+        <form method="post" asp-page-handler="NewChat" style="margin:0;">
+            <button type="submit" class="btn btn-sm btn-primary" style="background:#0d6efd; color:#fff; border:1px solid #0d6efd; padding:4px 12px; border-radius:4px;">@Model.GetLabel(2)</button>
+        </form>
+    </div>
+    <div style="padding:8px 12px; background:#f8f9fa; border-bottom:1px solid #dee2e6; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span style="font-weight:600; font-size:13px;">Radix:</span>
+        @if (Model.SavedRadixList.Any())
+        {
+            <select id="radixSelect" onchange="window.location.href='?UrdId=' + this.value + '@(Model.ChatId.HasValue ? "&ChatId=" + Model.ChatId : "")'" class="form-select form-select-sm" style="width:auto; max-width:280px; display:inline-block;">
+                @foreach (var r in Model.SavedRadixList)
+                {
+                    <option value="@r.URD_ID" selected="@(Model.UrdId == r.URD_ID)">@r.URD_Name</option>
+                }
+            </select>
+            <button id="chartWizardBtn" type="button" onclick="toggleChartPopup(@Model.UrdId)" class="btn btn-sm btn-info" style="background:#0dcaf0; color:#000; border:1px solid #0dcaf0; padding:4px 12px; border-radius:4px; cursor:pointer;">Chart Wizard</button>
+        }
+        else
+        {
+            <span style="font-size:13px; color:#dc3545;">Geen radices geladen (@(Model.ErrorMessage ?? "0 gevonden")).</span>
+        }
+    </div>
+    <div class="card-body p-0" style="width: 100%; flex: 1; display: flex; overflow: hidden;">
+        <!-- Linker sidebar: opgeslagen chats -->
+        <div style="width: 250px; flex-shrink: 0; border-right: 1px solid #dee2e6; overflow-y: auto; background: #f8f9fa; padding: 10px;">
+            @if (Model.SavedChats.Count == 0)
+            {
+                <div class="text-muted small p-2">Nog geen opgeslagen chats.</div>
+            }
+            else
+            {
+                @foreach (var c in Model.SavedChats)
+                {
+                    var active = Model.ChatId == c.Id;
+                    <div style="position:relative; display:flex; align-items:center; justify-content:space-between; padding:8px 10px; margin-bottom:6px; border-radius:6px; background:@(active ? "#0d6efd" : "#fff"); color:@(active ? "#fff" : "#212529"); border:1px solid #dee2e6;">
+                        <a asp-page="/AI/Chat" asp-route-ChatId="@c.Id" style="flex:1; min-width:0; text-decoration:none; color:inherit;">
+                            <div style="font-weight:600; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@c.Header</div>
+                            <div style="font-size:11px; opacity:0.8;">@c.Model · @c.Date.ToString("dd-MM HH:mm")</div>
+                        </a>
+                        <div style="position:relative; margin-left:6px;">
+                            <button type="button" onclick="toggleChatMenu(@c.Id, event)" style="background:transparent; border:none; color:inherit; font-size:16px; line-height:1; padding:2px 6px; cursor:pointer;" title="Options">&#8942;</button>
+                            <div id="chatMenu_@c.Id" class="chat-item-menu" style="display:none; position:absolute; right:0; top:24px; z-index:50; background:#fff; color:#212529; border:1px solid #dee2e6; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.15); min-width:110px;">
+                                <button type="button" onclick="renameChat(@c.Id, '@System.Web.HttpUtility.JavaScriptStringEncode(c.Header)')" style="display:block; width:100%; text-align:left; background:transparent; border:none; padding:6px 12px; font-size:13px; cursor:pointer;">Edit</button>
+                                <form method="post" asp-page-handler="DeleteChat" style="margin:0;">
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <button type="submit" style="display:block; width:100%; text-align:left; background:transparent; border:none; padding:6px 12px; font-size:13px; color:#dc3545; cursor:pointer;">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Rechter chatvenster -->
+        <div style="flex: 1; display: flex; flex-direction: column; padding: 12px; overflow: hidden;">
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger">@Model.ErrorMessage</div>
+            }
+            @if (TempData["InfoMessage"] is string infoMsg && !string.IsNullOrEmpty(infoMsg))
+            {
+                <div class="alert alert-warning py-2 mb-2" style="font-size:13px;">&#9888; @infoMsg</div>
+            }
+
+            <div id="chatMessagesBox" style="flex: 1; overflow-y: auto; padding-right: 6px; margin-bottom: 12px;">
+                @if (Model.Messages.Count == 0)
+                {
+                    <div class="text-muted text-center mt-5">Stel een vraag aan het geselecteerde model...</div>
+                }
+                else
+                {
+                    @foreach (var msg in Model.Messages)
+                    {
+                        var isUser = msg.role == "user";
+                        <div style="display:flex; justify-content:@(isUser ? "flex-end" : "flex-start"); margin-bottom:10px;">
+                            <div style="max-width:78%; padding:10px 14px; border-radius:10px; white-space:pre-wrap; background:@(isUser ? "#0d6efd" : "#f1f3f5"); color:@(isUser ? "#fff" : "#212529");">
+                                @msg.content
+                                @if (!isUser && msg.duration_sec.HasValue)
+                                {
+                                    <div style="font-size:11px; color:#6c757d; margin-top:6px;">⏱ @msg.duration_sec.Value.ToString("0.0")s</div>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+
+            <form method="post" asp-page-handler="Send" onsubmit="var b=document.getElementById('chatSendBtn'); b.disabled=true; b.style.opacity='0.6'; document.getElementById('chatBusyIndicator').style.display='inline-flex';">
+                <input type="hidden" asp-for="ChatId" />
+                <input type="hidden" asp-for="UrdId" />
+                <div class="row g-2 mb-2">
+                    <div class="col-md-2">
+                        <input asp-for="ChatHeader" class="form-control form-control-sm" placeholder="Chat titel (optioneel)" />
+                    </div>
+                    <div class="col-md-2">
+                        <select asp-for="SelectedModel" class="form-select form-select-sm">
+                            @foreach (var m in Model.AvailableModels)
+                            {
+                                <option value="@m">@m</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select asp-for="SelectedFormatId" class="form-select form-select-sm" title="Antwoord-format (uit HOR.tbl_HOR_LLM_PFM_PromptFormats)">
+                            @foreach (var f in Model.AvailableFormats)
+                            {
+                                <option value="@f.Id">@f.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select asp-for="SelectedNumCtx" class="form-select form-select-sm" title="Context tokens (num_ctx)">
+                            <option value="4096">4096 tokens</option>
+                            <option value="8192">8192 tokens</option>
+                            <option value="16384">16384 tokens</option>
+                            <option value="32768">32768 tokens</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select asp-for="SelectedOutputLanguageId" class="form-select form-select-sm" title="Output taal">
+                            <option value="1">English</option>
+                            <option value="2">Nederlands</option>
+                            <option value="3">Français</option>
+                            <option value="4">Deutsch</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <button id="statusToggleBtn" type="button" onclick="toggleGpuModal()" class="btn btn-sm btn-primary" style="background:#0d6efd; color:#fff; border:1px solid #0d6efd; padding:4px 10px; border-radius:4px; cursor:pointer;">Status</button>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    <div style="position: relative; flex: 1;">
+                        <textarea asp-for="UserMessage" rows="2" class="form-control" style="padding-right: 42px;" placeholder="Typ je vraag..."></textarea>
+                        <div id="chatBusyIndicator" title="Bezig met genereren..." style="display:none; position:absolute; right:10px; top:50%; transform:translateY(-50%); width:24px; height:24px; border-radius:4px; align-items:center; justify-content:center; background:rgba(255,255,255,0.9); pointer-events:none; z-index:5;">
+                            <span style="display:inline-block; width:14px; height:14px; background:#dc3545; border-radius:2px;"></span>
+                        </div>
+                    </div>
+                    <button id="chatSendBtn" type="submit" class="btn btn-primary" style="background:#0d6efd; color:#fff; border:1px solid #0d6efd; padding:8px 18px; border-radius:4px;">@Model.GetLabel(3)</button>
+                </div>
+            </form>
+            <form id="renameChatForm" method="post" asp-page-handler="RenameChat" style="display:none;">
+                <input type="hidden" name="id" id="renameChatId" />
+                <input type="hidden" name="newHeader" id="renameChatHeader" />
+            </form>
+        </div>
+    </div>
+</div>
+
+@{
+    var lastAssistant = Model.Messages.LastOrDefault(m => m.role == "assistant");
+}
+<!-- Live GPU & Voortgang Popup -->
+<div id="gpuStatusModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:1050; align-items:center; justify-content:center;">
+    <div style="background:#fff; border-radius:8px; width:460px; max-width:92vw; padding:18px; box-shadow:0 8px 24px rgba(0,0,0,0.25);">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #dee2e6; padding-bottom:8px; margin-bottom:12px;">
+            <h5 style="margin:0;">Status (RTX 5060 Ti 16GB)</h5>
+            <button type="button" onclick="closeGpuModal()" style="background:transparent; border:none; font-size:20px; cursor:pointer;">&times;</button>
+        </div>
+        <div id="gpuModalState" style="font-size:13px; margin-bottom:10px;">Status: Gereed</div>
+        <div class="progress mb-2" style="height:22px;">
+            <div id="gpuVramBar" class="progress-bar" role="progressbar" style="width:0%;">0%</div>
+        </div>
+        <div id="gpuVramText" style="font-size:13px; margin-bottom:8px;">VRAM: 0.00 / 16.00 GB</div>
+        <div id="gpuTimingText" style="font-size:13px; margin-bottom:8px; color:#212529;">
+            @if (lastAssistant != null && (lastAssistant.load_sec.HasValue || lastAssistant.process_sec.HasValue))
+            {
+                <span>Laatste vraag — Inladen VRAM: <strong>@(lastAssistant.load_sec?.ToString("0.0") ?? "0.0")s</strong> · Verwerken vraag: <strong>@(lastAssistant.process_sec?.ToString("0.0") ?? "0.0")s</strong></span>
+            }
+            else
+            {
+                <span>Laatste vraag: nog geen meting.</span>
+            }
+        </div>
+        <div id="gpuTokensText" style="font-size:13px; margin-bottom:8px;">Context: ~0 / 8192 tokens (0%)</div>
+        <div id="gpuTokenWarning" class="alert alert-warning p-2 mb-2" style="display:none; font-size:12px;">
+            &#9888; Contextlimiet bijna bereikt! Oudere berichten bovenaan kunnen worden vergeten — start bij voorkeur een Nieuwe Chat.
+        </div>
+        <div id="gpuModelList" style="font-size:12px; color:#495057; background:#f8f9fa; padding:8px; border-radius:6px; margin-bottom:12px;">Laden...</div>
+        <div style="text-align:right;">
+            <button type="button" onclick="closeGpuModal()" class="btn btn-sm btn-secondary" style="background:#6c757d; color:#fff; border:1px solid #6c757d; padding:5px 14px; border-radius:4px; cursor:pointer;">Sluiten</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    var selectedPlanets = [];
+    var selectedAspects = [];
+    var chartPopupWin = null;
+
+    function toggleChartPopup(urdId) {
+        if (chartPopupWin && !chartPopupWin.closed) {
+            chartPopupWin.close();
+            chartPopupWin = null;
+            return;
+        }
+        var w = Math.min(1150, screen.availWidth - 60);
+        var h = Math.min(820, screen.availHeight - 60);
+        var left = Math.round((screen.availWidth - w) / 2);
+        var top = Math.round((screen.availHeight - h) / 2);
+        chartPopupWin = window.open('/HOROSCOPE/Chart_Wrapper?urdId=' + urdId + '&popup=1', 'mca_chart_popup',
+            'popup=yes,width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes');
+    }
+
+    function handleWizardMessage(msg) {
+        if (!msg || !msg.text) return;
+        var list = (msg.kind === 'planet') ? selectedPlanets : selectedAspects;
+        var idx = list.indexOf(msg.text);
+        if (msg.selected === false) {
+            if (idx >= 0) list.splice(idx, 1);
+        } else {
+            if (idx < 0) list.push(msg.text);
+        }
+        rebuildWizardPrompt();
+    }
+
+    if (typeof BroadcastChannel !== 'undefined') {
+        var wizardBc = new BroadcastChannel('mca_ai_wizard');
+        wizardBc.onmessage = function (ev) { handleWizardMessage(ev.data); };
+    }
+    window.addEventListener('storage', function (ev) {
+        if (ev.key === 'mca_ai_wizard_event' && ev.newValue) {
+            try { handleWizardMessage(JSON.parse(ev.newValue)); } catch (e) {}
+        }
+    });
+
+    function rebuildWizardPrompt() {
+        var ta = document.getElementById('UserMessage');
+        if (!ta) return;
+        if (selectedPlanets.length === 0 && selectedAspects.length === 0) {
+            ta.value = '';
+            return;
+        }
+        var parts = ['Geef een gerichte astrologische duiding voor @(Model.FactSheet?.PersonName ?? "deze horoscoop") op basis van:'];
+        if (selectedPlanets.length > 0) parts.push('Planeten/Huizen: ' + selectedPlanets.join('; '));
+        if (selectedAspects.length > 0) parts.push('Aspecten: ' + selectedAspects.join('; '));
+        ta.value = parts.join('\n');
+    }
+
+    var gpuTimer = null;
+    var chatStartTs = null;
+
+    function toggleGpuModal() {
+        var modal = document.getElementById('gpuStatusModal');
+        if (modal.style.display === 'flex') {
+            closeGpuModal();
+        } else {
+            openGpuModal();
+        }
+    }
+    function openGpuModal() {
+        localStorage.setItem('gpuModalOpen', '1');
+        document.getElementById('gpuStatusModal').style.display = 'flex';
+        refreshGpuStatus();
+        if (!gpuTimer) gpuTimer = setInterval(refreshGpuStatus, 5000);
+    }
+    function closeGpuModal() {
+        localStorage.setItem('gpuModalOpen', '0');
+        document.getElementById('gpuStatusModal').style.display = 'none';
+        if (gpuTimer) { clearInterval(gpuTimer); gpuTimer = null; }
+    }
+    function refreshGpuStatus() {
+        var elapsedText = chatStartTs ? (' · Bezig met antwoorden: ' + Math.round((Date.now() - chatStartTs) / 1000) + 's') : ' · Gereed';
+        fetch('?handler=GpuStatus&chatId=@(Model.ChatId?.ToString() ?? "")')
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.ok) {
+                    document.getElementById('gpuModalState').innerText = 'Fout: ' + d.error;
+                    return;
+                }
+                document.getElementById('gpuModalState').innerText = 'Status: Verbonden met 192.168.4.40:11434' + elapsedText;
+                var bar = document.getElementById('gpuVramBar');
+                bar.style.width = d.vramPct + '%';
+                bar.innerText = 'VRAM ' + d.vramPct + '%';
+                document.getElementById('gpuVramText').innerText = 'VRAM-geheugen in gebruik: ' + d.totalVramGb + ' GB / ' + d.maxVramGb + ' GB (' + d.vramPct + '%)';
+                document.getElementById('gpuTokensText').innerText = 'Context: ~' + d.estimatedTokens + ' / ' + d.contextLimit + ' tokens (' + d.tokenPct + '%)';
+                document.getElementById('gpuTokenWarning').style.display = (d.tokenPct >= 80) ? 'block' : 'none';
+                if (d.models && d.models.length > 0) {
+                    document.getElementById('gpuModelList').innerText = d.models.map(function (m) {
+                        return m.name + ' (' + m.vramGb + ' GB in VRAM)';
+                    }).join('\n');
+                } else {
+                    document.getElementById('gpuModelList').innerText = 'Geen model actief in VRAM.';
+                }
+            });
+    }
+    window.addEventListener('DOMContentLoaded', function () {
+        if (localStorage.getItem('gpuModalOpen') === '1') {
+            openGpuModal();
+        }
+    });
+    var sendForm = document.querySelector('form[asp-page-handler="Send"], form[action*="Send"]');
+    if (sendForm) {
+        sendForm.addEventListener('submit', function () { chatStartTs = Date.now(); });
+    }
+    function toggleChatMenu(id, ev) {
+        ev.stopPropagation();
+        document.querySelectorAll('.chat-item-menu').forEach(function (el) {
+            if (el.id !== 'chatMenu_' + id) el.style.display = 'none';
+        });
+        var menu = document.getElementById('chatMenu_' + id);
+        if (menu) menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+    }
+    function renameChat(id, currentHeader) {
+        var next = prompt('Nieuwe titel:', currentHeader);
+        if (next && next.trim() !== '') {
+            document.getElementById('renameChatId').value = id;
+            document.getElementById('renameChatHeader').value = next.trim();
+            document.getElementById('renameChatForm').submit();
+        }
+    }
+    document.addEventListener('click', function () {
+        document.querySelectorAll('.chat-item-menu').forEach(function (el) {
+            el.style.display = 'none';
+        });
+    });
+    window.addEventListener('DOMContentLoaded', function () {
+        var box = document.getElementById('chatMessagesBox');
+        if (box) box.scrollTop = box.scrollHeight;
+    });
+</script>

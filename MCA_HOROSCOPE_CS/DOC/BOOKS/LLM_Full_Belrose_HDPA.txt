@@ -1,0 +1,95 @@
+import re
+from pathlib import Path
+from difflib import SequenceMatcher
+
+SOURCE_DIR = Path(r"D:\GIT\GIT-PROJECTS\WEB\WWWROOT\MCA_HOROSCOPE_CS\DOC\BOOKS")
+
+files = [
+    "Belrose_Hdpa_page_19-56.txt",
+    "Belrose_Hdpa_page_36-164.txt",
+    "Belrose_Hdpa_page_165-346.txt"
+]
+
+def clean_text(text):
+
+    # uniforme nieuwe regels
+    text = text.replace("\r\n", "\n")
+
+    # OCR rommel
+    text = text.replace("\\!", "!")
+    text = text.replace("?.", "")
+    text = text.replace('?"', '"')
+    text = text.replace("??", "")
+
+    # losse paginanummers
+    text = re.sub(r"(?m)^\s*\d{1,3}\s*$", "", text)
+
+    # Astrologie 3 33
+    text = re.sub(r"Astrologie\s+\d+\s+\d+", "", text)
+
+    # regels trimmen
+    lines = [x.strip() for x in text.splitlines()]
+
+    new_lines = []
+
+    for line in lines:
+
+        if not line:
+            new_lines.append("")
+            continue
+
+        # veel voorkomende afbrekingen
+        line = re.sub(r"\bver sch", "versch", line)
+        line = re.sub(r"\bbe oord", "beoord", line)
+        line = re.sub(r"\blotgeval len\b", "lotgevallen", line)
+        line = re.sub(r"\bastro loog\b", "astroloog", line)
+        line = re.sub(r"\bmede werking\b", "medewerking", line)
+        line = re.sub(r"\btransi eten\b", "transieten", line)
+
+        new_lines.append(line)
+
+    text = "\n".join(new_lines)
+
+    # woorden die door OCR in stukken zijn geknipt
+    text = re.sub(r'([a-z])\s+([a-z]{2,})\b', r'\1\2', text)
+
+    # teveel spaties
+    text = re.sub(r'\s+', ' ', text)
+
+    # paragraafherstel
+    text = text.replace(". ", ".\n\n")
+
+    return text
+
+
+combined = ""
+
+for fname in files:
+
+    path = SOURCE_DIR / fname
+
+    if not path.exists():
+        print(f"Bestand ontbreekt: {fname}")
+        continue
+
+    txt = path.read_text(encoding="utf-8", errors="ignore")
+
+    txt = clean_text(txt)
+
+    if combined:
+
+        tail = combined[-30000:]
+        head = txt[:30000]
+
+        ratio = SequenceMatcher(None, tail, head).ratio()
+
+        if ratio > 0.80:
+            print(f"Mogelijke overlap gevonden in {fname}")
+
+    combined += "\n\n" + txt
+
+output_file = SOURCE_DIR / "Belrose_LLM.txt"
+
+output_file.write_text(combined, encoding="utf-8")
+
+print(f"Gereed: {output_file}")

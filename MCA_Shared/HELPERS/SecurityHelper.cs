@@ -1,4 +1,4 @@
-/*
+﻿/*
     Date/Time: 29 November 2025, 23:10 CET
     File: SecurityHelper.cs
     Location: /HELPERS
@@ -35,6 +35,18 @@ namespace MCA_Shared.HELPERS
         {
             return page.User?.Identity?.IsAuthenticated == true &&
                    page.User.IsInRole("Admin");
+        }
+
+        /// <summary>
+        /// Checks if the current user is allowed to access/modify a radix record (Admin or case-insensitive owner match).
+        /// </summary>
+        public static bool CanAccessRadix(System.Security.Claims.ClaimsPrincipal? user, string? ownerUser)
+        {
+            if (user?.Identity?.IsAuthenticated != true) return false;
+            if (user.IsInRole("Admin")) return true;
+            var currentUser = user.Identity?.Name;
+            return !string.IsNullOrWhiteSpace(currentUser)
+                && string.Equals(currentUser.Trim(), (ownerUser ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase);
         }
     }
 }

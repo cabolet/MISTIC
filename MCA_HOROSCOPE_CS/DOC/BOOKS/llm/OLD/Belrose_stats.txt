@@ -1,0 +1,7 @@
+Pagina's: 457
+Chunks: 504
+Tekens: 1,089,947
+verschillende = 0
+lotgevallen = 0
+horoscoopzonder = 0
+Mercurius = 0

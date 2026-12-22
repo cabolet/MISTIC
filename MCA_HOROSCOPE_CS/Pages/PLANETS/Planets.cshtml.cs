@@ -1,4 +1,4 @@
-// =============================================================================
+﻿// =============================================================================
 // Created: 2025-01-07
 // File: Planets.cshtml.cs
 // Location: /Pages/PLANETS/Planets.cshtml.cs
@@ -93,7 +93,7 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
                     targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value);
 
                     // Verify it belongs to current user
-                    if (targetRadix == null || targetRadix.URD_User != userName)
+                    if (targetRadix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, targetRadix.URD_User))
                     {
                         ErrorMessage = "Radix niet gevonden of geen toegang.";
                         return;
@@ -466,7 +466,7 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
                 }
 
                 // Verify user owns this radix
-                if (string.IsNullOrEmpty(userName) || radix.URD_User != userName)
+                if (!MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, radix.URD_User))
                 {
                     _logger.LogError("❌ ACCESS DENIED! User={User}, Owner={Owner}", userName, radix.URD_User);
                     return new JsonResult(new { success = false, message = "Geen toegang tot deze radix." });

@@ -1,0 +1,487 @@
+﻿@page "/BIORHYTHM/Biorhythm"
+@model MCA_HOROSCOPE_CS.Pages.BIORHYTHM.BiorhythmModel
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = "";
+    ViewData["Section"] = "HOROSCOPE";
+    ViewData["ActivePage"] = "Biorhythm";
+    ViewData["ProjectCSS"] = "HOROSCOPE/Layout_Horoscope?v=" + DateTime.Now.Ticks;
+}
+
+<script src="/js/lcm-help.js"></script>
+
+<style>
+    .bio-page-shell { position: fixed; top: 56px; left: 220px; right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; padding: 10px 16px; }
+    .bio-sticky-header { flex-shrink: 0; background: #fff; padding: 6px 10px; border: 2px solid #333; border-bottom: 2px solid #dee2e6; }
+    .bio-scroll-body { flex: 1; overflow-y: auto; border: 2px solid #333; border-top: none; padding: 10px 14px; background: #fff; }
+    .bio-card { border-radius: 5px; padding: 4px 10px; border: 1px solid #dee2e6; background: #f8fafc; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .bio-card-val { font-size: 1.02rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+    .bio-svg-wrap { position: relative; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; padding: 8px; margin-bottom: 12px; }
+    #bioHoverTip { position: absolute; pointer-events: none; display: none; z-index: 30; background: rgba(15, 23, 42, 0.92); color: #fff; border-radius: 5px; padding: 6px 9px; font-size: 11px; line-height: 1.45; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
+    .bio-table-wrap { width: 100%; overflow: visible; }
+    .bio-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.88rem; }
+    .bio-table thead tr:first-child th { position: sticky; top: 0; z-index: 20; background: #0066cc; color: #fff; padding: 6px 8px; }
+    .bio-table thead tr.column-headers th { position: sticky; top: 32px; z-index: 19; background: #f8f9fa; padding: 6px 8px; border-bottom: 2px solid #dee2e6; }
+    .bio-table td { padding: 4px 8px; border-bottom: 1px solid #f1f5f9; }
+    .bio-table td:nth-child(-n+5) { white-space: nowrap; }
+    .bio-table tr.bio-row-target td { background: #eff6ff; font-weight: 700; border-top: 2px solid #2563eb; border-bottom: 2px solid #2563eb; }
+    .bio-table tr:hover td { background: #f8fafc; }
+    @@media print {
+        .bio-page-shell { position: static !important; overflow: visible !important; padding: 0 !important; }
+        .bio-sticky-header { display: none !important; }
+        .bio-scroll-body { overflow: visible !important; border: none !important; }
+        .bio-table thead tr:first-child th,
+        .bio-table thead tr.column-headers th { position: static !important; }
+    }
+</style>
+
+<div class="bio-page-shell">
+    @if (Model.ErrorMessage != null)
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+    else if (Model.RadixData == null)
+    {
+        <div class="alert alert-warning">
+            <h4>@Model.GetLabel(24, 11)</h4>
+            <p>@Model.GetLabel(24, 12) <a href="/RADIX/Calculate">@Model.GetLabel(24, 13)</a></p>
+        </div>
+    }
+    else
+    {
+        var selectedFullName = string.Join(" ", new[] { Model.RadixData.URD_Name, Model.RadixData.URD_MiddleName, Model.RadixData.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        if (string.IsNullOrWhiteSpace(selectedFullName)) selectedFullName = Model.GetLabel(24, 4);
+
+        <!-- Fixed 2-Row Header -->
+        <div id="BiorhythmStickyHeader" class="bio-sticky-header">
+            <h2 class="content-title text-center mb-2" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
+                @Model.GetLabel(24, 1)
+            </h2>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-primary" style="font-size: 0.9rem; padding: 6px 10px;" title="URD_ID: @Model.RadixData.URD_ID">
+                    @selectedFullName
+                </span>
+
+                @if (Model.SavedRadixList.Any())
+                {
+                    <div class="d-flex align-items-center gap-1 ms-1">
+                        <label for="radixSelect" class="form-label mb-0 small fw-bold text-muted" style="white-space: nowrap;">@Model.GetLabel(24, 2):</label>
+                        <select id="radixSelect" class="form-select form-select-sm" onchange="reloadBiorhythm()" style="min-width: 210px; max-width: 280px;">
+                            @foreach (var radix in Model.SavedRadixList)
+                            {
+                                var dn = string.Join(" ", new[] { radix.URD_Name, radix.URD_MiddleName, radix.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                                if (string.IsNullOrWhiteSpace(dn)) dn = Model.GetLabel(24, 4);
+                                var bi = $"({radix.URD_BirthDay:dd-MM-yyyy})";
+                                if (!string.IsNullOrEmpty(radix.URD_BirthCity)) bi += $" - {radix.URD_BirthCity}";
+                                <option value="@radix.URD_ID" selected="@(radix.URD_ID == Model.RadixData.URD_ID)">@dn @bi</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="d-flex align-items-center gap-1 ms-2">
+                    <label for="targetDateInput" class="form-label mb-0 small fw-bold text-muted" style="white-space: nowrap;">@Model.GetLabel(24, 5):</label>
+                    <input type="date" id="targetDateInput" class="form-control form-control-sm" value="@Model.TargetDate.ToString("yyyy-MM-dd")" onchange="reloadBiorhythm()" style="width: 145px;" />
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="shiftDate(-15)">@Model.GetLabel(24, 7)</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="setToday()">@Model.GetLabel(24, 6)</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="shiftDate(15)">@Model.GetLabel(24, 8)</button>
+                </div>
+
+                <div class="d-flex align-items-center gap-1 ms-2">
+                    <label for="daysSlider" class="form-label mb-0 small fw-bold text-muted" style="white-space: nowrap;">@Model.GetLabel(24, 14):</label>
+                    <input type="range" id="daysSlider" class="form-range" min="7" max="91" step="2" value="@Model.WindowDays" style="width: 100px;"
+                           oninput="document.getElementById('daysSliderVal').textContent = this.value;"
+                           onchange="reloadBiorhythm()" />
+                    <span id="daysSliderVal" class="badge bg-secondary" style="min-width: 28px;">@Model.WindowDays</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                        <i class="bi bi-printer"></i> @Model.GetLabel(24, 10)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" onclick="_openLcmHelp(9)" title="Help">
+                        <i class="bi bi-question-circle"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scrollable Viewport -->
+        <div class="bio-scroll-body">
+            <!-- Birth & Days Lived Summary Strip -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 px-2 py-1 rounded bg-light border small">
+                <div>
+                    <strong>@Model.GetLabel(25, 7):</strong>
+                    @Model.RadixData.URD_BirthDay.ToString("d", System.Globalization.CultureInfo.CurrentCulture)
+                    @(Model.HasExactBirthTime ? Model.RadixData.URD_BirthTime!.Value.ToString(@"hh\:mm") : Model.GetLabel(25, 17))
+                    @if (!string.IsNullOrEmpty(Model.RadixData.URD_BirthCity))
+                    {
+                        <span>— @Model.RadixData.URD_BirthCity</span>
+                    }
+                </div>
+                <div>
+                    <strong>@Model.GetLabel(25, 6):</strong>
+                    <span class="badge bg-secondary">@Model.DaysLived.ToString("N0")</span>
+                </div>
+            </div>
+
+            <!-- 4 Compact Cycle Summary Cards for TargetDate -->
+            @if (Model.SelectedDay != null)
+            {
+                var sd = Model.SelectedDay;
+                <div class="row g-2 mb-2">
+                    <div class="col-6 col-md-3">
+                        <div class="bio-card" style="border-left: 4px solid #dc2626;" title="@Model.GetLabel(25, 2)">
+                            <div class="bio-card-val" style="color: #dc2626;">@sd.Physical.ToString("0.0")% @(sd.PhysicalRising ? "↗" : "↘")</div>
+                            @if (sd.PhysicalCritical) { <span class="badge bg-warning text-dark" style="font-size: 0.72rem;">⚠ @(sd.PhysicalCriticalTime?.ToString("HH:mm"))</span> }
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="bio-card" style="border-left: 4px solid #2563eb;" title="@Model.GetLabel(25, 3)">
+                            <div class="bio-card-val" style="color: #2563eb;">@sd.Emotional.ToString("0.0")% @(sd.EmotionalRising ? "↗" : "↘")</div>
+                            @if (sd.EmotionalCritical) { <span class="badge bg-warning text-dark" style="font-size: 0.72rem;">⚠ @(sd.EmotionalCriticalTime?.ToString("HH:mm"))</span> }
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="bio-card" style="border-left: 4px solid #16a34a;" title="@Model.GetLabel(25, 4)">
+                            <div class="bio-card-val" style="color: #16a34a;">@sd.Intellectual.ToString("0.0")% @(sd.IntellectualRising ? "↗" : "↘")</div>
+                            @if (sd.IntellectualCritical) { <span class="badge bg-warning text-dark" style="font-size: 0.72rem;">⚠ @(sd.IntellectualCriticalTime?.ToString("HH:mm"))</span> }
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="bio-card" style="border-left: 4px solid #9333ea;" title="@Model.GetLabel(25, 5)">
+                            <div class="bio-card-val" style="color: #9333ea;">@sd.Intuitive.ToString("0.0")% @(sd.IntuitiveRising ? "↗" : "↘")</div>
+                            @if (sd.IntuitiveCritical) { <span class="badge bg-warning text-dark" style="font-size: 0.72rem;">⚠ @(sd.IntuitiveCriticalTime?.ToString("HH:mm"))</span> }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Interactive SVG Biorhythm Chart -->
+            <div class="bio-svg-wrap">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <span class="fw-bold small text-secondary">@Model.GetLabel(25, 1)</span>
+                    <div class="d-flex flex-wrap align-items-center gap-3 small">
+                        <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer; color:#dc2626; font-weight:600;">
+                            <input type="checkbox" class="form-check-input bio-cyc-chk" value="p" checked /> @Model.GetLabel(25, 2)
+                        </label>
+                        <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer; color:#2563eb; font-weight:600;">
+                            <input type="checkbox" class="form-check-input bio-cyc-chk" value="e" checked /> @Model.GetLabel(25, 3)
+                        </label>
+                        <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer; color:#16a34a; font-weight:600;">
+                            <input type="checkbox" class="form-check-input bio-cyc-chk" value="i" checked /> @Model.GetLabel(25, 4)
+                        </label>
+                        <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer; color:#9333ea; font-weight:600;">
+                            <input type="checkbox" class="form-check-input bio-cyc-chk" value="n" checked /> @Model.GetLabel(25, 5)
+                        </label>
+                    </div>
+                </div>
+                <svg id="bioSvg" viewBox="0 0 1000 336" style="width: 100%; height: 336px; display: block;"></svg>
+                <div id="bioHoverTip"></div>
+            </div>
+
+            <!-- 31-Day Overview Table -->
+            <div class="bio-table-wrap">
+                <table class="bio-table">
+                    <thead>
+                        <tr>
+                            <th colspan="6" class="text-center">@Model.GetLabel(25, 13)</th>
+                        </tr>
+                        <tr class="column-headers">
+                            <th>@Model.GetLabel(25, 14)</th>
+                            <th class="text-end" style="color:#dc2626;">@Model.GetLabel(25, 2)</th>
+                            <th class="text-end" style="color:#2563eb;">@Model.GetLabel(25, 3)</th>
+                            <th class="text-end" style="color:#16a34a;">@Model.GetLabel(25, 4)</th>
+                            <th class="text-end" style="color:#9333ea;">@Model.GetLabel(25, 5)</th>
+                            <th>@Model.GetLabel(25, 15)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.Days)
+                        {
+                            var critList = new List<string>();
+                            if (d.PhysicalCritical)     critList.Add($"{Model.GetLabel(25, 2)} ({d.PhysicalCriticalTime?.ToString("HH:mm")})");
+                            if (d.EmotionalCritical)    critList.Add($"{Model.GetLabel(25, 3)} ({d.EmotionalCriticalTime?.ToString("HH:mm")})");
+                            if (d.IntellectualCritical) critList.Add($"{Model.GetLabel(25, 4)} ({d.IntellectualCriticalTime?.ToString("HH:mm")})");
+                            if (d.IntuitiveCritical)    critList.Add($"{Model.GetLabel(25, 5)} ({d.IntuitiveCriticalTime?.ToString("HH:mm")})");
+
+                            <tr class="@(d.IsTargetDate ? "bio-row-target" : "")" style="cursor:pointer;" onclick="jumpToDate('@d.Date.ToString("yyyy-MM-dd")')">
+                                <td>@d.Date.ToString("d", System.Globalization.CultureInfo.CurrentCulture) (@d.Date.ToString("ddd"))</td>
+                                <td class="text-end" style="color:#dc2626;">@d.Physical.ToString("0.0")% @(d.PhysicalRising ? "↗" : "↘")</td>
+                                <td class="text-end" style="color:#2563eb;">@d.Emotional.ToString("0.0")% @(d.EmotionalRising ? "↗" : "↘")</td>
+                                <td class="text-end" style="color:#16a34a;">@d.Intellectual.ToString("0.0")% @(d.IntellectualRising ? "↗" : "↘")</td>
+                                <td class="text-end" style="color:#9333ea;">@d.Intuitive.ToString("0.0")% @(d.IntuitiveRising ? "↗" : "↘")</td>
+                                <td>
+                                    @if (critList.Any())
+                                    {
+                                        <span class="badge bg-warning text-dark me-1">⚠ @Model.GetLabel(25, 10): @string.Join(", ", critList)</span>
+                                    }
+                                    @foreach (var cr in d.Crossings)
+                                    {
+                                        <span class="badge bg-light text-dark border me-1" style="font-weight: 600;">
+                                            ✕ @Model.GetLabel(25, cr.LabelNum1) = @Model.GetLabel(25, cr.LabelNum2) (@cr.Time.ToString("HH:mm"), @(cr.Pct >= 0 ? "+" : "")@cr.Pct.ToString("0.0")%)
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    function reloadBiorhythm(customDate) {
+        const urdId = document.getElementById('radixSelect')?.value || '';
+        const dt = customDate || document.getElementById('targetDateInput')?.value || '';
+        const wd = document.getElementById('daysSlider')?.value || '@Model.WindowDays';
+        window.location.href = '/BIORHYTHM/Biorhythm?urdId=' + encodeURIComponent(urdId) + '&targetDate=' + encodeURIComponent(dt) + '&windowDays=' + encodeURIComponent(wd);
+    }
+    function jumpToDate(dateStr) {
+        reloadBiorhythm(dateStr);
+    }
+    function shiftDate(days) {
+        const inp = document.getElementById('targetDateInput');
+        if (!inp || !inp.value) return;
+        const d = new Date(inp.value + 'T12:00:00');
+        d.setDate(d.getDate() + days);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        reloadBiorhythm(yyyy + '-' + mm + '-' + dd);
+    }
+    function setToday() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        reloadBiorhythm(yyyy + '-' + mm + '-' + dd);
+    }
+
+    (function () {
+        const series = @Html.Raw(Model.ChartSeriesJson);
+        const svg = document.getElementById('bioSvg');
+        if (!svg || !series || !Array.isArray(series.curve)) return;
+
+        const NS = 'http://www.w3.org/2000/svg';
+        const padL = 48, padR = 20, padT = 18, padB = 52;
+        const H = 336;
+        const plotH = H - padT - padB;
+        let W = 1000;
+        let plotW = W - padL - padR;
+
+        const half = Number(series.half) || 15;
+        const spanDays = Math.max(2, half * 2);
+        const xOf = offset => padL + ((offset + half) / spanDays) * plotW;
+        const yOf = pct => padT + ((100 - pct) / 200) * plotH;
+
+        function el(tag, attrs, txt) {
+            const n = document.createElementNS(NS, tag);
+            for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+            if (txt !== undefined && txt !== null) n.textContent = txt;
+            return n;
+        }
+
+        const colors = { p: '#dc2626', e: '#2563eb', i: '#16a34a', n: '#9333ea' };
+
+        function renderChart() {
+            const wrapW = svg.parentElement ? Math.floor(svg.parentElement.clientWidth - 16) : 1000;
+            W = Math.max(600, wrapW || 1000);
+            plotW = W - padL - padR;
+            svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+            svg.innerHTML = '';
+            const enabled = new Set(Array.from(document.querySelectorAll('.bio-cyc-chk:checked')).map(c => c.value));
+
+            // Horizontal grid lines (-100, -50, 0, +50, +100)
+            [-100, -50, 0, 50, 100].forEach(val => {
+                const y = yOf(val);
+                svg.appendChild(el('line', {
+                    x1: padL, y1: y, x2: W - padR, y2: y,
+                    stroke: val === 0 ? '#334155' : '#e2e8f0',
+                    'stroke-width': val === 0 ? '1.6' : '1',
+                    'stroke-dasharray': val === 0 ? 'none' : '3,3'
+                }));
+                svg.appendChild(el('text', {
+                    x: padL - 6, y: y + 4,
+                    'text-anchor': 'end',
+                    'font-size': '11',
+                    fill: val === 0 ? '#0f172a' : '#64748b',
+                    'font-weight': val === 0 ? '700' : '400'
+                }, val + '%'));
+            });
+
+            // Vertical day grid + per-day X-axis labels (adaptive step based on available pixel width)
+            const totalDays = (series.days || []).length;
+            const pxPerDay = plotW / Math.max(1, totalDays);
+            const labelStep = pxPerDay >= 24 ? 1 : (pxPerDay >= 12 ? 2 : 3);
+            (series.days || []).forEach((d, idx) => {
+                const x = xOf(d.offset);
+                svg.appendChild(el('line', {
+                    x1: x, y1: padT, x2: x, y2: H - padB,
+                    stroke: d.isTarget ? '#2563eb' : '#e2e8f0',
+                    'stroke-width': d.isTarget ? '2.2' : '0.8',
+                    'stroke-dasharray': d.isTarget ? 'none' : '2,2'
+                }));
+                if (d.isTarget || idx % labelStep === 0) {
+                    const ly = H - padB + 10;
+                    svg.appendChild(el('text', {
+                        x: x, y: ly,
+                        'text-anchor': 'end',
+                        transform: `rotate(-45 ${x} ${ly})`,
+                        'font-size': totalDays > 45 ? '9' : '10',
+                        fill: d.isTarget ? '#1d4ed8' : '#475569',
+                        'font-weight': d.isTarget ? '800' : '500'
+                    }, d.label));
+                }
+            });
+
+            // Sine curves
+            ['p', 'e', 'i', 'n'].forEach(k => {
+                if (!enabled.has(k)) return;
+                const pts = series.curve.map(pt => `${xOf(pt.x).toFixed(1)},${yOf(pt[k]).toFixed(1)}`).join(' ');
+                svg.appendChild(el('polyline', {
+                    points: pts,
+                    fill: 'none',
+                    stroke: colors[k],
+                    'stroke-width': '2.4',
+                    'stroke-linejoin': 'round'
+                }));
+            });
+
+            // Interactive day markers + critical dots
+            (series.days || []).forEach(d => {
+                const x = xOf(d.offset);
+                ['p', 'e', 'i', 'n'].forEach(k => {
+                    if (!enabled.has(k)) return;
+                    const isCrit = d[k + 'c'];
+                    if (isCrit || d.isTarget) {
+                        const c = el('circle', {
+                            cx: x, cy: yOf(d[k]),
+                            r: isCrit ? '4.5' : '4',
+                            fill: isCrit ? '#facc15' : colors[k],
+                            stroke: colors[k],
+                            'stroke-width': '2'
+                        });
+                        c.appendChild(el('title', {}, `${d.date}: ${d[k]}%${isCrit ? ' (Critical)' : ''}`));
+                        svg.appendChild(c);
+                    }
+                });
+
+                // Transparent hit column for easy click
+                const colW = plotW / spanDays;
+                const hit = el('rect', {
+                    x: x - colW / 2, y: padT, width: colW, height: plotH,
+                    fill: 'transparent', style: 'cursor:pointer;'
+                });
+                hit.addEventListener('click', () => jumpToDate(d.date));
+                svg.appendChild(hit);
+            });
+
+            // Exact curve intersection markers
+            (series.crossings || []).forEach(c => {
+                if (!enabled.has(c.k1) || !enabled.has(c.k2)) return;
+                if (c.x < -half || c.x > half) return;
+                const cx = xOf(c.x), cy = yOf(c.y);
+                const diamond = el('polygon', {
+                    points: `${cx},${cy - 4.5} ${cx + 4.5},${cy} ${cx},${cy + 4.5} ${cx - 4.5},${cy}`,
+                    fill: '#0f172a',
+                    stroke: '#ffffff',
+                    'stroke-width': '1.2'
+                });
+                diamond.appendChild(el('title', {}, `${c.time}: ${c.n1} = ${c.n2} (${c.y >= 0 ? '+' : ''}${c.y}%)`));
+                svg.appendChild(diamond);
+            });
+
+            // Live crosshair line for exact date & time hover
+            const crosshair = el('line', {
+                id: 'bioCrosshair',
+                x1: 0, y1: padT, x2: 0, y2: H - padB,
+                stroke: '#64748b',
+                'stroke-width': '1',
+                'stroke-dasharray': '3,3',
+                visibility: 'hidden',
+                'pointer-events': 'none'
+            });
+            svg.appendChild(crosshair);
+        }
+
+        const tip = document.getElementById('bioHoverTip');
+        const targetMidMs = series.targetMidIso ? new Date(series.targetMidIso).getTime() : NaN;
+        const birthMs = series.birthIso ? new Date(series.birthIso).getTime() : NaN;
+
+        svg.addEventListener('mousemove', function (ev) {
+            if (!tip || isNaN(targetMidMs) || isNaN(birthMs)) return;
+            const rect = svg.getBoundingClientRect();
+            const svgX = ((ev.clientX - rect.left) / rect.width) * W;
+            const svgY = ((ev.clientY - rect.top) / rect.height) * H;
+            const ch = document.getElementById('bioCrosshair');
+
+            if (svgX < padL || svgX > W - padR || svgY < padT || svgY > H - padB) {
+                tip.style.display = 'none';
+                if (ch) ch.setAttribute('visibility', 'hidden');
+                return;
+            }
+
+            const offset = ((svgX - padL) / plotW) * spanDays - half;
+            const hoverMs = targetMidMs + offset * 86400000;
+            const dt = new Date(hoverMs);
+            const dVal = (hoverMs - birthMs) / 86400000;
+
+            const dd = String(dt.getDate()).padStart(2, '0');
+            const mm = String(dt.getMonth() + 1).padStart(2, '0');
+            const yyyy = dt.getFullYear();
+            const hh = String(dt.getHours()).padStart(2, '0');
+            const min = String(dt.getMinutes()).padStart(2, '0');
+
+            const pct = per => (Math.sin((2 * Math.PI * dVal) / per) * 100).toFixed(1);
+            const enabled = new Set(Array.from(document.querySelectorAll('.bio-cyc-chk:checked')).map(c => c.value));
+            const parts = [];
+            if (enabled.has('p')) parts.push(`<span style="color:#fca5a5;">P: ${pct(23)}%</span>`);
+            if (enabled.has('e')) parts.push(`<span style="color:#93c5fd;">E: ${pct(28)}%</span>`);
+            if (enabled.has('i')) parts.push(`<span style="color:#86efac;">I: ${pct(33)}%</span>`);
+            if (enabled.has('n')) parts.push(`<span style="color:#d8b4fe;">Int: ${pct(38)}%</span>`);
+
+            tip.innerHTML = `<div style="font-weight:700;margin-bottom:2px;">${dd}-${mm}-${yyyy} ${hh}:${min}</div><div>${parts.join(' &nbsp;|&nbsp; ')}</div>`;
+            tip.style.display = 'block';
+
+            if (ch) {
+                ch.setAttribute('x1', svgX.toFixed(1));
+                ch.setAttribute('x2', svgX.toFixed(1));
+                ch.setAttribute('visibility', 'visible');
+            }
+
+            const wrapRect = svg.parentElement.getBoundingClientRect();
+            const relX = ev.clientX - wrapRect.left;
+            const relY = ev.clientY - wrapRect.top;
+            const tipW = tip.offsetWidth || 180;
+            const leftPos = (relX + 14 + tipW > wrapRect.width) ? Math.max(4, relX - tipW - 14) : (relX + 14);
+            const topPos = Math.max(4, Math.min(wrapRect.height - tip.offsetHeight - 4, relY - 18));
+            tip.style.left = leftPos + 'px';
+            tip.style.top = topPos + 'px';
+        });
+
+        svg.addEventListener('mouseleave', function () {
+            if (tip) tip.style.display = 'none';
+            const ch = document.getElementById('bioCrosshair');
+            if (ch) ch.setAttribute('visibility', 'hidden');
+        });
+
+        document.querySelectorAll('.bio-cyc-chk').forEach(chk => chk.addEventListener('change', renderChart));
+        renderChart();
+
+        let resizeTimer = null;
+        window.addEventListener('resize', function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(renderChart, 100);
+        });
+
+        // Sync sticky header row 2 top
+        const r1 = document.querySelector('.bio-table thead tr:first-child');
+        if (r1) {
+            const h = r1.offsetHeight + 'px';
+            document.querySelectorAll('.bio-table thead tr.column-headers th').forEach(th => th.style.top = h);
+        }
+    })();
+</script>

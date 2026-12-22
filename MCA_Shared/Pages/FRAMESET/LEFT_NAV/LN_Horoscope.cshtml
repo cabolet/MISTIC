@@ -1,4 +1,4 @@
-
+﻿
 @* 
     Date/Time: 22 November 2025, 22:15 CET
     File: LN_Horoscope.cshtml
@@ -43,6 +43,10 @@
     <a asp-page="/CALENDAR/ProgressionCalculator"
        class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Calendar" ? "active" : "")">
         Calendar
+    </a>
+    <a asp-page="/BIORHYTHM/Biorhythm"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Biorhythm" ? "active" : "")">
+        Biorhythm
     </a>
 
     <a asp-page="/HOROSCOPE/TimeConverter"
