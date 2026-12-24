@@ -67,7 +67,7 @@ namespace MCA_HOROSCOPE_CS.Pages.BIORHYTHM
             {
                 SavedRadixList = await _userRadixDataService.GetAllUserRadixDataAsync(userName);
 
-                var resolvedId = urdId
+                var resolvedId = UserRadixDataService.ResolveActiveUrdId(HttpContext, urdId)
                     ?? HttpContext.Session.GetInt32("CurrentUrdId")
                     ?? HttpContext.Session.GetInt32("CurrentURD_ID");
 
@@ -86,6 +86,7 @@ namespace MCA_HOROSCOPE_CS.Pages.BIORHYTHM
                     return;
                 }
 
+                UserRadixDataService.SetActiveUrdId(HttpContext, RadixData.URD_ID, RadixData.URD_HTY_Number);
                 HttpContext.Session.SetInt32("CurrentUrdId", RadixData.URD_ID);
                 HttpContext.Session.SetInt32("CurrentURD_ID", RadixData.URD_ID);
 

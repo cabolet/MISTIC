@@ -1,6 +1,32 @@
 ﻿@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@inject MCA_Shared.Services.LcmService GlobalLcmService
 @{
     string section = ViewData["Section"]?.ToString()?.ToUpper() ?? "";
+    string leftNavPath = ViewData["LeftNavPath"]?.ToString() ?? "";
+    bool isHoroscopeSection = (section == "HOROSCOPE"
+        || leftNavPath.Contains("LN_Horoscope", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ViewData["HeaderActive"]?.ToString(), "Horoscope", StringComparison.OrdinalIgnoreCase))
+        && Context.Request.Query["popup"] != "1";
+
+    string horoTab = "Main";
+    bool forceMainNav = ViewData["ForceMainHoroscopeNav"] as bool? ?? false;
+    if (isHoroscopeSection && !forceMainNav)
+    {
+        var qTab = Context.Request.Query["horoTab"].ToString();
+        var cTab = Context.Request.Cookies["mca_horo_tab"] ?? "";
+        var candidate = !string.IsNullOrWhiteSpace(qTab) ? qTab : cTab;
+        if (candidate is "Main" or "Radix" or "ProgressYear" or "ProgressDay" or "Explanation")
+        {
+            horoTab = candidate;
+        }
+        if (!string.IsNullOrWhiteSpace(qTab))
+        {
+            if (horoTab == "Main")
+                Context.Response.Cookies.Delete("mca_horo_tab", new Microsoft.AspNetCore.Http.CookieOptions { Path = "/" });
+            else
+                Context.Response.Cookies.Append("mca_horo_tab", horoTab, new Microsoft.AspNetCore.Http.CookieOptions { Path = "/" });
+        }
+    }
 }
 @using System.IO
 <!DOCTYPE html>
@@ -61,7 +87,11 @@
     <div class="page-layout">
 
         <aside class="LEFT_NAV">
-            @if (ViewData["LeftNavPath"] != null)
+            @if (isHoroscopeSection)
+            {
+                <partial name="/Pages/FRAMESET/LEFT_NAV/LN_Horoscope.cshtml" />
+            }
+            else if (ViewData["LeftNavPath"] != null)
             {
                 @* Als een pagina specifiek een pad opgeeft (zoals Admintools), gebruik die dan *@
                 <partial name="@(ViewData["LeftNavPath"]?.ToString() ?? string.Empty)" />
@@ -69,10 +99,6 @@
             else if (section == "KABALLA")
             {
                 <partial name="/Pages/FRAMESET/LEFT_NAV/LN_Kaballa.cshtml" />
-            }
-            else if (section == "HOROSCOPE")
-            {
-                <partial name="/Pages/FRAMESET/LEFT_NAV/LN_Horoscope.cshtml" />
             }
             else if (section == "AI")
             {
@@ -90,9 +116,34 @@
                 <partial name="_HeaderNav" />
             </header>
 
+            @if (isHoroscopeSection && ((ViewData["ShowHoroscopeTopBar"] as bool? ?? false) || horoTab is "Radix" or "ProgressYear" or "ProgressDay" or "Explanation"))
+            {
+                int horoLngId = MCA_Shared.Services.LcmService.ResolveLanguageId(Context);
+                var horoLabels = await GlobalLcmService.GetLabelsForFormAsync(1, 6, horoLngId);
+                string GetHoroTabLabel(int nr) => MCA_Shared.Services.LcmService.GetLabel(horoLabels, 22, nr);
+                <nav class="horoscope-sub-top-bar px-3 py-2 bg-white border-bottom d-flex align-items-center gap-2 flex-wrap" style="flex-shrink: 0;">
+                    <a href="/HOROSCOPE/Horoscope?horoTab=Radix"
+                       class="btn btn-sm @(horoTab == "Radix" ? "btn-primary fw-semibold" : "btn-outline-primary")">
+                        @GetHoroTabLabel(17)
+                    </a>
+                    <a href="/CALENDAR/ProgressionCalculator?horoTab=ProgressYear"
+                       class="btn btn-sm @(horoTab == "ProgressYear" ? "btn-primary fw-semibold" : "btn-outline-primary")">
+                        @GetHoroTabLabel(18)
+                    </a>
+                    <a href="/HOROSCOPE/Horoscope?horoTab=ProgressDay"
+                       class="btn btn-sm @(horoTab == "ProgressDay" ? "btn-primary fw-semibold" : "btn-outline-primary")">
+                        @GetHoroTabLabel(19)
+                    </a>
+                    <a href="/HOROSCOPE/Horoscope?horoTab=Explanation"
+                       class="btn btn-sm @(horoTab == "Explanation" ? "btn-primary fw-semibold" : "btn-outline-primary")">
+                        @GetHoroTabLabel(20)
+                    </a>
+                </nav>
+            }
+
             @* In de _Global_Layout.cshtml *@
             <main class="CONTENT_NAV">
-                @if (!string.IsNullOrWhiteSpace(ViewData["Title"]?.ToString()))
+                @if (!(ViewData["HideContentHeader"] as bool? ?? false) && !string.IsNullOrWhiteSpace(ViewData["Title"]?.ToString()))
                 {
                     <div class="content-header">
                         <h2 class="content-title">@ViewData["Title"]</h2>
@@ -104,32 +155,40 @@
             </main>
 
             <footer class="FOOTER_NAV @(ViewData["FooterError"] != null ? "footer-error" : "")">
-
-                @* --- TIJDELIJK DEBUG BLOK (Verwijderen als login werkt) --- 
-                <div style="position:absolute; bottom:45px; left:10px; background:black; color:lime; font-family:monospace; font-size:10px; padding:2px 5px; border:1px solid #333; z-index:999;">
-                    AUTH: @User.Identity.IsAuthenticated |
-                    NAME: @(User.Identity.Name ?? "NULL") |
-                    LVL: @(User.FindFirst("SecurityLevel")?.Value ?? "N/A") |
-                    ROLE: @(User.IsInRole("Admin") ? "ADMIN" : "USER")
+                @{
+                    var _asmMeta = typeof(MCA_Shared.Services.LcmService).Assembly
+                        .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+                        .OfType<System.Reflection.AssemblyMetadataAttribute>()
+                        .ToDictionary(a => a.Key, a => a.Value ?? string.Empty);
+                    string _buildVer = _asmMeta.TryGetValue("BuildVersion", out var bv) && !string.IsNullOrWhiteSpace(bv) ? bv : "01.01.001";
+                    string _buildStamp = _asmMeta.TryGetValue("BuildDateTime", out var bd) ? bd : string.Empty;
+                }
+                <div class="d-flex justify-content-between align-items-center w-100 px-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span>&copy; @DateTime.Now.Year MC-Software</span>
+                        <span class="badge bg-dark bg-opacity-50 text-white fw-semibold" style="font-size:0.75rem;">
+                            v@(_buildVer)@(!string.IsNullOrEmpty(_buildStamp) ? $" ({_buildStamp})" : "")
+                        </span>
+                    </div>
+                    <div>
+                        @if (ViewData["FooterError"] != null)
+                        {
+                            <span class="footer-message">@ViewData["FooterError"]</span>
+                        }
+                        else if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <span>
+                                Ingelogd als: <strong>@(User.Identity.Name ?? "Unknown")</strong>
+                                (Lvl: @User.FindFirst("SecurityLevel")?.Value) |
+                                Status: @ViewData["Section"]
+                            </span>
+                        }
+                        else
+                        {
+                            <span>MCA-ASTRO - Niet ingelogd</span>
+                        }
+                    </div>
                 </div>
-                *@
-
-                @if (ViewData["FooterError"] != null)
-                {
-                    <span class="footer-message">@ViewData["FooterError"]</span>
-                }
-                else if (User.Identity?.IsAuthenticated == true)
-                {
-                    <span>
-                        Ingelogd als: <strong>@(User.Identity.Name ?? "Unknown")</strong>
-                        (Lvl: @User.FindFirst("SecurityLevel")?.Value) |
-                        Status: @ViewData["Section"]
-                    </span>
-                }
-                else
-                {
-                    <span>© 2026 MCA-KABALLA - Niet ingelogd</span>
-                }
             </footer>
 
         </div>

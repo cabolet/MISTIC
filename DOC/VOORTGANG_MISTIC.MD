@@ -59,3 +59,16 @@
 - Planets/Houses-popup voorzien van checkboxes om planeten of fictieve punten (zoals Chiron, Maansknopen, Gelukspunt) hard uit te sluiten van alle aspectlijnen.
 - `[LCM_MISTIC].[dbo].[tbl_HLP_Helptext]` gevuld met Engelstalige helpteksten voor Forms `4`, `5`, `1002`, `5002` en `5003` (`SEED_LCM_HLP_Popups.sql`), ontsloten via `LcmService.GetHelpTextAsync`, `/api/lcm/help` en `lcm-help.js` (opent als losse Help-popup naast elk scherm).
 - Nieuwe Release-bundel klaargezet op `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle` voor `Deploy-MCA-ASTRO.ps1`.
+
+---
+
+## 2026-12-24
+
+### 1. Bi-Wheel (Geboorte + Progressie) & Exacte Dagberekening
+- `ProgressionBirthPopup` uitgebreid met een toggle tussen **Jaar (1 jan – 31 dec)** en **Verjaardag – Verjaardag**, en live klikbare aspectrijen via `BroadcastChannel('mca-chart-biwheel')`.
+- `Chart_v5` uitgebreid tot **Bi-Wheel** met dikke buitenring voor progressieve huizen (`P-ASC`, `P-MC`, `P2..P12`), progressieve planeten en on-the-fly dagberekening (`OnGetProgressionSnapshotAsync`) inclusief 3-punts kwadratische Swiss Ephemeris-iteratie in `ProgressionAspectService`.
+- `Chart_Wrapper` uitgebreid met een progressie-dropdown en een live tabel van alle actuele progressieve planeten en huizen op de gekozen aspectdatum.
+
+### 2. Versiebeheer in Footer & Deploy (`v01.01.005`)
+- `build_version.txt` en MSBuild-target `IncrementBuildVersion` (`MCA_Shared.csproj`) ingericht zodat het versienummer + buildtijd (`vXX.YY.ZZZ (dd-MM-yyyy HH:mm:ss)`) altijd zichtbaar is in `_Global_Layout.cshtml`.
+- Release-publish (`v01.01.005`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en klaargezet op `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle` voor `Deploy-MCA-ASTRO.ps1`.

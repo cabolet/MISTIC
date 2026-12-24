@@ -1,16 +1,20 @@
+﻿// =============================================================================
+// Version     : 01.01.001
+// File        : HoroscopeRadix.cshtml.cs
+// Location    : /Pages/FRAMESET/CONTENT/HoroscopeRadix.cshtml.cs
+// Description : Redirects default Horoscope header click to live LocalRadixNow.
+// =============================================================================
+
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace MCA_Shared.Pages.FRAMESET.CONTENT
 {
     public class HoroscopeModel : PageModel
     {
-        public void OnGet()
+        public IActionResult OnGet()
         {
-            // Dit zorgt ervoor dat de zijbalk zichtbaar blijft na de klik
-            ViewData["LeftNavPath"] = "/Pages/FRAMESET/LEFT_NAV/LN_Horoscope.cshtml";
-
-            // Optioneel: zorg dat de header-button 'active' blijft
-            ViewData["LeftNavSection"] = "horoscope";
+            return Redirect("/HOROSCOPE/LocalRadixNow");
         }
     }
 }

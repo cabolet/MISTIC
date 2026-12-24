@@ -1,4 +1,4 @@
-// =============================================================================
+﻿// =============================================================================
 // Created: 2025-01-07
 // File: PlanetService.cs
 // Location: /Services/PlanetService.cs
@@ -216,11 +216,21 @@ namespace MCA_HOROSCOPE_CS.Services
 				full.Coordiname_Minute = GetSafeInt(reader, "Coordiname_Minute");
 				full.Coordiname_Second = GetSafeInt(reader, "Coordiname_Second");
 				full.Latitude_Decimal = reader.GetDecimal(reader.GetOrdinal("Latitude_Decimal"));
-				full.HouseNumber = GetSafeInt(reader, "HouseNumber");  // ✅ MAP HOUSE NUMBER FROM DATABASE!
+				full.HouseNumber = HasColumn(reader, "HouseNumber") ? GetSafeInt(reader, "HouseNumber") : 0;
 				return (T)(object)full;
 			}
 
 			return planet;
+		}
+
+		private static bool HasColumn(SqlDataReader reader, string columnName)
+		{
+			for (int i = 0; i < reader.FieldCount; i++)
+			{
+				if (reader.GetName(i).Equals(columnName, StringComparison.OrdinalIgnoreCase))
+					return true;
+			}
+			return false;
 		}
 
 		private string GetSafeString(SqlDataReader reader, string columnName)

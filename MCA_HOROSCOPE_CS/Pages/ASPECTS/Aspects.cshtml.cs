@@ -101,18 +101,24 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
                 // Get radix data - either specified urdId or latest
                 UserRadixData? targetRadix = null;
+                int? effectiveUrdId = UserRadixDataService.ResolveActiveUrdId(HttpContext, urdId);
 
-                if (urdId.HasValue)
+                if (effectiveUrdId.HasValue)
                 {
-                    targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value);
+                    targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(effectiveUrdId.Value);
 
                     if (targetRadix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, targetRadix.URD_User))
                     {
-                        ErrorMessage = "Radix niet gevonden of geen toegang.";
-                        return;
+                        if (urdId.HasValue)
+                        {
+                            ErrorMessage = "Radix niet gevonden of geen toegang.";
+                            return;
+                        }
+                        targetRadix = null;
                     }
                 }
-                else
+
+                if (targetRadix == null)
                 {
                     targetRadix = await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
                 }
@@ -122,6 +128,8 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
                     ErrorMessage = "Geen radix data gevonden. Ga eerst naar Calculate om een radix te maken.";
                     return;
                 }
+
+                UserRadixDataService.SetActiveUrdId(HttpContext, targetRadix.URD_ID, targetRadix.URD_HTY_Number);
 
                 RadixData = targetRadix;
 

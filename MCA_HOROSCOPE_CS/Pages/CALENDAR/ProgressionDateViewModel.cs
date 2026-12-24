@@ -29,11 +29,22 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
         [Required]
         public string BirthDay { get; set; } = "1";
 
+        [Display(Name = "Birth Time")]
+        public string BirthTime { get; set; } = string.Empty;
+
         [Display(Name = "Use Gieles Method")]
-        public bool GielesCheck { get; set; } = false;
+        public bool GielesCheck { get; set; } = true;
 
         [Display(Name = "Calculated Date")]
         public DateTime? CalculatedDate { get; set; }
+
+        [Display(Name = "GMT")]
+        public string CalculatedTimeGmt { get; set; } = string.Empty;
+
+        public int? ActiveUrdId { get; set; }
+        public string ActiveRadixLabel { get; set; } = string.Empty;
+        public decimal? ActiveLat { get; set; }
+        public decimal? ActiveLon { get; set; }
 
         public string Header { get; set; } = "Progression Date Calculator";
 

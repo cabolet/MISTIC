@@ -36,21 +36,12 @@
            class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Chart" ? "active" : "")">
         CHART
     </a>
-    <a asp-page="/HOROSCOPE/Horoscope"
+    <a asp-page="/HOROSCOPE/Horoscope" asp-route-horoTab="Radix"
            class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Horoscope" ? "active" : "")">
         HOROSCOPE
-    </a>
-    <a asp-page="/CALENDAR/ProgressionCalculator"
-       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Calendar" ? "active" : "")">
-        Calendar
     </a>
     <a asp-page="/BIORHYTHM/Biorhythm"
        class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Biorhythm" ? "active" : "")">
         Biorhythm
-    </a>
-
-    <a asp-page="/HOROSCOPE/TimeConverter"
-       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "TimeConverter" ? "active" : "")">
-        Time Converter
     </a>
 </div>

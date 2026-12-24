@@ -66,6 +66,19 @@
         }
         else { <span class="text-muted small">@Model.GetLabel(17, 3)</span> }
 
+        @if (Model.SavedProgressions.Any())
+        {
+            <select id="progSelect" class="form-select form-select-sm" style="max-width:195px; border-color:#7c3aed;" title="@Model.GetChartLabel(19, 9)">
+                <option value="0">-- @Model.GetChartLabel(19, 5) --</option>
+                @foreach (var p in Model.SavedProgressions)
+                {
+                    <option value="@p.UrdId" selected="@(Model.ProgUrdId.HasValue && Model.ProgUrdId.Value == p.UrdId)">
+                        @p.CalculateYear (@p.CalculatedDate.ToString("dd-MM-yyyy"))@(p.GielesMethod ? " G" : "")
+                    </option>
+                }
+            </select>
+        }
+
         <div class="d-flex align-items-center gap-1">
             <small class="text-muted">🔍</small>
             <input type="range" id="zoomSlider" min="50" max="200" value="100" step="5" class="form-range" style="width:90px">
@@ -153,23 +166,32 @@
                 </div>
             }
             <iframe id="chartFrame" class="cw-frame"
-                    src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber&wheelMode=@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")"></iframe>
+                    src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber&wheelMode=@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")@(Model.ProgUrdId > 0 ? $"&progUrdId={Model.ProgUrdId}" : "")"></iframe>
         </div>
-        @if (!isPopup)
-        {
-            <div class="cw-right">
-                <h6>@Model.GetLabel(18, 1)</h6>
+        <div id="cwRightPanel" class="cw-right" style="@(isPopup && !(Model.ProgUrdId > 0) ? "display:none;" : "")">
+            <div id="cwProgSection" style="display:none; margin-bottom:6px; border:1px solid #ddd6fe; border-radius:4px; background:#faf5ff;">
+                <h6 id="cwProgHeader" style="background:#7c3aed; color:#fff; border-radius:3px 3px 0 0;">@Model.GetChartLabel(19, 5)</h6>
                 <table class="info-table">
-                    <thead><tr><th></th><th></th><th>@Model.GetLabel(18, 2)</th><th>@Model.GetLabel(18, 3)</th><th></th></tr></thead>
-                    <tbody id="cwPlanetBody"></tbody>
+                    <thead><tr><th></th><th></th><th>@Model.GetLabel(18, 2)</th><th>@Model.GetLabel(18, 3)</th></tr></thead>
+                    <tbody id="cwProgPlanetBody"></tbody>
                 </table>
-                <h6 class="mt-1">@Model.GetLabel(18, 4)</h6>
+                <h6 class="mt-1" style="background:#ede9fe; color:#5b21b6;">@Model.GetChartLabel(19, 5) @Model.GetLabel(18, 4)</h6>
                 <table class="info-table">
-                    <thead><tr><th>@Model.GetLabel(18, 3)</th><th></th><th>@Model.GetLabel(18, 2)</th><th></th></tr></thead>
-                    <tbody id="cwCuspBody"></tbody>
+                    <thead><tr><th>@Model.GetLabel(18, 3)</th><th></th><th>@Model.GetLabel(18, 2)</th></tr></thead>
+                    <tbody id="cwProgCuspBody"></tbody>
                 </table>
             </div>
-        }
+            <h6>@Model.GetLabel(18, 1)</h6>
+            <table class="info-table">
+                <thead><tr><th></th><th></th><th>@Model.GetLabel(18, 2)</th><th>@Model.GetLabel(18, 3)</th><th></th></tr></thead>
+                <tbody id="cwPlanetBody"></tbody>
+            </table>
+            <h6 class="mt-1">@Model.GetLabel(18, 4)</h6>
+            <table class="info-table">
+                <thead><tr><th>@Model.GetLabel(18, 3)</th><th></th><th>@Model.GetLabel(18, 2)</th><th></th></tr></thead>
+                <tbody id="cwCuspBody"></tbody>
+            </table>
+        </div>
     </div>
 </div>
 
@@ -440,6 +462,13 @@
     }
     document.getElementById('radixSelect')?.addEventListener('change', updateChart);
     document.getElementById('versionSelect').addEventListener('change', updateChart);
+    document.getElementById('progSelect')?.addEventListener('change', function () {
+        var frame = document.getElementById('chartFrame');
+        var pId = parseInt(this.value || '0', 10);
+        if (frame && frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: 'setProgUrdId', progUrdId: pId }, '*');
+        }
+    });
 
     function applyZoom(rawValue, syncInput) {
         var z = parseInt(rawValue, 10);
@@ -486,6 +515,60 @@
     window.addEventListener('message', function (e) {
         if (e.data?.type === 'planetChartPositions') {
             _planetChartPos = e.data.positions || {};
+            return;
+        }
+        if (e.data?.type === 'progChartData') {
+            var pData = e.data.data;
+            var sec = document.getElementById('cwProgSection');
+            var rp  = document.getElementById('cwRightPanel');
+            var ps  = document.getElementById('progSelect');
+            if (!pData || !pData.cusps) {
+                if (sec) sec.style.display = 'none';
+                return;
+            }
+            if (ps && pData.progUrdId) ps.value = String(pData.progUrdId);
+            if (rp) rp.style.display = 'block';
+            if (sec) sec.style.display = 'block';
+            var hdr = document.getElementById('cwProgHeader');
+            if (hdr) {
+                hdr.textContent = '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetChartLabel(19, 5))) ' +
+                    pData.calculateYear + ' (' + (pData.displayDate || '') + ')' + (pData.gielesMethod ? ' [G]' : '');
+            }
+            var ppb = document.getElementById('cwProgPlanetBody');
+            if (ppb && pData.planets) {
+                ppb.innerHTML = '';
+                PO.forEach(function(name) {
+                    if (!pData.planets[name]) return;
+                    var lon = pData.planets[name][0], spd = pData.planets[name][1];
+                    var p = sPos(lon), h = getHouse(lon, pData.cusps);
+                    var pImg = _plImgMap[name]
+                        ? '<img src="' + _plImgBase + _plImgMap[name] + '.svg" width="16" height="16" style="vertical-align:middle">'
+                        : '?';
+                    var siImg = '<img src="' + _zodImgBase + (p.si+1) + '.svg" width="15" height="15" style="vertical-align:middle">';
+                    var coord = p.dg + '\u00b0' + String(p.mn).padStart(2,'0') + "'" +
+                                String(p.sc).padStart(2,'0') + '"' +
+                                (spd < 0 ? ' <span style="color:#e74c3c;font-size:9px">&#8478;</span>' : '');
+                    var tr = document.createElement('tr');
+                    tr.innerHTML =
+                        '<td>' + pImg + '</td><td>' + siImg + '</td>' +
+                        '<td style="font-size:10px">' + coord + '</td>' +
+                        '<td><strong>P' + h + '</strong></td>';
+                    ppb.appendChild(tr);
+                });
+            }
+            var pcb = document.getElementById('cwProgCuspBody');
+            if (pcb && pData.cusps) {
+                pcb.innerHTML = '';
+                pData.cusps.forEach(function(lon, i) {
+                    var p = sPos(lon);
+                    var siImg = '<img src="' + _zodImgBase + (p.si+1) + '.svg" width="15" height="15" style="vertical-align:middle">';
+                    var coord = p.dg + '\u00b0' + String(p.mn).padStart(2,'0') + "'" + String(p.sc).padStart(2,'0') + '"';
+                    var lbl = i === 0 ? 'P-ASC' : i === 3 ? 'P-IC' : i === 6 ? 'P-DSC' : i === 9 ? 'P-MC' : ('P' + (i + 1));
+                    var tr = document.createElement('tr');
+                    tr.innerHTML = '<td><strong>' + lbl + '</strong></td><td>' + siImg + '</td><td style="font-size:10px">' + coord + '</td>';
+                    pcb.appendChild(tr);
+                });
+            }
             return;
         }
         if (e.data?.type !== 'chartData') return;

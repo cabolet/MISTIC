@@ -1,0 +1,352 @@
+﻿@*
+    Version     : 01.01.001
+    File        : ProgressionBirthPopup.cshtml
+    Location    : /Pages/HOROSCOPE/ProgressionBirthPopup.cshtml
+    Description : Standalone popup rendering all 3 Progression Birth aspect
+                  categories underneath each other with distinct light shading.
+*@
+@page "/HOROSCOPE/ProgressionBirthPopup"
+@model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.ProgressionBirthPopupModel
+@{
+    Layout = null;
+    string GetAspectSvg(int uat) => uat switch
+    {
+        1 => "Conjunction.svg",
+        2 => "Sextile.svg",
+        3 => "Square.svg",
+        4 => "Trine.svg",
+        5 => "Opposition.svg",
+        6 => "Semisextile.svg",
+        7 => "Quincunx.svg",
+        8 => "SemiSquare.svg",
+        9 => "Sesquiquadrate.svg",
+        _ => "Conjunction.svg"
+    };
+    string GetChartKey(int apn) => apn switch
+    {
+        1 => "Sun", 2 => "Moon", 3 => "Mercury", 4 => "Venus", 5 => "Mars",
+        6 => "Jupiter", 7 => "Saturn", 8 => "Uranus", 9 => "Neptune", 10 => "Pluto",
+        11 => "NNode", 12 => "Chiron", 14 => "SNode", 15 => "Fortune",
+        >= 101 and <= 112 => $"H{apn - 100}",
+        _ => string.Empty
+    };
+}
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@Model.GetLabel(22, 32)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        body {
+            background: #f8fafc;
+            font-size: 0.82rem;
+            padding: 10px;
+        }
+        .prog-cat-card {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+        .prog-cat-1 { background-color: #f0fdf4; }
+        .prog-cat-2 { background-color: #eff6ff; }
+        .prog-cat-3 { background-color: #fffbeb; }
+        .prog-cat-header {
+            font-weight: 700;
+            padding: 6px 10px;
+            border-bottom: 1px solid #cbd5e1;
+            background: rgba(15, 23, 42, 0.06);
+        }
+        .prog-asp-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .prog-asp-table th,
+        .prog-asp-table td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 4px 8px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .prog-asp-table th {
+            font-weight: 600;
+            color: #334155;
+        }
+        .prog-asp-table th.sortable {
+            cursor: pointer;
+            user-select: none;
+        }
+        .prog-asp-table th.sortable:hover {
+            background: rgba(15, 23, 42, 0.06);
+        }
+        .sort-ind {
+            font-size: 0.70rem;
+            opacity: 0.55;
+            margin-left: 2px;
+        }
+        .astro-icon-xs {
+            width: 16px;
+            height: 16px;
+            vertical-align: text-bottom;
+            object-fit: contain;
+        }
+        .prog-asp-row {
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+        }
+        .prog-asp-row:hover {
+            background-color: rgba(124, 58, 237, 0.08);
+        }
+        .prog-asp-row.chart-active {
+            background-color: rgba(124, 58, 237, 0.16) !important;
+            box-shadow: inset 4px 0 0 #7c3aed;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+else if (Model.PopupData == null)
+{
+    <div class="alert alert-warning">@Model.GetLabel(22, 42)</div>
+}
+else
+{
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
+        <div class="fw-bold fs-6">
+            @Model.GetLabel(22, 32) &mdash; @Model.PopupData.PersonName (@Model.GetProgLabel(21, 19): @Model.PopupData.Age) &mdash; @Model.PopupData.CalculateYear (@Model.PopupData.CalculatedDate.ToString("dd-MM-yyyy") @Model.PopupData.CalculatedTimeGmt)
+            @if (Model.PopupData.GielesMethod)
+            {
+                <span class="text-danger fw-bold ms-1">G</span>
+            }
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <div class="btn-group btn-group-sm" role="group">
+                <a href="/HOROSCOPE/ProgressionBirthPopup?progUrdId=@Model.PopupData.ProgUrdId&birthUrdId=@Model.PopupData.BirthUrdId&mode=year"
+                   class="btn @(Model.WindowMode == "year" ? "btn-primary fw-semibold" : "btn-outline-primary")">
+                    @Model.GetLabel(22, 44)
+                </a>
+                <a href="/HOROSCOPE/ProgressionBirthPopup?progUrdId=@Model.PopupData.ProgUrdId&birthUrdId=@Model.PopupData.BirthUrdId&mode=birthday"
+                   class="btn @(Model.WindowMode == "birthday" ? "btn-primary fw-semibold" : "btn-outline-primary")">
+                    @Model.GetLabel(22, 45)
+                </a>
+            </div>
+            <button type="button" id="btnClearChartAspects" class="btn btn-sm btn-outline-danger d-none">
+                @Model.GetLabel(22, 46)
+            </button>
+        </div>
+    </div>
+
+    var sections = new (string Css, string Title, List<MCA_HOROSCOPE_CS.Services.ProgressionAspectService.ProgressionAspectRow> Rows)[]
+    {
+        ("prog-cat-1", Model.GetLabel(22, 34), Model.PopupData.Cat1FullThisYear),
+        ("prog-cat-2", Model.GetLabel(22, 35), Model.PopupData.Cat2Emerging3To5Years),
+        ("prog-cat-3", Model.GetLabel(22, 36), Model.PopupData.Cat3SlowPlanets)
+    };
+
+    @foreach (var sec in sections)
+    {
+        <div class="prog-cat-card @sec.Css">
+            <div class="prog-cat-header">@sec.Title (@sec.Rows.Count)</div>
+            @if (!sec.Rows.Any())
+            {
+                <div class="p-2 text-muted small">@Model.GetLabel(22, 42)</div>
+            }
+            else
+            {
+                <table class="prog-asp-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable" data-col="0" data-type="num">@Model.GetLabel(22, 37)<span class="sort-ind">&#8645;</span></th>
+                            <th class="sortable text-end" data-col="1" data-type="num">H<span class="sort-ind">&#8645;</span></th>
+                            <th class="sortable text-center" data-col="2" data-type="num">&#9800;<span class="sort-ind">&#8645;</span></th>
+                            <th class="sortable" data-col="3" data-type="text">&deg;<span class="sort-ind">&#8645;</span></th>
+                            <th class="sortable text-center" data-col="4" data-type="num">@Model.GetLabel(22, 38)<span class="sort-ind">&#8645;</span></th>
+                            <th class="sortable" data-col="5" data-type="num">@Model.GetLabel(22, 39)<span class="sort-ind">&#8645;</span></th>
+                            <th class="sortable text-end" data-col="6" data-type="num">H<span class="sort-ind">&#8645;</span></th>
+                            <th class="sortable text-center" data-col="7" data-type="num">&#9800;<span class="sort-ind">&#8645;</span></th>
+                            <th class="sortable" data-col="8" data-type="text">&deg;<span class="sort-ind">&#8645;</span></th>
+                            <th class="text-end">@Model.GetLabel(22, 41)</th>
+                            <th class="sortable text-end" data-col="10" data-type="text">@Model.GetLabel(22, 40)<span class="sort-ind">&#8645;</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in sec.Rows)
+                        {
+                            string exactIso = r.ExactFullDate?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "9999-12-31";
+                            string exactIsoClean = r.ExactFullDate?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "";
+                            string exactDisp = r.ExactFullDate?.ToString("dd-MM-yyyy HH:mm") ?? "";
+                            string rowId = $"{r.BaseApn}_{r.UatNumber}_{r.TargetApn}_{exactIsoClean}";
+                            string progKey = GetChartKey(r.BaseApn);
+                            string targetKey = GetChartKey(r.TargetApn);
+                            string targetLabel = r.TargetApn >= 101 && r.TargetApn <= 112 ? $"H{r.TargetApn - 100}" : r.TargetName;
+                            <tr class="prog-asp-row"
+                                title="@Model.GetLabel(22, 47)"
+                                data-row-id="@rowId"
+                                data-prog-key="@progKey"
+                                data-prog-name="@r.BaseName"
+                                data-target-key="@targetKey"
+                                data-target-name="@targetLabel"
+                                data-uat="@r.UatNumber"
+                                data-aspect-name="@r.AspectName"
+                                data-exact-iso="@exactIsoClean"
+                                data-exact-disp="@exactDisp"
+                                data-orb="@r.OrbDistance.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">
+                                <td data-val="@r.BaseApn">
+                                    <img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/@(r.BaseApn).svg" class="astro-icon-xs me-1" title="@r.BaseName" alt="@r.BaseName" />
+                                    <span>@r.BaseName</span>
+                                    @if (r.Direction == "R")
+                                    {
+                                        <span class="text-danger fw-bold ms-1">&#8478;</span>
+                                    }
+                                </td>
+                                <td class="text-end text-muted" data-val="@r.BaseHouseNumber">@(r.BaseHouseNumber > 0 ? r.BaseHouseNumber.ToString() : string.Empty)</td>
+                                <td class="text-center" data-val="@r.BaseSignNumber">
+                                    <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(r.BaseSignNumber).svg" class="astro-icon-xs" title="@r.BaseSignName" alt="@r.BaseSignName" />
+                                </td>
+                                <td data-val="@r.BaseCoordinate">@r.BaseCoordinate</td>
+                                <td class="text-center" data-val="@r.UatNumber">
+                                    <img src="/IMAGE/HOROSCOPE/ASPECTS/@GetAspectSvg(r.UatNumber)" class="astro-icon-xs" title="@r.AspectName" alt="@r.AspectName" />
+                                </td>
+                                <td data-val="@r.TargetApn">
+                                    @if (r.TargetApn <= 15)
+                                    {
+                                        <img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/@(r.TargetApn).svg" class="astro-icon-xs me-1" title="@r.TargetName" alt="@r.TargetName" />
+                                    }
+                                    <span>@(r.TargetApn >= 101 && r.TargetApn <= 112 ? $"H{r.TargetApn - 100}" : r.TargetName)</span>
+                                </td>
+                                <td class="text-end text-muted" data-val="@(r.TargetHouseNumber ?? 999)">@(r.TargetHouseNumber.HasValue ? r.TargetHouseNumber.Value.ToString() : string.Empty)</td>
+                                <td class="text-center" data-val="@r.TargetSignNumber">
+                                    <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(r.TargetSignNumber).svg" class="astro-icon-xs" title="@r.TargetSignName" alt="@r.TargetSignName" />
+                                </td>
+                                <td data-val="@r.TargetCoordinate">@r.TargetCoordinate</td>
+                                <td class="text-end">@r.OrbDistance.ToString("0.00")&deg;</td>
+                                <td class="text-end fw-semibold" data-val="@exactIso" title="@exactDisp">@(r.ExactFullDate?.ToString("dd-MM-yyyy") ?? "-")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    }
+}
+<script>
+    document.querySelectorAll('.prog-asp-table').forEach(table => {
+        const headers = table.querySelectorAll('thead th.sortable');
+        headers.forEach(th => {
+            th.addEventListener('click', () => {
+                const colIdx = parseInt(th.dataset.col, 10);
+                const type = th.dataset.type || 'text';
+                const asc = th.dataset.dir !== 'asc';
+
+                headers.forEach(h => {
+                    h.dataset.dir = '';
+                    const ind = h.querySelector('.sort-ind');
+                    if (ind) ind.innerHTML = '&#8645;';
+                });
+                th.dataset.dir = asc ? 'asc' : 'desc';
+                const activeInd = th.querySelector('.sort-ind');
+                if (activeInd) activeInd.innerHTML = asc ? '&#9650;' : '&#9660;';
+
+                const tbody = table.querySelector('tbody');
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                rows.sort((a, b) => {
+                    const av = a.children[colIdx]?.dataset.val ?? '';
+                    const bv = b.children[colIdx]?.dataset.val ?? '';
+                    let cmp = 0;
+                    if (type === 'num') {
+                        cmp = (parseFloat(av) || 0) - (parseFloat(bv) || 0);
+                    } else {
+                        cmp = av.localeCompare(bv);
+                    }
+                    return asc ? cmp : -cmp;
+                });
+                rows.forEach(r => tbody.appendChild(r));
+            });
+        });
+    });
+
+    (function () {
+        const birthUrdId = @(Model.PopupData?.BirthUrdId ?? 0);
+        const progUrdId = @(Model.PopupData?.ProgUrdId ?? 0);
+        const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mca-chart-biwheel') : null;
+        const selectedRows = new Map();
+        const clearBtn = document.getElementById('btnClearChartAspects');
+
+        function broadcastSelection(preferredDate) {
+            if (clearBtn) {
+                clearBtn.classList.toggle('d-none', selectedRows.size === 0);
+            }
+            if (!channel || !birthUrdId) return;
+
+            let targetDate = preferredDate;
+            if (targetDate === undefined) {
+                const items = Array.from(selectedRows.values());
+                targetDate = items.length > 0 ? (items[items.length - 1].exactIso || '') : '';
+            }
+
+            channel.postMessage({
+                type: 'setProgAspects',
+                birthUrdId: birthUrdId,
+                progUrdId: progUrdId,
+                targetDate: targetDate,
+                aspects: Array.from(selectedRows.values())
+            });
+        }
+
+        document.querySelectorAll('tr.prog-asp-row').forEach(tr => {
+            tr.addEventListener('click', () => {
+                const id = tr.dataset.rowId;
+                if (!id) return;
+
+                if (selectedRows.has(id)) {
+                    selectedRows.delete(id);
+                    tr.classList.remove('chart-active');
+                    broadcastSelection(undefined);
+                } else {
+                    const item = {
+                        id: id,
+                        progKey: tr.dataset.progKey || '',
+                        progName: tr.dataset.progName || '',
+                        targetKey: tr.dataset.targetKey || '',
+                        targetName: tr.dataset.targetName || '',
+                        uatNumber: parseInt(tr.dataset.uat || '1', 10),
+                        aspectName: tr.dataset.aspectName || '',
+                        exactIso: tr.dataset.exactIso || '',
+                        exactDate: tr.dataset.exactDisp || '',
+                        orb: tr.dataset.orb || ''
+                    };
+                    selectedRows.set(id, item);
+                    tr.classList.add('chart-active');
+                    broadcastSelection(item.exactIso || '');
+                }
+            });
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                selectedRows.clear();
+                document.querySelectorAll('tr.prog-asp-row.chart-active').forEach(tr => tr.classList.remove('chart-active'));
+                broadcastSelection('');
+            });
+        }
+
+        if (channel) {
+            channel.addEventListener('message', (ev) => {
+                const msg = ev.data;
+                if (msg && msg.type === 'clearFromChart' && msg.birthUrdId === birthUrdId) {
+                    selectedRows.clear();
+                    document.querySelectorAll('tr.prog-asp-row.chart-active').forEach(tr => tr.classList.remove('chart-active'));
+                    if (clearBtn) clearBtn.classList.add('d-none');
+                }
+            });
+        }
+    })();
+</script>
+</body>
+</html>

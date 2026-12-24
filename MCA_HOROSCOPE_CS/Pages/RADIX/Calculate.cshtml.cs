@@ -289,12 +289,21 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 					// Load all saved radix data for dropdown
 					SavedRadixList = await _userRadixDataService.GetAllUserRadixDataAsync(userName);
 
-					// Try to load the latest saved radix data for this user
-					var savedData = await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
+					// Try to load the active saved radix data for this user (cookie fallback to latest)
+					var activeUrdId = UserRadixDataService.ResolveActiveUrdId(HttpContext, null);
+					var savedData = activeUrdId.HasValue
+						? await _userRadixDataService.GetRadixDataByIdAsync(activeUrdId.Value)
+						: null;
+
+					if (savedData == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, savedData.URD_User))
+					{
+						savedData = await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
+					}
 
 					if (savedData != null)
 					{
 						LoadRadixData(savedData);
+						UserRadixDataService.SetActiveUrdId(HttpContext, savedData.URD_ID, savedData.URD_HTY_Number);
 
 						// Build full name for success message (BEFORE InitializeLabels!)
 						fullName = BuildDisplayNameWithoutLabels(savedData);
@@ -923,9 +932,10 @@ namespace MCA_HOROSCOPE_CS.Pages.RADIX
 					_logger.LogError(planetEx, "❌ AUTO-CALC PLANETS/ASPECTS FAILED for URD_ID={UrdId}", savedId);
 				}
 
-				// Store savedId in Session so Bereken Radix always knows the active URD_ID
+				// Store savedId in Session & active cookie so the whole app knows the active URD_ID
 				if (savedId > 0)
 				{
+					UserRadixDataService.SetActiveUrdId(HttpContext, savedId);
 					HttpContext.Session.SetInt32("CurrentURD_ID", savedId);
 				}
 

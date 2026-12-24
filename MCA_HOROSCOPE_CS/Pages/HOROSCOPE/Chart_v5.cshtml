@@ -81,6 +81,19 @@
     }
     else if (Model.RadixData != null)
     {
+        <div id="biWheelBar" class="d-none d-flex flex-wrap align-items-center justify-content-center gap-2 py-1 px-2 mb-1 border-bottom bg-light" style="font-size:0.78rem;">
+            <span id="bwProgBadge" class="badge bg-purple text-white" style="background-color:#7c3aed;"></span>
+            <button type="button" id="bwResetDateBtn" class="btn btn-xs btn-outline-secondary py-0 px-2 d-none" style="font-size:0.74rem;">
+                @Model.GetLabel(19, 7)
+            </button>
+            <label class="form-check-label d-inline-flex align-items-center gap-1 ms-2" style="cursor:pointer;">
+                <input type="checkbox" id="bwHideBirthChk" class="form-check-input mt-0" />
+                <span>@Model.GetLabel(19, 6)</span>
+            </label>
+            <button type="button" id="bwClearAspectsBtn" class="btn btn-xs btn-outline-danger py-0 px-2 d-none ms-1" style="font-size:0.74rem;">
+                @Model.GetLabel(19, 8)
+            </button>
+        </div>
         <div class="radix-svg-wrap">
             <svg id="radixSvg" viewBox="15 45 930 870" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
@@ -94,6 +107,10 @@
     const signNames    = @Html.Raw(Model.SignNamesJson);
     const aspectsCfg   = @Html.Raw(Model.AspectsJson);
     const validAspects = @Html.Raw(Model.ValidAspectsJson);
+    const initialProgData = @Html.Raw(Model.InitialProgJson);
+    const currentBirthUrdId = @(Model.RadixData?.URD_ID ?? 0);
+    const currentLangId = @(MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext));
+    const lblProgression = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetLabel(19, 5)));
 
     const svg = document.getElementById('radixSvg');
     if (!svg || !chartData || !chartData.cusps || chartData.cusps.length < 12) return;
@@ -109,6 +126,9 @@
     const R_HOUSE_NUM  = 206; // House number Roman numeral
     const R_CUSP_TICK  = 345; // Tick outside outer ring
     const R_CUSP_TEXT  = 355; // Cusp label outside outer ring
+    const R_PROG_OUTER = 400; // Outer edge of progression bi-wheel ring
+    const R_PROG_DEG   = 355; // Progression planet degree radius
+    const R_PROG_SYM   = 377; // Progression planet symbol radius
 
     const ZODIAC_GLYPHS = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
     const ZODIAC_COLORS = [
@@ -235,13 +255,50 @@
     let showHouseAspects = false;
     let enabledAspectDegrees = new Set([0, 30, 45, 60, 90, 120, 135, 150, 180]);
     let disabledAspectPlanets = new Set();
+    let activeProgData = initialProgData;
+    let activeProgAspects = [];
+
+    function updateBiWheelBar() {
+        const bar = document.getElementById('biWheelBar');
+        const badge = document.getElementById('bwProgBadge');
+        const resetBtn = document.getElementById('bwResetDateBtn');
+        const clearBtn = document.getElementById('bwClearAspectsBtn');
+        if (!bar) return;
+
+        if (!activeProgData) {
+            bar.style.display = 'none';
+            return;
+        }
+        bar.style.display = 'flex';
+        bar.classList.remove('d-none');
+        if (badge) {
+            const gBadge = activeProgData.gielesMethod ? ' [G]' : '';
+            badge.textContent = `${lblProgression}: ${activeProgData.calculateYear} (${activeProgData.displayDate})${gBadge}`;
+        }
+        if (resetBtn) {
+            const isCustomDate = activeProgData.targetDate && activeProgData.defaultDate && activeProgData.targetDate !== activeProgData.defaultDate;
+            resetBtn.classList.toggle('d-none', !isCustomDate);
+        }
+        if (clearBtn) {
+            clearBtn.classList.toggle('d-none', activeProgAspects.length === 0);
+        }
+    }
 
     function renderWheel() {
         svg.innerHTML = '';
         planetsList.length = 0;
         aspectLines.length = 0;
+        updateBiWheelBar();
+
+        const hasProg = !!activeProgData && activeProgData.cusps && activeProgData.cusps.length >= 12;
+        svg.setAttribute('viewBox', hasProg ? '-45 -5 1050 970' : '15 45 930 870');
+        const effCuspTick = hasProg ? (R_PROG_OUTER + 8) : R_CUSP_TICK;
+        const effCuspText = hasProg ? (R_PROG_OUTER + 20) : R_CUSP_TEXT;
 
     // 1. Background & Concentric Circles
+    if (hasProg) {
+        svg.appendChild(el('circle', { cx: CX, cy: CY, r: R_PROG_OUTER, fill: '#f5f3ff', stroke: '#7c3aed', 'stroke-width': 2 }));
+    }
     svg.appendChild(el('circle', { cx: CX, cy: CY, r: R_OUTER, fill: '#fafafa', stroke: '#1f2937', 'stroke-width': 2 }));
 
     // 1a. House/inner area & Zodiac ring background fills following the ACTUAL sign boundaries (0°..30° per sign)
@@ -302,7 +359,7 @@
         const isAngular = (h % 3 === 0);
         const pInner = polar(R_ASPECT, wDeg);
         const pOuter = polar(R_OUTER, wDeg);
-        const pTick  = polar(R_CUSP_TICK, wDeg);
+        const pTick  = polar(effCuspTick, wDeg);
 
         const origStroke = isAngular ? '#0d6efd' : '#374151';
         const origWidth  = isAngular ? 2.2 : 1.1;
@@ -324,7 +381,7 @@
         }, ROMAN_HOUSES[h]));
 
         // Cusp label outside outer circle
-        const pLbl = polar(R_CUSP_TEXT, wDeg);
+        const pLbl = polar(effCuspText, wDeg);
         const cosA = Math.cos(pLbl.rad);
         const sinA = Math.sin(pLbl.rad);
         let anchor = 'middle';
@@ -596,6 +653,195 @@
         }, dms.shortText));
     });
 
+        // 7. Bi-Wheel Progression Ring (Houses + Planets + Selected Progression Aspects)
+        if (hasProg) {
+            const PROG_ANGLE_TAGS = { 0: 'P-ASC', 3: 'P-IC', 6: 'P-DSC', 9: 'P-MC' };
+            const progAspColors = {
+                1: '#7c3aed', // Conjunction
+                2: '#2563eb', // Sextile
+                3: '#dc2626', // Square
+                4: '#2563eb', // Trine
+                5: '#dc2626', // Opposition
+                6: '#d97706', // Semisextile
+                7: '#d97706', // Quincunx
+                8: '#d97706', // SemiSquare
+                9: '#d97706'  // Sesquiquadrate
+            };
+
+            // 7a. Progressive Houses in outer ring
+            for (let h = 0; h < 12; h++) {
+                const pLon = activeProgData.cusps[h];
+                const pwDeg = projectToWheelDeg(pLon);
+                const isAng = (h % 3 === 0);
+                const p1 = polar(R_OUTER, pwDeg);
+                const p2 = polar(R_PROG_OUTER + (isAng ? 5 : 2), pwDeg);
+                svg.appendChild(el('line', {
+                    x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+                    stroke: '#7c3aed',
+                    'stroke-width': isAng ? 2.0 : 1.0,
+                    'stroke-dasharray': isAng ? 'none' : '3,2',
+                    'stroke-opacity': isAng ? '0.95' : '0.65'
+                }));
+
+                const pTagPos = polar(R_PROG_OUTER - 8, normDeg(pwDeg + 2.5));
+                const pTag = PROG_ANGLE_TAGS[h] || `P${h + 1}`;
+                const pDms = formatDMS(pLon);
+                const pLbl = el('text', {
+                    x: pTagPos.x, y: pTagPos.y,
+                    'text-anchor': 'middle', 'dominant-baseline': 'central',
+                    'font-size': isAng ? '9.5px' : '8px',
+                    'font-weight': isAng ? '700' : '600',
+                    fill: '#6d28d9'
+                }, pTag);
+                pLbl.appendChild(el('title', {}, `${pTag}: ${pDms.text}`));
+                svg.appendChild(pLbl);
+            }
+
+            // 7b. Progressive Planets with collision spread
+            const progList = [];
+            for (const [key, arr] of Object.entries(activeProgData.planets || {})) {
+                const lon = normDeg(arr[0]);
+                const spd = arr[1] ?? 1;
+                const wDeg = projectToWheelDeg(lon);
+                progList.push({
+                    key,
+                    name: planetNames[key] || key,
+                    glyph: PLANET_GLYPHS[key] || key,
+                    eclLon: lon,
+                    isRetro: spd < 0,
+                    exactDeg: wDeg,
+                    displayDeg: wDeg
+                });
+            }
+            progList.sort((a, b) => a.exactDeg - b.exactDeg);
+            const progMinSep = 7.5;
+            for (let pass = 0; pass < 10; pass++) {
+                let moved = false;
+                for (let i = 0; i < progList.length; i++) {
+                    const curr = progList[i];
+                    const next = progList[(i + 1) % progList.length];
+                    let diff = normDeg(next.displayDeg - curr.displayDeg);
+                    if (diff < progMinSep && progList.length > 1) {
+                        const push = (progMinSep - diff) / 2 + 0.05;
+                        curr.displayDeg = normDeg(curr.displayDeg - push);
+                        next.displayDeg = normDeg(next.displayDeg + push);
+                        moved = true;
+                    }
+                }
+                if (!moved) break;
+            }
+
+            const activeProgKeys = new Set(activeProgAspects.map(a => a.progKey));
+            const activeTargetKeys = new Set(activeProgAspects.map(a => a.targetKey));
+
+            progList.forEach(pp => {
+                const pDot = polar(R_OUTER + 5, pp.exactDeg);
+                const pSym = polar(R_PROG_SYM, pp.displayDeg);
+                const pDeg = polar(R_PROG_DEG, pp.displayDeg);
+                const pMid = polar(R_PROG_SYM - 12, pp.displayDeg);
+
+                svg.appendChild(el('line', {
+                    x1: pDot.x, y1: pDot.y, x2: pMid.x, y2: pMid.y,
+                    stroke: '#a78bfa', 'stroke-width': 0.8
+                }));
+                svg.appendChild(el('circle', {
+                    cx: pDot.x, cy: pDot.y, r: 2.5, fill: '#7c3aed'
+                }));
+
+                const isHighlighted = activeProgKeys.has(pp.key);
+                svg.appendChild(el('circle', {
+                    id: `prog-planet-ring-${pp.key}`,
+                    cx: pSym.x, cy: pSym.y, r: 14,
+                    fill: 'rgba(124, 58, 237, 0.16)',
+                    stroke: '#7c3aed',
+                    'stroke-width': 2,
+                    display: isHighlighted ? 'inline' : 'none'
+                }));
+
+                const dms = formatDMS(pp.eclLon);
+                const pImgNum = PLANET_IMG_MAP[pp.key];
+                if (pImgNum) {
+                    const pSz = 18;
+                    const gImg = el('image', {
+                        href: `/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/${pImgNum}.svg`,
+                        x: pSym.x - pSz / 2, y: pSym.y - pSz / 2,
+                        width: pSz, height: pSz
+                    });
+                    gImg.appendChild(el('title', {}, `P-${pp.name}: ${dms.text}${pp.isRetro ? ' (R)' : ''}`));
+                    svg.appendChild(gImg);
+                    if (pp.isRetro) {
+                        svg.appendChild(el('text', {
+                            x: pSym.x + 10, y: pSym.y + 5,
+                            'font-size': '8.5px', 'font-weight': 'bold', fill: '#dc2626'
+                        }, '℞'));
+                    }
+                } else {
+                    const g = el('text', {
+                        x: pSym.x, y: pSym.y,
+                        'text-anchor': 'middle', 'dominant-baseline': 'central',
+                        'font-size': '15px', 'font-weight': '600', fill: '#5b21b6'
+                    }, pp.glyph + (pp.isRetro ? '℞' : ''));
+                    g.appendChild(el('title', {}, `P-${pp.name}: ${dms.text}${pp.isRetro ? ' (R)' : ''}`));
+                    svg.appendChild(g);
+                }
+
+                svg.appendChild(el('text', {
+                    x: pDeg.x, y: pDeg.y,
+                    'text-anchor': 'middle', 'dominant-baseline': 'central',
+                    'font-size': '8.5px', 'font-weight': '600', fill: '#6d28d9'
+                }, dms.shortText));
+            });
+
+            // 7c. Selected Progression-to-Birth Aspect Lines
+            activeProgAspects.forEach(pa => {
+                const pObj = progList.find(x => x.key === pa.progKey);
+                if (!pObj) return;
+
+                let targetWDeg = null;
+                if (pa.targetKey && pa.targetKey.startsWith('H')) {
+                    const hNum = parseInt(pa.targetKey.substring(1), 10);
+                    if (hNum >= 1 && hNum <= 12) {
+                        targetWDeg = getHouseWheelDeg(hNum - 1);
+                        const hLine = document.getElementById(`cusp-line-${hNum}`);
+                        if (hLine) {
+                            hLine.setAttribute('stroke', '#7c3aed');
+                            hLine.setAttribute('stroke-width', '2.8');
+                        }
+                    }
+                } else {
+                    const bObj = planetsList.find(x => x.key === pa.targetKey);
+                    if (bObj) {
+                        targetWDeg = bObj.exactDeg;
+                        const bRing = document.getElementById(`planet-ring-${bObj.key}`);
+                        if (bRing) bRing.setAttribute('display', 'inline');
+                    }
+                }
+
+                if (targetWDeg === null) return;
+
+                const ptProg = polar(R_OUTER, pObj.exactDeg);
+                const ptBirth = polar(pa.targetKey.startsWith('H') ? R_ZODIAC_IN : R_ASPECT, targetWDeg);
+                const col = progAspColors[pa.uatNumber] || '#7c3aed';
+
+                const pLine = el('line', {
+                    x1: ptProg.x, y1: ptProg.y, x2: ptBirth.x, y2: ptBirth.y,
+                    stroke: col,
+                    'stroke-width': 2.5,
+                    'stroke-opacity': '0.92',
+                    'stroke-dasharray': pa.uatNumber >= 6 ? '5,3' : 'none'
+                });
+                pLine.appendChild(el('title', {}, `P-${pa.progName} ${pa.aspectName} B-${pa.targetName} (${pa.exactDate || ''}, orb ${pa.orb}°)`));
+                svg.appendChild(pLine);
+
+                svg.appendChild(el('circle', {
+                    cx: ptProg.x, cy: ptProg.y, r: 4, fill: col, stroke: '#fff', 'stroke-width': 1
+                }));
+                svg.appendChild(el('circle', {
+                    cx: ptBirth.x, cy: ptBirth.y, r: 4, fill: col, stroke: '#fff', 'stroke-width': 1
+                }));
+            });
+        }
+
         updateAspectHighlights();
     }
 
@@ -604,6 +850,7 @@
     // Notify Chart_Wrapper parent so PLANETEN and HUIZEN tables populate
     if (window.parent && window.parent !== window) {
         window.parent.postMessage({ type: 'chartData', data: { ...chartData, validAspects } }, '*');
+        window.parent.postMessage({ type: 'progChartData', data: activeProgData || null }, '*');
     }
 
     function aspectPairKey(a, b) {
@@ -653,6 +900,9 @@
             const [a, b] = pair.split('|');
             if (a) aspectEndpointPlanets.add(a);
             if (b) aspectEndpointPlanets.add(b);
+        });
+        activeProgAspects.forEach(pa => {
+            if (pa.targetKey) aspectEndpointPlanets.add(pa.targetKey);
         });
 
         // Update planet and house visuals (either explicitly toggled OR part of a toggled aspect row)
@@ -752,12 +1002,99 @@
                 wheelMode = nextMode;
                 renderWheel();
             }
+        } else if (e.data.type === 'setProgUrdId') {
+            const pId = parseInt(e.data.progUrdId || '0', 10);
+            if (pId > 0) {
+                activeProgAspects = [];
+                loadProgressionSnapshot(pId, '');
+            } else {
+                activeProgData = null;
+                activeProgAspects = [];
+                renderWheel();
+            }
         } else if (e.data.type === 'requestChartData') {
             if (window.parent && window.parent !== window) {
                 window.parent.postMessage({ type: 'chartData', data: { ...chartData, validAspects } }, '*');
+                window.parent.postMessage({ type: 'progChartData', data: activeProgData || null }, '*');
             }
         }
     });
+
+    // Bi-Wheel live communication with ProgressionBirthPopup
+    const biWheelChannel = typeof BroadcastChannel !== 'undefined'
+        ? new BroadcastChannel('mca-chart-biwheel')
+        : null;
+
+    async function loadProgressionSnapshot(progUrdId, targetDate) {
+        if (!progUrdId) return;
+        try {
+            let url = `/HOROSCOPE/Chart_v5?handler=ProgressionSnapshot&progUrdId=${encodeURIComponent(progUrdId)}&lng=${currentLangId}`;
+            if (targetDate) {
+                url += `&targetDate=${encodeURIComponent(targetDate)}`;
+            }
+            const resp = await fetch(url);
+            if (!resp.ok) return;
+            const snap = await resp.json();
+            if (snap && snap.cusps) {
+                activeProgData = snap;
+                renderWheel();
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'progChartData', data: activeProgData }, '*');
+                }
+            }
+        } catch (err) {
+            console.error('Error loading progression snapshot:', err);
+        }
+    }
+
+    if (biWheelChannel) {
+        biWheelChannel.addEventListener('message', async (ev) => {
+            const msg = ev.data;
+            if (!msg || !currentBirthUrdId || msg.birthUrdId !== currentBirthUrdId) return;
+
+            if (msg.type === 'setProgAspects') {
+                activeProgAspects = Array.isArray(msg.aspects) ? msg.aspects : [];
+                const desiredProgId = msg.progUrdId || (activeProgData && activeProgData.progUrdId);
+                const desiredDate = msg.targetDate || '';
+                const sameProg = activeProgData && activeProgData.progUrdId === desiredProgId;
+                const sameDate = activeProgData && ((desiredDate && activeProgData.targetDate === desiredDate) || (!desiredDate && activeProgData.targetDate === activeProgData.defaultDate));
+
+                if (desiredProgId && (!sameProg || !sameDate)) {
+                    await loadProgressionSnapshot(desiredProgId, desiredDate);
+                } else {
+                    renderWheel();
+                }
+            }
+        });
+    }
+
+    const bwResetDateBtn = document.getElementById('bwResetDateBtn');
+    if (bwResetDateBtn) {
+        bwResetDateBtn.addEventListener('click', () => {
+            if (activeProgData && activeProgData.progUrdId) {
+                loadProgressionSnapshot(activeProgData.progUrdId, '');
+            }
+        });
+    }
+
+    const bwHideBirthChk = document.getElementById('bwHideBirthChk');
+    if (bwHideBirthChk) {
+        bwHideBirthChk.addEventListener('change', () => {
+            hideNormalAspects = bwHideBirthChk.checked;
+            updateAspectHighlights();
+        });
+    }
+
+    const bwClearAspectsBtn = document.getElementById('bwClearAspectsBtn');
+    if (bwClearAspectsBtn) {
+        bwClearAspectsBtn.addEventListener('click', () => {
+            activeProgAspects = [];
+            renderWheel();
+            if (biWheelChannel && currentBirthUrdId) {
+                biWheelChannel.postMessage({ type: 'clearFromChart', birthUrdId: currentBirthUrdId });
+            }
+        });
+    }
 })();
 </script>
 

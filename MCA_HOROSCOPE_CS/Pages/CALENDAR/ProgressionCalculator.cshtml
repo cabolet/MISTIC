@@ -1,9 +1,11 @@
-﻿@* 
+﻿@*
    =============================================================================
-   Created: 2025-12-05 12:15:00 GMT
-   File: ProgressionCalculator.cshtml
-   Location: W:\WEB\VS\MISTIC\MCA_HOROSCOPE_CS\Pages\CALENDAR\ProgressionCalculator.cshtml
-   Summary: Razor page view for progression date calculator with table layout and help tooltip
+   Version     : 01.01.001
+   File        : ProgressionCalculator.cshtml
+   Location    : /Pages/CALENDAR/ProgressionCalculator.cshtml
+   Summary     : Compact Excel-style progression date calculator with editable
+                 GMT time, deduplicated progression rows (Year, Age, Gieles,
+                 Calculated Date + GMT), start button, and right-side chart.
    =============================================================================
 *@
 
@@ -15,124 +17,297 @@
     Layout = "_Global_Layout";
     ViewData["Title"] = Model.GetLabel(21, 1);
     ViewData["Section"] = "HOROSCOPE";
+    ViewData["HeaderActive"] = "Horoscope";
+    ViewData["ShowHoroscopeTopBar"] = true;
+    ViewData["HideContentHeader"] = true;
+    string latStr = (Model.Input.ActiveLat ?? 52.0705m).ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
+    string lonStr = (Model.Input.ActiveLon ?? 4.3007m).ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <link rel="stylesheet" href="~/css/HOROSCOPE/Horoscope.css" />
 
-<form method="post">
-    @Html.AntiForgeryToken()
+<style>
+    .prog-excel-table,
+    .prog-list-table {
+        border-collapse: collapse;
+        font-size: 0.80rem;
+        background: #ffffff;
+        width: auto;
+    }
+    .prog-excel-table th,
+    .prog-excel-table td,
+    .prog-list-table th,
+    .prog-list-table td {
+        border: 1px solid #cbd5e1;
+        padding: 0.20rem 0.42rem;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+    .prog-excel-table thead th,
+    .prog-list-table thead th {
+        background: #1e293b;
+        color: #ffffff;
+        font-weight: 600;
+    }
+    .prog-excel-table .prog-label-cell {
+        background: #f8fafc;
+        font-weight: 600;
+        color: #0f172a;
+        width: 1%;
+    }
+    .prog-row-active {
+        background-color: #dbeafe !important;
+    }
+</style>
 
-    <table border="0" width="100%" class="LCM_TABLE_CLASS">
-        <tr>
-            <td>
-                <table border="0" width="100%" class="LCM_TABLE_CLASS">
-                    <!-- Header Row -->
-                    <tr class="LCM_TR_CLASS">
-                        <td nowrap class="LCM_TD_CLASS" colspan="6" align="center" valign="top">
-                            <span class="LCM_TITLE">@Model.Input.Header</span>
-                        </td>
-                    </tr>
+<div class="container-fluid py-2 px-2">
+    <div class="row g-3 align-items-start">
+        <div class="col-lg-auto">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Input.ActiveUrdId" />
+                <input type="hidden" asp-for="Input.ActiveRadixLabel" />
+                <input type="hidden" asp-for="Input.ActiveLat" />
+                <input type="hidden" asp-for="Input.ActiveLon" />
 
-                    <!-- Main Content -->
-                    <tr class="LCM_TR_CLASS">
-                        <td nowrap class="LCM_TD_CLASS" colspan="1" align="center" valign="top">
-                            <table border="1" class="LCM_TABLE_CLASS">
-                                <!-- Label Row -->
-                                <tr>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.CalculateForYear" class="LCM_LABEL">@Model.GetLabel(21, 3)</label>
-                                    </td>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.BirthYear" class="LCM_LABEL">@Model.GetLabel(21, 4)</label>
-                                    </td>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.BirthMonth" class="LCM_LABEL">@Model.GetLabel(21, 5)</label>
-                                    </td>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.BirthDay" class="LCM_LABEL">@Model.GetLabel(21, 6)</label>
-                                    </td>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <label asp-for="Input.CalculatedDate" class="LCM_LABEL">@Model.GetLabel(21, 7)</label>
-                                    </td>
-                                </tr>
-
-                                <!-- Input Row -->
-                                <tr>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <select asp-for="Input.CalculateForYear" style="width: 200px;" onchange="this.form.submit()">
-                                            @foreach (var year in Model.CalculateYears)
-                                            {
-                                                <option value="@year.Value">@year.DisplayText</option>
-                                            }
-                                        </select>
-                                    </td>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <select asp-for="Input.BirthYear" style="width: 200px;" onchange="this.form.submit()">
-                                            @foreach (var year in Model.Years)
-                                            {
-                                                <option value="@year.Value">@year.DisplayText</option>
-                                            }
-                                        </select>
-                                    </td>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <select asp-for="Input.BirthMonth" style="width: 200px;" onchange="this.form.submit()">
-                                            @foreach (var month in Model.Months)
-                                            {
-                                                <option value="@month.Value">@month.DisplayText</option>
-                                            }
-                                        </select>
-                                    </td>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <select asp-for="Input.BirthDay" style="width: 200px;" onchange="this.form.submit()">
-                                            @foreach (var day in Model.Days)
-                                            {
-                                                <option value="@day.Value">@day.DisplayText</option>
-                                            }
-                                        </select>
-                                    </td>
-                                    <td nowrap class="LCM_TD_CLASS" align="left" valign="top">
-                                        <input type="text" 
-                                               name="CalculatedDateDisplay" 
-                                               value="@(Model.Input.CalculatedDate?.ToString("yyyy-MM-dd") ?? "")" 
-                                               style="width: 100px;" 
-                                               readonly 
-                                               class="LCM_LABEL" />
-                                    </td>
-                                </tr>
-
-                                <!-- Gieles Check Row -->
-                                <tr>
-                                    <td nowrap class="LCM_TD_CLASS" colspan="4" align="left" valign="top">
-                                        <label asp-for="Input.GielesCheck" class="LCM_LABEL">@Model.GetLabel(21, 8)</label>
-                                        <img src="~/IMAGE/Global/spacer.gif" width="10" height="0" />
-                                        <input type="checkbox" asp-for="Input.GielesCheck" onchange="this.form.submit()" />
-                                    </td>
-                                    <td nowrap class="LCM_TD_CLASS" align="right" valign="top" style="border: none !important;">
-                                        <div class="tooltip-container">
-                                            <img src="~/IMAGE/TOP_MENU/navigation/help.gif" alt="Help" class="help-icon" />
-                                            <span class="tooltip-text">@Model.GetLabel(21, 9)</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
+                <table class="prog-excel-table shadow-sm">
+                    <thead>
+                        <tr>
+                            <th colspan="2">
+                                <div class="d-flex align-items-center justify-content-between gap-3">
+                                    <span>@Model.Input.Header</span>
+                                    <button type="button" class="btn btn-sm btn-outline-light py-0 px-1" onclick="_openLcmHelp(7)" title="@Model.GetLabel(21, 9)">
+                                        <i class="bi bi-question-circle"></i>
+                                    </button>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="prog-label-cell">@Model.GetLabel(21, 14)</td>
+                            <td class="fw-semibold">@Model.Input.ActiveRadixLabel</td>
+                        </tr>
+                        <tr>
+                            <td class="prog-label-cell">
+                                <label asp-for="Input.CalculateForYear" class="mb-0">@Model.GetLabel(21, 3)</label>
+                            </td>
+                            <td>
+                                <select asp-for="Input.CalculateForYear" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                                    @foreach (var year in Model.CalculateYears)
+                                    {
+                                        <option value="@year.Value">@year.DisplayText</option>
+                                    }
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="prog-label-cell">
+                                <label asp-for="Input.BirthYear" class="mb-0">@Model.GetLabel(21, 4)</label>
+                            </td>
+                            <td>
+                                <select asp-for="Input.BirthYear" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                                    @foreach (var year in Model.Years)
+                                    {
+                                        <option value="@year.Value">@year.DisplayText</option>
+                                    }
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="prog-label-cell">
+                                <label asp-for="Input.BirthMonth" class="mb-0">@Model.GetLabel(21, 5)</label>
+                            </td>
+                            <td>
+                                <select asp-for="Input.BirthMonth" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                                    @foreach (var month in Model.Months)
+                                    {
+                                        <option value="@month.Value">@month.DisplayText</option>
+                                    }
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="prog-label-cell">
+                                <label asp-for="Input.BirthDay" class="mb-0">@Model.GetLabel(21, 6)</label>
+                            </td>
+                            <td>
+                                <select asp-for="Input.BirthDay" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                                    @foreach (var day in Model.Days)
+                                    {
+                                        <option value="@day.Value">@day.DisplayText</option>
+                                    }
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="prog-label-cell">
+                                <label asp-for="Input.BirthTime" class="mb-0">@Model.GetLabel(21, 13)</label>
+                            </td>
+                            <td>
+                                <input type="text" asp-for="Input.BirthTime" class="form-control form-control-sm" style="width: 85px;" readonly />
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="prog-label-cell">
+                                <label asp-for="Input.CalculatedDate" class="mb-0">@Model.GetLabel(21, 7)</label>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-1">
+                                    <input type="text"
+                                           name="CalculatedDateDisplay"
+                                           value="@(Model.Input.CalculatedDate?.ToString("dd-MM-yyyy") ?? "")"
+                                           class="form-control form-control-sm"
+                                           style="width: 96px;"
+                                           readonly />
+                                    <input type="text"
+                                           asp-for="Input.CalculatedTimeGmt"
+                                           class="form-control form-control-sm"
+                                           style="width: 78px;" />
+                                    <span class="small text-muted fw-semibold">@Model.GetLabel(21, 20)</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="prog-label-cell">
+                                <label asp-for="Input.GielesCheck" class="mb-0">@Model.GetLabel(21, 8)</label>
+                            </td>
+                            <td>
+                                <div class="form-check mb-0">
+                                    <input type="checkbox" asp-for="Input.GielesCheck" class="form-check-input" onchange="this.form.submit()" />
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="text-center">
+                                <button type="submit" asp-page-handler="CreateProgress" class="btn btn-primary btn-sm w-100">
+                                    <i class="bi bi-calendar-check me-1"></i>@Model.GetLabel(21, 12)
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
                 </table>
-            </td>
-        </tr>
-    </table>
 
-    <!-- Error Display -->
-    <div asp-validation-summary="All" class="text-danger text-center"></div>
-    @* 
-    <!-- DEBUG INFO -->
-    <div style="margin-top: 20px; padding: 10px; background: #f0f0f0; border: 1px solid #ccc;">
-        <strong>DEBUG INFO:</strong><br />
-        Model.Input.CalculatedDate: @(Model.Input.CalculatedDate?.ToString("yyyy-MM-dd") ?? "NULL")<br />
-        ViewData DebugCalculatedDate: @(ViewData["DebugCalculatedDate"]?.ToString() ?? "NULL")<br />
-        BirthDate: @Model.Input.BirthYear-@Model.Input.BirthMonth-@Model.Input.BirthDay<br />
-        Calculate For: @Model.Input.CalculateForYear<br />
-        Gieles: @Model.Input.GielesCheck
+                <div asp-validation-summary="All" class="text-danger mt-2"></div>
+
+                @if (Model.CreatedProgressEntries.Any())
+                {
+                    <div class="mt-2">
+                        <table class="prog-list-table shadow-sm" id="createdProgressTable">
+                            <thead>
+                                <tr>
+                                    <th class="text-center"></th>
+                                    <th class="text-end">@Model.GetLabel(21, 3)</th>
+                                    <th class="text-end">@Model.GetLabel(21, 19)</th>
+                                    <th class="text-center">@Model.GetLabel(21, 16)</th>
+                                    <th>@Model.GetLabel(21, 7) (@Model.GetLabel(21, 20))</th>
+                                    <th class="text-center"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (int i = 0; i < Model.CreatedProgressEntries.Count; i++)
+                                {
+                                    var item = Model.CreatedProgressEntries[i];
+                                    string isoDate = item.CalculatedDate.ToString("yyyy-MM-dd");
+                                    string gmtTime = string.IsNullOrWhiteSpace(item.CalculatedTimeGmt) ? "12:00:00" : item.CalculatedTimeGmt;
+                                    <tr>
+                                        <td class="text-center">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-success py-0 px-1"
+                                                    onclick="activateProgressChart(this, @item.UrdId, '@isoDate', '@gmtTime')">
+                                                <i class="bi bi-play-fill"></i>
+                                            </button>
+                                        </td>
+                                        <td class="text-end fw-semibold">@item.CalculateForYear</td>
+                                        <td class="text-end">@item.Age</td>
+                                        <td class="text-center">@(item.GielesMethod ? Model.GetLabel(21, 17) : Model.GetLabel(21, 18))</td>
+                                        <td>@item.CalculatedDate.ToString("dd-MM-yyyy") @gmtTime</td>
+                                        <td class="text-center">
+                                            <button type="submit"
+                                                    asp-page-handler="DeleteProgress"
+                                                    asp-route-deleteUrdId="@item.UrdId"
+                                                    class="btn btn-sm btn-outline-danger py-0 px-1"
+                                                    title="@Model.GetLabel(21, 21)"
+                                                    onclick="return confirm('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetLabel(21, 22)))');">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </form>
+        </div>
+
+        <div class="col-lg">
+            <div id="progressChartContainer" class="card shadow-sm border-0 d-none">
+                <div class="card-header bg-transparent py-2 px-3 d-flex align-items-center justify-content-between gap-2">
+                    <span id="progressChartTitle" class="small fw-semibold text-muted"></span>
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-zoom-in text-muted"></i>
+                        <input type="range" id="progZoomSlider" min="50" max="200" value="100" step="5" class="form-range" style="width: 130px;" />
+                        <span id="progZoomVal" class="small text-muted fw-semibold" style="min-width: 40px;">100%</span>
+                        <button type="button" id="progZoomReset" class="btn btn-sm btn-outline-secondary py-0 px-2">↺</button>
+                    </div>
+                </div>
+                <div class="card-body p-1" style="overflow: auto;">
+                    <iframe id="progressChartFrame"
+                            src="about:blank"
+                            style="width: 100%; height: calc(100vh - 165px); min-height: 620px; border: 0; display: block;"
+                            scrolling="auto"></iframe>
+                </div>
+            </div>
+        </div>
     </div>
-    *@
-</form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const zoomSlider = document.getElementById('progZoomSlider');
+            const zoomVal = document.getElementById('progZoomVal');
+            const zoomReset = document.getElementById('progZoomReset');
+            const chartFrame = document.getElementById('progressChartFrame');
+
+            function applyProgZoom(pct) {
+                const z = Math.max(50, Math.min(200, parseInt(pct, 10) || 100));
+                if (zoomSlider) zoomSlider.value = z;
+                if (zoomVal) zoomVal.textContent = z + '%';
+                if (chartFrame && chartFrame.contentWindow) {
+                    chartFrame.contentWindow.postMessage({ type: 'zoom', value: z }, '*');
+                }
+            }
+
+            if (zoomSlider) {
+                zoomSlider.addEventListener('input', function () {
+                    applyProgZoom(this.value);
+                });
+            }
+            if (zoomReset) {
+                zoomReset.addEventListener('click', function () {
+                    applyProgZoom(100);
+                });
+            }
+        })();
+
+        function activateProgressChart(btn, progUrdId, isoDate, gmtTime) {
+            const rows = document.querySelectorAll('#createdProgressTable tbody tr');
+            rows.forEach(r => r.classList.remove('prog-row-active'));
+            const row = btn.closest('tr');
+            if (row) row.classList.add('prog-row-active');
+
+            const container = document.getElementById('progressChartContainer');
+            const frame = document.getElementById('progressChartFrame');
+            const titleEl = document.getElementById('progressChartTitle');
+            if (container) container.classList.remove('d-none');
+            if (titleEl) titleEl.textContent = `${isoDate} ${gmtTime} GMT`;
+            if (frame) {
+                frame.src = progUrdId > 0
+                    ? `/HOROSCOPE/Chart_v5?frame=1&urdId=${progUrdId}`
+                    : `/HOROSCOPE/Chart_v5?frame=1&progDate=${encodeURIComponent(isoDate)}&progTime=${encodeURIComponent(gmtTime)}&lat=@latStr&lon=@lonStr`;
+            }
+        }
+    </script>
+}

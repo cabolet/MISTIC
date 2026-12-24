@@ -1,6 +1,8 @@
 ﻿using MCA_HOROSCOPE_CS.Models;        // UserRadixData
+using MCA_HOROSCOPE_SC.Models;        // RadixRequest
 using MCA_HOROSCOPE_CS.Services;      // UserRadixDataService
 using Microsoft.AspNetCore.Http;      // Session
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -13,6 +15,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
     public class Chart_v5Model : PageModel
     {
         private readonly UserRadixDataService _userRadixDataService;
+        private readonly RadixService _radixService;
+        private readonly PlanetService _planetService;
         private readonly MCA_Shared.Services.LcmService _lcmService;
         private readonly IConfiguration _configuration;
         private readonly ILogger<Chart_v5Model> _logger;
@@ -29,6 +33,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public string PlanetSvgMapJson { get; set; } = "{}";   // AstroChart key → SVG XML
         public string SignSvgMapJson { get; set; } = "{}";     // sign index 0-11 → SVG XML
         public string SignIndexMapJson { get; set; } = "{}";   // English sign name → 0-based index (for AstroChart)
+        public string InitialProgJson { get; set; } = "null";
 
         // ✅ APN Number → AstroChart naam mapping
         private static readonly Dictionary<int, string> AstroChartNames = new()
@@ -42,11 +47,15 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
 
         public Chart_v5Model(
             UserRadixDataService userRadixDataService,
+            RadixService radixService,
+            PlanetService planetService,
             MCA_Shared.Services.LcmService lcmService,
             IConfiguration configuration,
             ILogger<Chart_v5Model> logger)
         {
             _userRadixDataService = userRadixDataService;
+            _radixService = radixService;
+            _planetService = planetService;
             _lcmService = lcmService;
             _configuration = configuration;
             _logger = logger;
@@ -58,12 +67,27 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         private int ResolveLanguageId(int? lngQuery)
             => MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext, lngQuery);
 
-        public async Task OnGetAsync(int? urdId = null, int? lng = null)
+        public async Task OnGetAsync(
+            int? urdId = null,
+            int? lng = null,
+            int live = 0,
+            decimal? lat = null,
+            decimal? lon = null,
+            DateTime? progDate = null,
+            string? progTime = null,
+            int? progUrdId = null,
+            string? progTargetDate = null)
         {
             try
             {
                 var languageNumber = ResolveLanguageId(lng);
                 LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 5001, languageNumber);
+
+                if (live == 1 || progDate.HasValue)
+                {
+                    await LoadCalculatedChartAsync(languageNumber, lat, lon, progDate, progTime);
+                    return;
+                }
 
                 var userName = User.Identity?.Name;
                 if (string.IsNullOrEmpty(userName))
@@ -78,16 +102,22 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 SavedRadixList = await _userRadixDataService.GetAllUserRadixDataAsync(userName);
 
                 UserRadixData? targetRadix = null;
-                if (urdId.HasValue)
+                int? effectiveUrdId = UserRadixDataService.ResolveActiveUrdId(HttpContext, urdId);
+                if (effectiveUrdId.HasValue)
                 {
-                    targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value);
+                    targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(effectiveUrdId.Value);
                     if (targetRadix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, targetRadix.URD_User))
                     {
-                        ErrorMessage = GetLabel(19, 3);
-                        return;
+                        if (urdId.HasValue)
+                        {
+                            ErrorMessage = GetLabel(19, 3);
+                            return;
+                        }
+                        targetRadix = null;
                     }
                 }
-                else
+
+                if (targetRadix == null)
                 {
                     targetRadix = await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
                 }
@@ -99,9 +129,10 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 }
 
                 RadixData = targetRadix;
+                UserRadixDataService.SetActiveUrdId(HttpContext, targetRadix.URD_ID, targetRadix.URD_HTY_Number);
 
                 // ✅ Laad alle posities (planeten + huis-cuspen)
-                var allPositions = await LoadAllPositionsAsync(RadixData.URD_ID);
+                var allPositions = await LoadAllPositionsAsync(RadixData.URD_ID, RadixData.URD_HTY_Number ?? 1);
 
                 // ✅ Splits planeten (APN 1-15) en huis-cuspen (APN 101-112)
                 // ✅ In OnGetAsync - gebruik Speed als tweede element
@@ -137,6 +168,27 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 AspectsJson     = await LoadAspectsAsync(RadixData.URD_ID);
                 ValidAspectsJson = await LoadValidAspectsFromDbAsync(RadixData.URD_ID);
 
+                int? effectiveProgUrdId = progUrdId;
+                if ((!effectiveProgUrdId.HasValue || effectiveProgUrdId.Value <= 0) && RadixData.URD_ID > 0)
+                {
+                    var sessProgs = HttpContext.Session.GetString($"MCA_SelectedProgs_{RadixData.URD_ID}");
+                    if (!string.IsNullOrWhiteSpace(sessProgs))
+                    {
+                        var firstId = sessProgs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                            .Select(s => int.TryParse(s, out int id) ? id : 0)
+                            .FirstOrDefault(id => id > 0);
+                        if (firstId > 0)
+                            effectiveProgUrdId = firstId;
+                    }
+                }
+
+                if (effectiveProgUrdId.HasValue && effectiveProgUrdId.Value > 0)
+                {
+                    var snap = await BuildProgressionSnapshotAsync(effectiveProgUrdId.Value, progTargetDate, languageNumber);
+                    if (snap != null)
+                        InitialProgJson = JsonSerializer.Serialize(snap);
+                }
+
                 _logger.LogInformation("Chart data built: {Planets} planeten, {Cusps} cuspen",
                     planetDict.Count, cusps.Count);
             }
@@ -145,6 +197,132 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 _logger.LogError(ex, "Error loading chart data");
                 ErrorMessage = $"Fout bij laden chart: {ex.Message}";
             }
+        }
+
+        private async Task LoadCalculatedChartAsync(
+            int languageNumber,
+            decimal? lat,
+            decimal? lon,
+            DateTime? progDate = null,
+            string? progTime = null)
+        {
+            DateTime utcDateTime;
+            DateTime displayDate;
+            if (progDate.HasValue)
+            {
+                TimeSpan parsedTime = TimeSpan.TryParse(progTime, out var ts) ? ts : new TimeSpan(12, 0, 0);
+                utcDateTime = progDate.Value.Date.Add(parsedTime);
+                displayDate = utcDateTime;
+            }
+            else
+            {
+                utcDateTime = DateTime.UtcNow;
+                displayDate = DateTime.Now;
+            }
+
+            decimal useLat = lat ?? 52.0705m;
+            decimal useLon = lon ?? 4.3007m;
+
+            RadixData = new UserRadixData
+            {
+                URD_ID = 0,
+                URD_Name = progDate.HasValue ? "PROGRESSION" : "MCA-HOROSCOPE",
+                URD_BirthDay = displayDate,
+                URD_BirthTime = displayDate.TimeOfDay,
+                URD_BirthCity = "Local"
+            };
+
+            var radixData = await _radixService.CalculateRadixAsync(new RadixRequest
+            {
+                BirthDateTime = utcDateTime,
+                CityName = "Local",
+                HouseSystemType = 1,
+                LanguageId = languageNumber,
+                IsDST = false,
+                LatitudeDecimal = useLat,
+                LongitudeDecimal = useLon
+            });
+
+            var planets = await _planetService.GetPlanetsFullAsync(utcDateTime.Date, utcDateTime.TimeOfDay, languageNumber);
+
+            var planetDict = new Dictionary<string, double[]>();
+            foreach (var p in planets.Where(p => p.APN_Number <= 15))
+            {
+                if (AstroChartNames.TryGetValue(p.APN_Number, out var chartName))
+                {
+                    planetDict[chartName] = new[]
+                    {
+                        (double)p.Longitude_Decimal,
+                        (double)p.Speed_Decimal
+                    };
+                }
+            }
+
+            var cusps = radixData.Houses
+                .OrderBy(h => h.HouseNumber)
+                .Select(h => h.Longitude)
+                .ToList();
+
+            if (cusps.Count == 0)
+                cusps = Enumerable.Range(0, 12).Select(i => (double)(i * 30)).ToList();
+
+            ChartDataJson = JsonSerializer.Serialize(new { planets = planetDict, cusps });
+            PlanetNamesJson = await LoadPlanetNamesAsync(languageNumber);
+            SignNamesJson = await LoadSignNamesAsync(languageNumber);
+            PlanetSvgMapJson = await LoadPlanetSvgMapAsync(languageNumber);
+            SignSvgMapJson = await LoadSignSvgMapAsync(languageNumber);
+            SignIndexMapJson = await LoadSignIndexMapAsync();
+
+            var aspectDefs = new Dictionary<string, object>
+            {
+                ["conjunction"] = new { degree = 0, orbit = 8, color = "#555555" },
+                ["sextile"]     = new { degree = 60, orbit = 6, color = "#2980b9" },
+                ["square"]      = new { degree = 90, orbit = 8, color = "#e74c3c" },
+                ["trine"]       = new { degree = 120, orbit = 8, color = "#2980b9" },
+                ["opposition"]  = new { degree = 180, orbit = 8, color = "#e74c3c" }
+            };
+            AspectsJson = JsonSerializer.Serialize(aspectDefs);
+
+            var validAspects = new List<object>();
+            var keys = planetDict.Keys.ToList();
+            var rules = new (string key, double deg, double maxOrb)[]
+            {
+                ("conjunction", 0, 8),
+                ("sextile", 60, 6),
+                ("square", 90, 8),
+                ("trine", 120, 8),
+                ("opposition", 180, 8)
+            };
+
+            for (int i = 0; i < keys.Count; i++)
+            {
+                for (int j = i + 1; j < keys.Count; j++)
+                {
+                    double lon1 = planetDict[keys[i]][0];
+                    double lon2 = planetDict[keys[j]][0];
+                    double diff = Math.Abs(lon1 - lon2);
+                    if (diff > 180.0) diff = 360.0 - diff;
+
+                    foreach (var r in rules)
+                    {
+                        double orb = Math.Abs(diff - r.deg);
+                        if (orb <= r.maxOrb)
+                        {
+                            validAspects.Add(new
+                            {
+                                p1 = keys[i],
+                                p2 = keys[j],
+                                aspect = r.key,
+                                degree = r.deg,
+                                orb = Math.Round(orb, 2)
+                            });
+                            break;
+                        }
+                    }
+                }
+            }
+
+            ValidAspectsJson = JsonSerializer.Serialize(validAspects);
         }
 
         // Aspect name → AstroChart key (lowercase, no hyphens/spaces)
@@ -487,7 +665,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             return JsonSerializer.Serialize(result);
         }
 
-        private async Task<List<(int APN, decimal Longitude, decimal Speed)>> LoadAllPositionsAsync(int urdId)
+        private async Task<List<(int APN, decimal Longitude, decimal Speed)>> LoadAllPositionsAsync(int urdId, int htyNumber = 1)
         {
             var result = new List<(int APN, decimal Longitude, decimal Speed)>();
             try
@@ -501,6 +679,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 command.CommandType = System.Data.CommandType.StoredProcedure;
                 command.Parameters.AddWithValue("@iMethod", "PLANETS_CHART_v4");
                 command.Parameters.AddWithValue("@URD_ID", urdId);
+                command.Parameters.AddWithValue("@HTY_Number", htyNumber);
                 command.Parameters.AddWithValue("@LNG", languageNumber);
                 command.Parameters.AddWithValue("@iEcho", 0);
 
@@ -521,6 +700,167 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 _logger.LogError(ex, "Error loading positions for URD_ID: {UrdId}", urdId);
             }
             return result;
+        }
+
+        public async Task<IActionResult> OnGetProgressionSnapshotAsync(
+            int progUrdId,
+            string? targetDate = null,
+            int? lng = null)
+        {
+            var languageNumber = ResolveLanguageId(lng);
+            var snap = await BuildProgressionSnapshotAsync(progUrdId, targetDate, languageNumber);
+            if (snap == null)
+                return NotFound();
+
+            return new JsonResult(snap);
+        }
+
+        private async Task<object?> BuildProgressionSnapshotAsync(
+            int progUrdId,
+            string? targetDate,
+            int languageNumber)
+        {
+            var connStr = MCA_Shared.HELPERS.ConnectionHelper.GetHoroscopeConnectionString(_configuration, _logger);
+            using var connection = new SqlConnection(connStr);
+            await connection.OpenAsync();
+
+            const string hdrSql = @"
+                SELECT
+                    p.URD_User,
+                    p.URD_CalculateYear,
+                    p.URD_BirthDay,
+                    p.URD_GMT,
+                    ISNULL(p.URD_GielesMethod, 0) AS GielesMethod,
+                    ISNULL(p.URD_Latitude_Decimal,  b.URD_Latitude_Decimal)  AS LatDec,
+                    ISNULL(p.URD_Longitude_Decimal, b.URD_Longitude_Decimal) AS LonDec,
+                    ISNULL(p.URD_HouseSystem, ISNULL(b.URD_HouseSystem, 1)) AS HouseSys,
+                    ISNULL(b.URD_BirthDay, p.URD_BirthDay) AS ParentBirthDay
+                FROM [HOR].[tbl_HOR_URD_UserRadixData] p
+                LEFT JOIN [HOR].[tbl_HOR_URD_UserRadixData] b ON b.URD_ID = p.URD_Parent_URD_ID
+                WHERE p.URD_ID = @ProgUrdId;";
+
+            string ownerUser = string.Empty;
+            int calcYear = DateTime.Now.Year;
+            DateTime progDate = DateTime.Today;
+            TimeSpan progGmt = new(12, 0, 0);
+            bool gieles = false;
+            decimal latDec = 52.0705m;
+            decimal lonDec = 4.3007m;
+            int houseSys = 1;
+            DateTime parentBirthDay = DateTime.Today;
+
+            using (var cmd = new SqlCommand(hdrSql, connection))
+            {
+                cmd.Parameters.AddWithValue("@ProgUrdId", progUrdId);
+                using var rdr = await cmd.ExecuteReaderAsync();
+                if (!await rdr.ReadAsync())
+                    return null;
+
+                ownerUser = rdr.IsDBNull(0) ? string.Empty : rdr.GetString(0);
+                calcYear = rdr.IsDBNull(1) ? DateTime.Now.Year : rdr.GetInt32(1);
+                progDate = rdr.GetDateTime(2);
+                if (!rdr.IsDBNull(3)) progGmt = rdr.GetTimeSpan(3);
+                gieles = !rdr.IsDBNull(4) && rdr.GetBoolean(4);
+                if (!rdr.IsDBNull(5)) latDec = rdr.GetDecimal(5);
+                if (!rdr.IsDBNull(6)) lonDec = rdr.GetDecimal(6);
+                if (!rdr.IsDBNull(7)) houseSys = rdr.GetInt32(7);
+                parentBirthDay = rdr.GetDateTime(8);
+            }
+
+            if (!MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, ownerUser))
+                return null;
+
+            int safeDay = Math.Min(parentBirthDay.Day, DateTime.DaysInMonth(calcYear, parentBirthDay.Month));
+            DateTime birthdayStart = new(calcYear, parentBirthDay.Month, safeDay);
+
+            var planetDict = new Dictionary<string, double[]>();
+            var cusps = new List<double>();
+            DateTime activeTargetDate = birthdayStart;
+
+            if (!string.IsNullOrWhiteSpace(targetDate) &&
+                DateTime.TryParseExact(
+                    targetDate.Trim(),
+                    new[] { "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd" },
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,
+                    out var parsedTarget))
+            {
+                activeTargetDate = parsedTarget;
+                double daysInYear = DateTime.IsLeapYear(calcYear) ? 366.0 : 365.0;
+                double daysOffset = (activeTargetDate - birthdayStart).TotalDays;
+                DateTime targetEphemerisUtc = progDate.Date.Add(progGmt).AddDays(daysOffset / daysInYear);
+
+                var radixCalc = await _radixService.CalculateRadixAsync(new RadixRequest
+                {
+                    BirthDateTime = targetEphemerisUtc,
+                    CityName = "Progression",
+                    HouseSystemType = houseSys,
+                    LanguageId = languageNumber,
+                    IsDST = false,
+                    LatitudeDecimal = latDec,
+                    LongitudeDecimal = lonDec
+                });
+
+                var planets = await _planetService.GetPlanetsFullAsync(
+                    targetEphemerisUtc.Date,
+                    targetEphemerisUtc.TimeOfDay,
+                    languageNumber);
+
+                foreach (var p in planets.Where(p => p.APN_Number <= 15))
+                {
+                    if (AstroChartNames.TryGetValue(p.APN_Number, out var chartName))
+                    {
+                        planetDict[chartName] = new[]
+                        {
+                            (double)p.Longitude_Decimal,
+                            (double)p.Speed_Decimal
+                        };
+                    }
+                }
+
+                cusps = radixCalc.Houses
+                    .OrderBy(h => h.HouseNumber)
+                    .Select(h => h.Longitude)
+                    .ToList();
+            }
+            else
+            {
+                var allPositions = await LoadAllPositionsAsync(progUrdId, 2);
+                foreach (var pos in allPositions.Where(p => p.APN <= 15))
+                {
+                    if (AstroChartNames.TryGetValue(pos.APN, out var chartName))
+                    {
+                        planetDict[chartName] = new[]
+                        {
+                            (double)pos.Longitude,
+                            (double)pos.Speed
+                        };
+                    }
+                }
+
+                cusps = allPositions
+                    .Where(p => p.APN >= 101 && p.APN <= 112)
+                    .OrderBy(p => p.APN)
+                    .Select(p => (double)p.Longitude)
+                    .ToList();
+            }
+
+            if (cusps.Count == 0)
+                cusps = Enumerable.Range(0, 12).Select(i => (double)(i * 30)).ToList();
+
+            return new
+            {
+                progUrdId,
+                calculateYear = calcYear,
+                gielesMethod = gieles,
+                defaultDate = birthdayStart.ToString("yyyy-MM-ddTHH:mm:ss"),
+                targetDate = activeTargetDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                displayDate = activeTargetDate.TimeOfDay == TimeSpan.Zero
+                    ? activeTargetDate.ToString("dd-MM-yyyy")
+                    : activeTargetDate.ToString("dd-MM-yyyy HH:mm"),
+                planets = planetDict,
+                cusps
+            };
         }
     }
 }

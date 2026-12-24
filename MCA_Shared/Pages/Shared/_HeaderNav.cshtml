@@ -19,7 +19,7 @@
             @if (allowedPages.Contains("Horoscope"))
             {
                 <li class="spaced_li">
-                    <a asp-page="/FRAMESET/CONTENT/HoroscopeRadix" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Horoscope" ? "active" : "")">Horoscope</a>
+                    <a asp-page="/FRAMESET/CONTENT/HoroscopeRadix" asp-route-horoTab="Main" class="btn-top-nav @(ViewData["HeaderActive"]?.ToString() == "Horoscope" ? "active" : "")">Horoscope</a>
                 </li>
             }
 

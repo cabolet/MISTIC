@@ -329,6 +329,9 @@ else if (cell != null && !string.IsNullOrEmpty(cell.AspectSymbol))
 
     if (zoomSlider && gridContainer) {
         zoomSlider.addEventListener('input', function() {
+            _applyZoom(parseFloat(this.value), false);
+        });
+        zoomSlider.addEventListener('change', function() {
             _applyZoom(parseFloat(this.value), true);
         });
     }
@@ -439,9 +442,8 @@ else if (cell != null && !string.IsNullOrEmpty(cell.AspectSymbol))
 </script>
 
 <style>
-    /* Zoom transition - CENTERED! */
+    /* Zoom container - CENTERED without transition lag */
     .aspect-grid-container {
-        transition: transform 0.2s ease-in-out;
         transform-origin: top center;  /* ✅ Matrix blijft altijd gecentreerd */
     }
 

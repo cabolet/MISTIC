@@ -86,22 +86,25 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
 
                 // Get radix data - either specified urdId or latest
                 UserRadixData? targetRadix = null;
+                int? effectiveUrdId = UserRadixDataService.ResolveActiveUrdId(HttpContext, urdId);
 
-                if (urdId.HasValue)
+                if (effectiveUrdId.HasValue)
                 {
-                    // Load specific radix by ID
-                    targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value);
+                    targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(effectiveUrdId.Value);
 
-                    // Verify it belongs to current user
                     if (targetRadix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, targetRadix.URD_User))
                     {
-                        ErrorMessage = "Radix niet gevonden of geen toegang.";
-                        return;
+                        if (urdId.HasValue)
+                        {
+                            ErrorMessage = "Radix niet gevonden of geen toegang.";
+                            return;
+                        }
+                        targetRadix = null;
                     }
                 }
-                else
+
+                if (targetRadix == null)
                 {
-                    // Get latest radix data for this user
                     targetRadix = await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
                 }
 
@@ -112,6 +115,7 @@ namespace MCA_HOROSCOPE_CS.Pages.PLANETS
                 }
 
                 RadixData = targetRadix;
+                UserRadixDataService.SetActiveUrdId(HttpContext, targetRadix.URD_ID, targetRadix.URD_HTY_Number);
 
                 // ✅ Gebruik opgeslagen GMT-tijd direct uit de radix
                 var birthDateTimeForCalc = (targetRadix.URD_EffectiveDate ?? targetRadix.URD_BirthDay).Date;

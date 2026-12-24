@@ -120,7 +120,7 @@ namespace MCA_HOROSCOPE_CS.Services
             _logger = logger;
         }
 
-        public async Task<HoroscopeFactSheet?> BuildFactSheetAsync(int urdId, int languageId)
+        public async Task<HoroscopeFactSheet?> BuildFactSheetAsync(int urdId, int languageId, int htyNumber = 1)
         {
             var radix = await _userRadixDataService.GetRadixDataByIdAsync(urdId);
             if (radix == null)
@@ -133,7 +133,7 @@ namespace MCA_HOROSCOPE_CS.Services
             var rulersBySign = await LoadSignRulersAsync(conn);
             var signNamesByNum = await LoadSignNamesAsync(conn, languageId);
             var planetSignInfo = await LoadPlanetSignInterpretationsAsync(conn, languageId);
-            var (rawPlanets, rawHouses) = await LoadPlanetsAndHousesAsync(conn, urdId, languageId);
+            var (rawPlanets, rawHouses) = await LoadPlanetsAndHousesAsync(conn, urdId, languageId, htyNumber);
             var validAspects = await LoadValidAspectsAsync(conn, urdId, languageId);
 
             // 1. Build enriched planet list
@@ -382,7 +382,7 @@ namespace MCA_HOROSCOPE_CS.Services
 
         private sealed record RawPlanetHouseRow(int PlanetNumber, int SignNumber, string PlanetName, string SignName, string Coordinate, string Direction, int HouseNumber);
 
-        private static async Task<(List<RawPlanetHouseRow> Planets, List<RawPlanetHouseRow> Houses)> LoadPlanetsAndHousesAsync(SqlConnection conn, int urdId, int languageId)
+        private static async Task<(List<RawPlanetHouseRow> Planets, List<RawPlanetHouseRow> Houses)> LoadPlanetsAndHousesAsync(SqlConnection conn, int urdId, int languageId, int htyNumber = 1)
         {
             var planets = new List<RawPlanetHouseRow>();
             var houses = new List<RawPlanetHouseRow>();
@@ -393,6 +393,7 @@ namespace MCA_HOROSCOPE_CS.Services
             };
             cmd.Parameters.AddWithValue("@iMethod", "GET_SAVED_PLANETS");
             cmd.Parameters.AddWithValue("@URD_ID", urdId);
+            cmd.Parameters.AddWithValue("@HTY_Number", htyNumber);
             cmd.Parameters.AddWithValue("@LNG", languageId);
             cmd.Parameters.AddWithValue("@iECHO", 0);
 

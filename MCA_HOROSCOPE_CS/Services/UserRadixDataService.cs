@@ -1,4 +1,5 @@
-using MCA_HOROSCOPE_CS.Models;
+﻿using MCA_HOROSCOPE_CS.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using System;
 using System.Data;
@@ -162,7 +163,11 @@ namespace MCA_HOROSCOPE_CS.Services
 
             while (await reader.ReadAsync())
             {
-                results.Add(MapReaderToUserRadixData(reader));
+                var item = MapReaderToUserRadixData(reader);
+                if ((item.URD_HTY_Number ?? 1) == 1)
+                {
+                    results.Add(item);
+                }
             }
 
             return results;
@@ -261,6 +266,9 @@ namespace MCA_HOROSCOPE_CS.Services
             return new UserRadixData
             {
                 URD_ID = reader.GetInt32(reader.GetOrdinal("URD_ID")),
+                URD_HTY_Number = HasColumn(reader, "URD_HTY_Number") && !reader.IsDBNull(reader.GetOrdinal("URD_HTY_Number"))
+                    ? reader.GetInt32(reader.GetOrdinal("URD_HTY_Number"))
+                    : 1,
                 URD_User = reader.GetString(reader.GetOrdinal("URD_User")),
                 URD_Name = reader.IsDBNull(reader.GetOrdinal("URD_Name")) ? null : reader.GetString(reader.GetOrdinal("URD_Name")),
                 URD_MiddleName = reader.IsDBNull(reader.GetOrdinal("URD_MiddleName")) ? null : reader.GetString(reader.GetOrdinal("URD_MiddleName")),
@@ -397,6 +405,41 @@ namespace MCA_HOROSCOPE_CS.Services
             }
 
             return houseSystems;
+        }
+        public const string ActiveUrdCookieName = "MCA_ActiveUrdId";
+
+        public static int? ResolveActiveUrdId(HttpContext? context, int? requestedUrdId)
+        {
+            if (requestedUrdId.HasValue && requestedUrdId.Value > 0)
+                return requestedUrdId.Value;
+
+            if (context != null && int.TryParse(context.Request.Cookies[ActiveUrdCookieName], out int cookieId) && cookieId > 0)
+                return cookieId;
+
+            return null;
+        }
+
+        public static void SetActiveUrdId(HttpContext? context, int urdId, int? htyNumber = 1)
+        {
+            if (context == null || urdId <= 0 || (htyNumber ?? 1) != 1)
+                return;
+
+            context.Response.Cookies.Append(ActiveUrdCookieName, urdId.ToString(), new CookieOptions
+            {
+                Path = "/",
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true
+            });
+        }
+
+        private static bool HasColumn(SqlDataReader reader, string columnName)
+        {
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                if (reader.GetName(i).Equals(columnName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }

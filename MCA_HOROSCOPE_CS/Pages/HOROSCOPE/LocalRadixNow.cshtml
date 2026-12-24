@@ -1,0 +1,154 @@
+﻿@*
+    Version     : 01.01.001
+    File        : LocalRadixNow.cshtml
+    Location    : /Pages/HOROSCOPE/LocalRadixNow.cshtml
+    Description : Full-width live local chart page (MCA-HOROSCOPE) for the
+                  current date/time/location, auto-refreshing every 5 minutes
+                  while active, with live Chart & Aspect Matrix popup buttons.
+*@
+@page "/HOROSCOPE/LocalRadixNow"
+@model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.LocalRadixNowModel
+@{
+    Layout = "_Global_Layout";
+    ViewData["Title"] = Model.GetLabel(22, 25);
+    ViewData["Section"] = "HOROSCOPE";
+    ViewData["HeaderActive"] = "Horoscope";
+    ViewData["ShowHoroscopeTopBar"] = false;
+    ViewData["HideContentHeader"] = true;
+    string latStr = Model.Latitude.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
+    string lonStr = Model.Longitude.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="container-fluid py-1 px-2">
+    <div class="card shadow-sm border-0 w-100">
+        <div class="card-header bg-transparent py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="openLocalChartPopup()">
+                    <i class="bi bi-pie-chart me-1"></i>@Model.GetLabel(22, 15)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openLocalMatrixPopup()">
+                    <i class="bi bi-grid-3x3 me-1"></i>@Model.GetLabel(22, 16)
+                </button>
+                <span class="small text-muted ms-2">
+                    <strong>@Model.GetLabel(22, 27):</strong>
+                    <span id="horoLocalLocation">@System.TimeZoneInfo.Local.StandardName (@Model.LatitudeDms, @Model.LongitudeDms)</span>
+                    &bull;
+                    <strong>@Model.GetLabel(22, 28):</strong>
+                    <span id="horoCurrentDateTime">@Model.LocalNow.ToString("dd-MM-yyyy HH:mm:ss")</span>
+                    (<span id="horoCurrentGmtTime">GMT @Model.UtcNow.ToString("HH:mm:ss")</span>)
+                </span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-zoom-in text-muted"></i>
+                <input type="range" id="localChartZoomSlider" min="50" max="200" value="100" step="5" class="form-range" style="width: 150px;" />
+                <span id="localChartZoomVal" class="small text-muted fw-semibold" style="min-width: 42px;">100%</span>
+                <button type="button" id="localChartZoomReset" class="btn btn-sm btn-outline-secondary py-0 px-2">↺</button>
+            </div>
+        </div>
+        <div class="card-body p-1 w-100" style="overflow: auto;">
+            <iframe id="localLiveChartFrame"
+                    src="/HOROSCOPE/Chart_v5?live=1&frame=1&lat=@latStr&lon=@lonStr"
+                    style="width: 100%; height: calc(100vh - 155px); min-height: 700px; border: 0; display: block;"
+                    scrolling="auto"></iframe>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const dtEl = document.getElementById('horoCurrentDateTime');
+            const gmtEl = document.getElementById('horoCurrentGmtTime');
+            const zoomSlider = document.getElementById('localChartZoomSlider');
+            const zoomVal = document.getElementById('localChartZoomVal');
+            const zoomReset = document.getElementById('localChartZoomReset');
+            const chartFrame = document.getElementById('localLiveChartFrame');
+            const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+            let lastRefreshAt = Date.now();
+            let currentZoom = 100;
+
+            function updateClock() {
+                const now = new Date();
+                const dd = String(now.getDate()).padStart(2, '0');
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const yyyy = now.getFullYear();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mi = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+                if (dtEl) dtEl.textContent = `${dd}-${mm}-${yyyy} ${hh}:${mi}:${ss}`;
+
+                const uhh = String(now.getUTCHours()).padStart(2, '0');
+                const umi = String(now.getUTCMinutes()).padStart(2, '0');
+                const uss = String(now.getUTCSeconds()).padStart(2, '0');
+                if (gmtEl) gmtEl.textContent = `GMT ${uhh}:${umi}:${uss}`;
+            }
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            function applyLocalChartZoom(pct) {
+                currentZoom = Math.max(50, Math.min(200, parseInt(pct, 10) || 100));
+                if (zoomSlider) zoomSlider.value = currentZoom;
+                if (zoomVal) zoomVal.textContent = currentZoom + '%';
+                if (chartFrame && chartFrame.contentWindow) {
+                    chartFrame.contentWindow.postMessage({ type: 'zoom', value: currentZoom }, '*');
+                }
+            }
+
+            function refreshLiveChart() {
+                if (!chartFrame) return;
+                lastRefreshAt = Date.now();
+                chartFrame.src = `/HOROSCOPE/Chart_v5?live=1&frame=1&lat=@latStr&lon=@lonStr&_t=${lastRefreshAt}`;
+            }
+
+            if (chartFrame) {
+                chartFrame.addEventListener('load', function () {
+                    if (currentZoom !== 100) {
+                        applyLocalChartZoom(currentZoom);
+                    }
+                });
+            }
+
+            if (zoomSlider) {
+                zoomSlider.addEventListener('input', function () {
+                    applyLocalChartZoom(this.value);
+                });
+            }
+            if (zoomReset) {
+                zoomReset.addEventListener('click', function () {
+                    applyLocalChartZoom(100);
+                });
+            }
+
+            // Refresh chart every 5 minutes while page is active
+            setInterval(function () {
+                if (!document.hidden) {
+                    refreshLiveChart();
+                }
+            }, REFRESH_INTERVAL_MS);
+
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden && (Date.now() - lastRefreshAt >= REFRESH_INTERVAL_MS)) {
+                    refreshLiveChart();
+                }
+            });
+        })();
+
+        function openLocalChartPopup() {
+            const w = Math.min(1150, screen.availWidth - 40);
+            const h = Math.min(820, screen.availHeight - 40);
+            const left = Math.max(0, Math.round((screen.availWidth - w) / 2));
+            const top = Math.max(0, Math.round((screen.availHeight - h) / 2));
+            window.open('/HOROSCOPE/Chart_v5?live=1&frame=1&lat=@latStr&lon=@lonStr', 'mca_chart_popup',
+                `width=${w},height=${h},left=${left},top=${top},toolbar=no,menubar=no,location=no,status=no,resizable=yes,scrollbars=yes`);
+        }
+
+        function openLocalMatrixPopup() {
+            const w = Math.min(1000, screen.availWidth - 40);
+            const h = Math.min(820, screen.availHeight - 40);
+            const left = Math.max(0, Math.round((screen.availWidth - w) / 2));
+            const top = Math.max(0, Math.round((screen.availHeight - h) / 2));
+            window.open('/ASPECTS/AspectMatrix?live=1&popup=1&lat=@latStr&lon=@lonStr', 'mca_matrix_popup',
+                `width=${w},height=${h},left=${left},top=${top},toolbar=no,menubar=no,location=no,status=no,resizable=yes,scrollbars=yes`);
+        }
+    </script>
+}

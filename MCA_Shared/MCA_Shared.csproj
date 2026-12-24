@@ -49,4 +49,24 @@
         <Message Text="Copied @(KaballaFiles-&gt;Count()) Kaballa files and @(HoroscopeFiles-&gt;Count()) Horoscope files to $(OutputPath)" Importance="high" />
     </Target>
 
+    <Target Name="IncrementBuildVersion" BeforeTargets="CoreCompile">
+        <PropertyGroup>
+            <_VersionFile>$(MSBuildThisFileDirectory)..\build_version.txt</_VersionFile>
+            <_CurrentVer Condition="Exists('$(_VersionFile)')">$([System.IO.File]::ReadAllText('$(_VersionFile)').Trim())</_CurrentVer>
+            <_CurrentVer Condition="'$(_CurrentVer)' == ''">01.01.000</_CurrentVer>
+            <_MajorMinor>$([System.String]::Copy('$(_CurrentVer)').Substring(0, 6))</_MajorMinor>
+            <_PatchStr>$([System.String]::Copy('$(_CurrentVer)').Substring(6))</_PatchStr>
+            <_NextPatch>$([MSBuild]::Add($([System.Int32]::Parse('$(_PatchStr)')), 1))</_NextPatch>
+            <_NextPatchPadded>$([System.Int32]::Parse('$(_NextPatch)').ToString('D3'))</_NextPatchPadded>
+            <_NewVer>$(_MajorMinor)$(_NextPatchPadded)</_NewVer>
+            <_BuildStamp>$([System.DateTime]::Now.ToString('dd-MM-yyyy HH:mm:ss'))</_BuildStamp>
+            <_BuildInfoFile>$(IntermediateOutputPath)BuildInfo.g.cs</_BuildInfoFile>
+        </PropertyGroup>
+        <WriteLinesToFile File="$(_VersionFile)" Lines="$(_NewVer)" Overwrite="true" />
+        <WriteLinesToFile File="$(_BuildInfoFile)" Lines="[assembly: System.Reflection.AssemblyMetadata(&quot;BuildVersion&quot;, &quot;$(_NewVer)&quot;)];[assembly: System.Reflection.AssemblyMetadata(&quot;BuildDateTime&quot;, &quot;$(_BuildStamp)&quot;)]" Overwrite="true" />
+        <ItemGroup>
+            <Compile Include="$(_BuildInfoFile)" />
+        </ItemGroup>
+    </Target>
+
 </Project>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace MCA_HOROSCOPE_CS.Models
@@ -12,6 +12,7 @@ namespace MCA_HOROSCOPE_CS.Models
     {
         // Identity Primary Key
         public int URD_ID { get; set; }
+        public int? URD_HTY_Number { get; set; } = 1;
 
         // User identificatie (email of username van ingelogde user)
         [Required]

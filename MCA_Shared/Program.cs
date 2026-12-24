@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication.Cookies;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.Runtime.Loader;
@@ -140,6 +140,13 @@ try
         {
             builder.Services.AddScoped(analysisCtxType);
             Console.WriteLine($"  ✓ Registered HoroscopeAnalysisContextService");
+        }
+
+        var progAspectType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Services.ProgressionAspectService");
+        if (progAspectType != null)
+        {
+            builder.Services.AddScoped(progAspectType);
+            Console.WriteLine($"  ✓ Registered ProgressionAspectService");
         }
     }
     else

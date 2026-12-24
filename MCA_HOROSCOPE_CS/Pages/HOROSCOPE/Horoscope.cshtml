@@ -1,29 +1,77 @@
 ﻿@page "/HOROSCOPE/Horoscope"
 @model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.AstroModel
 @using System.Text.Json
+@using MCA_HOROSCOPE_CS.Helpers
 @{
     Layout = "_Global_Layout";
     ViewData["Title"] = Model.GetLabel(22, 1);
     ViewData["Section"] = "HOROSCOPE";
+    ViewData["HideContentHeader"] = true;
+
+    var qTab = HttpContext.Request.Query["horoTab"].ToString();
+    var cTab = HttpContext.Request.Cookies["mca_horo_tab"] ?? "";
+    var activeHoroTab = !string.IsNullOrWhiteSpace(qTab) ? qTab : cTab;
+    bool isExplanationTab = string.Equals(activeHoroTab, "Explanation", StringComparison.OrdinalIgnoreCase);
 }
 
+<style>
+    .radix-excel-table {
+        width: auto;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.84rem;
+        background: #fff;
+    }
+    .radix-excel-table th,
+    .radix-excel-table td {
+        border: 1px solid #cbd5e1;
+        padding: 3px 8px;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+    .radix-excel-table thead th {
+        background-color: #0b1e36;
+        color: #fff;
+        font-weight: 700;
+        text-align: center;
+    }
+    .radix-excel-table .radix-section-row th {
+        background-color: #e2e8f0;
+        color: #0f172a;
+        font-weight: 700;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        text-align: left;
+    }
+    .radix-excel-table tbody tr:nth-child(even) {
+        background-color: #f8fafc;
+    }
+    .astro-icon-sm {
+        width: 18px;
+        height: 18px;
+        vertical-align: text-bottom;
+        display: inline-block;
+        cursor: help;
+    }
+</style>
+
 <div class="container-fluid mt-2 px-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
-        <h4 class="mb-0">
-            <i class="bi bi-stars text-primary me-2"></i>@Model.GetLabel(22, 2)
-        </h4>
-        <div class="d-flex align-items-center gap-2">
-            <span class="small text-muted">@Model.GetLabel(22, 9)</span>
-            @if (Model.IsOllamaOnline)
-            {
-                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>@Model.OllamaInfo</span>
-            }
-            else
-            {
-                <span class="badge bg-danger" title="@Model.OllamaError"><i class="bi bi-x-circle me-1"></i>@Model.OllamaInfo</span>
-            }
+    @if (isExplanationTab)
+    {
+        <div class="d-flex flex-wrap justify-content-end align-items-center mb-2">
+            <div class="d-flex align-items-center gap-2">
+                <span class="small text-muted">@Model.GetLabel(22, 9)</span>
+                @if (Model.IsOllamaOnline)
+                {
+                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>@Model.OllamaInfo</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger" title="@Model.OllamaError"><i class="bi bi-x-circle me-1"></i>@Model.OllamaInfo</span>
+                }
+            </div>
         </div>
-    </div>
+    }
 
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
@@ -36,13 +84,13 @@
     }
     else
     {
-        <!-- Radix Selector & Question -->
-        <div class="card mb-3 shadow-sm">
-            <div class="card-body">
-                <div class="row g-3 align-items-end">
-                    <div class="col-md-4">
-                        <label for="radixSelect" class="form-label fw-bold">@Model.GetLabel(22, 3)</label>
-                        <select id="radixSelect" class="form-select" onchange="if(this.value) window.location.href='/HOROSCOPE/Horoscope?urdId=' + this.value;">
+        <!-- Radix Selector & Top-Left Popups -->
+        <div class="card mb-2 shadow-sm">
+            <div class="card-body py-2 px-3">
+                <div class="row g-2 align-items-end">
+                    <div class="col-auto">
+                        <label for="radixSelect" class="form-label fw-bold mb-1 small">@Model.GetLabel(22, 3)</label>
+                        <select id="radixSelect" class="form-select form-select-sm w-auto" onchange="if(this.value) window.location.href='/HOROSCOPE/Horoscope?urdId=' + this.value;">
                             <option value="">@Model.GetLabel(22, 4)</option>
                             @foreach (var r in Model.SavedRadixList)
                             {
@@ -53,28 +101,38 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-5">
-                        <label for="customQuestion" class="form-label fw-bold">@Model.GetLabel(22, 7)</label>
-                        <input type="text" id="customQuestion" class="form-control" placeholder="@Model.GetLabel(22, 8)" />
-                    </div>
-                    <div class="col-md-3 d-grid">
-                        <button id="btnAnalyze" type="button" class="btn btn-primary" onclick="runClassicalAnalysis()" @(Model.FactSheet == null || !Model.FactSheet.Planets.Any() ? "disabled" : "")>
-                            <i class="bi bi-cpu me-1"></i>@Model.GetLabel(22, 6)
-                        </button>
-                    </div>
-                </div>
-                <div class="mt-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <a href="/RADIX/Calculate" class="small text-decoration-none">
-                        <i class="bi bi-plus-circle me-1"></i>@Model.GetLabel(22, 14)
-                    </a>
                     @if (Model.SelectedUrdId.HasValue && Model.SelectedUrdId.Value > 0)
                     {
-                        <div class="d-flex gap-2">
+                        <div class="col-auto d-flex gap-2">
                             <button type="button" class="btn btn-sm btn-outline-primary" onclick="openChartPopup(@Model.SelectedUrdId.Value)">
                                 <i class="bi bi-pie-chart me-1"></i>@Model.GetLabel(22, 15)
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openMatrixPopup(@Model.SelectedUrdId.Value)">
                                 <i class="bi bi-grid-3x3 me-1"></i>@Model.GetLabel(22, 16)
+                            </button>
+                            @if (Model.SavedProgressions.Any())
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#progressionsModal">
+                                    <i class="bi bi-layers me-1"></i>@Model.GetLabel(22, 30) (@Model.SavedProgressions.Count)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success" onclick="openProgressionBirthPopups()">
+                                    <i class="bi bi-diagram-3 me-1"></i>@Model.GetLabel(22, 32)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                                    <i class="bi bi-calendar-range me-1"></i>@Model.GetLabel(22, 33)
+                                </button>
+                            }
+                        </div>
+                    }
+                    @if (isExplanationTab)
+                    {
+                        <div class="col-md-4">
+                            <label for="customQuestion" class="form-label fw-bold mb-1 small">@Model.GetLabel(22, 7)</label>
+                            <input type="text" id="customQuestion" class="form-control form-control-sm" placeholder="@Model.GetLabel(22, 8)" />
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button id="btnAnalyze" type="button" class="btn btn-sm btn-primary" onclick="runClassicalAnalysis()" @(Model.FactSheet == null || !Model.FactSheet.Planets.Any() ? "disabled" : "")>
+                                <i class="bi bi-cpu me-1"></i>@Model.GetLabel(22, 6)
                             </button>
                         </div>
                     }
@@ -86,87 +144,94 @@
         {
             <div class="alert alert-info">@Model.GetLabel(22, 12)</div>
         }
+        else if (!isExplanationTab)
+        {
+            int totalCols = 3 + (Model.SelectedProgressionColumns.Count * 2);
+            <!-- Compact Technical Radix Excel Table -->
+            <div class="table-responsive">
+                <table class="radix-excel-table shadow-sm">
+                    <thead>
+                        <tr>
+                            <th class="text-end">@Model.GetLabel(23, 9)</th>
+                            <th colspan="2">@Model.GetLabel(23, 1)</th>
+                            @foreach (var col in Model.SelectedProgressionColumns)
+                            {
+                                <th colspan="2">
+                                    @col.Meta.CalculateYear (@col.Meta.CalculatedDate.ToString("dd-MM-yyyy"))
+                                    @if (col.Meta.GielesMethod)
+                                    {
+                                        <span class="text-danger fw-bold ms-1" title="@Model.GetProgLabel(21, 16)">G</span>
+                                    }
+                                </th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var h in Model.FactSheet.Houses)
+                        {
+                            <tr>
+                                <td class="fw-bold text-end">@h.HouseNumber</td>
+                                <td colspan="2">
+                                    <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(h.SignNumber).svg" class="astro-icon-sm me-1" title="@h.SignName" alt="@h.SignName" />
+                                    <span>@h.Coordinate</span>
+                                </td>
+                                @foreach (var col in Model.SelectedProgressionColumns)
+                                {
+                                    var ph = col.FactSheet.Houses.FirstOrDefault(x => x.HouseNumber == h.HouseNumber);
+                                    <td colspan="2">
+                                        @if (ph != null)
+                                        {
+                                            <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(ph.SignNumber).svg" class="astro-icon-sm me-1" title="@ph.SignName" alt="@ph.SignName" />
+                                            <span>@ph.Coordinate</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                        <tr class="radix-section-row">
+                            <th colspan="@totalCols">@Model.GetLabel(23, 10)</th>
+                        </tr>
+                        @foreach (var p in Model.FactSheet.Planets)
+                        {
+                            <tr>
+                                <td class="text-center">
+                                    <img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/@(p.PlanetNumber).svg" class="astro-icon-sm" title="@p.PlanetName" alt="@p.PlanetName" />
+                                </td>
+                                <td>
+                                    <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(p.SignNumber).svg" class="astro-icon-sm me-1" title="@p.SignName" alt="@p.SignName" />
+                                    <span>@p.Coordinate</span>
+                                    @if (p.Direction == "R")
+                                    {
+                                        <span class="text-danger fw-bold ms-1" title="@Model.GetLabel(23, 20)">&#8478;</span>
+                                    }
+                                </td>
+                                <td class="text-end">@p.HouseNumber</td>
+                                @foreach (var col in Model.SelectedProgressionColumns)
+                                {
+                                    var pp = col.FactSheet.Planets.FirstOrDefault(x => x.PlanetNumber == p.PlanetNumber);
+                                    <td>
+                                        @if (pp != null)
+                                        {
+                                            <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(pp.SignNumber).svg" class="astro-icon-sm me-1" title="@pp.SignName" alt="@pp.SignName" />
+                                            <span>@pp.Coordinate</span>
+                                            @if (pp.Direction == "R")
+                                            {
+                                                <span class="text-danger fw-bold ms-1" title="@Model.GetLabel(23, 20)">&#8478;</span>
+                                            }
+                                        }
+                                    </td>
+                                    <td class="text-end">@(pp != null ? pp.HouseNumber.ToString() : string.Empty)</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
         else
         {
-            <div class="row g-3">
-                <!-- Left Column: Verified Facts -->
-                <div class="col-lg-5">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-header bg-light fw-bold">
-                            <i class="bi bi-shield-check text-success me-1"></i>@Model.GetLabel(23, 1)
-                        </div>
-                        <div class="card-body small">
-                            <div class="mb-2">
-                                <strong>@Model.GetLabel(23, 2)</strong>
-                                @(Model.FactSheet.IsDayChart ? Model.GetLabel(23, 3) : Model.GetLabel(23, 4))
-                            </div>
-                            <div class="mb-2">
-                                <strong>@Model.GetLabel(23, 5)</strong> @Model.FactSheet.AscendantSign
-                            </div>
-                            <div class="mb-2">
-                                <strong>@Model.GetLabel(23, 6)</strong> @Model.FactSheet.ChartRulerPlacement
-                            </div>
-                            <div class="mb-3">
-                                <strong>@Model.GetLabel(23, 7)</strong>
-                                @(Model.FactSheet.InterceptedSigns.Any() ? string.Join(", ", Model.FactSheet.InterceptedSigns) : Model.GetLabel(23, 8))
-                            </div>
-
-                            <h6 class="fw-bold border-bottom pb-1">@Model.GetLabel(23, 9)</h6>
-                            <div class="table-responsive mb-3" style="max-height: 220px;">
-                                <table class="table table-sm table-striped mb-0">
-                                    <tbody>
-                                        @foreach (var h in Model.FactSheet.Houses)
-                                        {
-                                            <tr>
-                                                <td class="fw-bold">@h.HouseNumber</td>
-                                                <td>@h.Coordinate @h.SignName</td>
-                                                <td class="text-muted">@h.RulerPlanetName @(h.RulerPlacedInHouse.HasValue ? $"→ H{h.RulerPlacedInHouse}" : "")</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <h6 class="fw-bold border-bottom pb-1">@Model.GetLabel(23, 10)</h6>
-                            <div class="table-responsive mb-3" style="max-height: 240px;">
-                                <table class="table table-sm table-striped mb-0">
-                                    <tbody>
-                                        @foreach (var p in Model.FactSheet.Planets)
-                                        {
-                                            <tr>
-                                                <td class="fw-bold">@p.PlanetName</td>
-                                                <td>@p.Coordinate @p.SignName @(p.Direction == "R" ? "℞" : "")</td>
-                                                <td>H@(p.HouseNumber)</td>
-                                                <td class="text-primary">@p.DignityName</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <h6 class="fw-bold border-bottom pb-1">@Model.GetLabel(23, 11)</h6>
-                            <div class="table-responsive" style="max-height: 200px;">
-                                <table class="table table-sm table-striped mb-0">
-                                    <tbody>
-                                        @foreach (var a in Model.FactSheet.KeyAspects.Take(15))
-                                        {
-                                            <tr>
-                                                <td>@a.BasePlanetName</td>
-                                                <td class="fw-bold text-center">@a.AspectSymbol</td>
-                                                <td>@a.TargetPlanetName</td>
-                                                <td class="text-end text-muted">@a.OrbDistance.ToString("0.00")°</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right Column: LLM Output -->
-                <div class="col-lg-7">
-                    <div class="card shadow-sm h-100">
+            <!-- Explanation (LLM Output) -->
+            <div class="card shadow-sm">
                         <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <span class="fw-bold"><i class="bi bi-journal-richtext me-2"></i>@Model.GetLabel(23, 12)</span>
                             <div class="d-flex align-items-center gap-2">
@@ -204,12 +269,62 @@
                             </div>
                             <div id="llmOutput" style="white-space: pre-wrap; line-height: 1.6; font-size: 0.96rem;">@(Model.CurrentAnalysis?.AnalysisText ?? string.Empty)</div>
                         </div>
-                    </div>
-                </div>
             </div>
         }
     }
 </div>
+
+@if (Model.SavedProgressions.Any())
+{
+    <div class="modal fade" id="progressionsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title fw-bold mb-0">
+                        <i class="bi bi-layers me-2"></i>@Model.GetLabel(22, 30)
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-2">
+                    <table class="radix-excel-table w-100">
+                        <thead>
+                            <tr>
+                                <th class="text-center"></th>
+                                <th class="text-end">@Model.GetProgLabel(21, 3)</th>
+                                <th class="text-end">@Model.GetProgLabel(21, 19)</th>
+                                <th class="text-center">@Model.GetProgLabel(21, 16)</th>
+                                <th>@Model.GetProgLabel(21, 7) (@Model.GetProgLabel(21, 20))</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.SavedProgressions)
+                            {
+                                bool isChecked = Model.SelectedProgressionIds.Contains(p.UrdId);
+                                <tr>
+                                    <td class="text-center">
+                                        <input type="checkbox"
+                                               class="form-check-input prog-select-chk"
+                                               value="@p.UrdId"
+                                               checked="@isChecked" />
+                                    </td>
+                                    <td class="text-end fw-semibold">@p.CalculateYear</td>
+                                    <td class="text-end">@p.Age</td>
+                                    <td class="text-center">@(p.GielesMethod ? Model.GetProgLabel(21, 17) : Model.GetProgLabel(21, 18))</td>
+                                    <td>@p.CalculatedDate.ToString("dd-MM-yyyy") @p.CalculatedTimeGmt</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="applySelectedProgressions()">
+                        <i class="bi bi-check2-circle me-1"></i>@Model.GetLabel(22, 31)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @Html.AntiForgeryToken()
 
@@ -229,10 +344,14 @@
     }
 
     function openChartPopup(urdId) {
-        const w = 660, h = 735;
-        const left = Math.max(0, window.screenX + 380);
+        const progIds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SelectedProgressionIds));
+        const hasProg = progIds && progIds.length > 0;
+        const w = hasProg ? 960 : 660;
+        const h = 760;
+        const left = Math.max(0, window.screenX + (hasProg ? 220 : 380));
         const top = Math.max(0, window.screenY + 30);
-        _openCleanUrlLessPopup('/HOROSCOPE/Chart_Wrapper?urdId=' + urdId + '&popup=1', 'mca_chart_popup', w, h, left, top, 'MCA-ASTRO Chart');
+        const progQ = hasProg ? ('&progUrdId=' + progIds[0]) : '';
+        _openCleanUrlLessPopup('/HOROSCOPE/Chart_Wrapper?urdId=' + urdId + '&popup=1' + progQ, 'mca_chart_popup', w, h, left, top, 'MCA-ASTRO Chart');
     }
 
     function openMatrixPopup(urdId) {
@@ -240,6 +359,32 @@
         const left = Math.max(0, window.screenX + 120);
         const top = Math.max(0, window.screenY + 60);
         _openCleanUrlLessPopup('/ASPECTS/AspectMatrix?urdId=' + urdId + '&popup=1', 'mca_matrix_popup', w, h, left, top, 'MCA-ASTRO Aspect Matrix');
+    }
+
+    function applySelectedProgressions() {
+        const selected = Array.from(document.querySelectorAll('.prog-select-chk:checked'))
+            .map(el => el.value);
+        const urdId = '@(Model.SelectedUrdId ?? 0)';
+        const progParam = selected.length > 0 ? encodeURIComponent(selected.join(',')) : 'none';
+        window.location.href = '/HOROSCOPE/Horoscope?urdId=' + urdId + '&horoTab=Radix&progIds=' + progParam;
+    }
+
+    function openProgressionBirthPopups() {
+        const birthUrdId = @(Model.SelectedUrdId ?? 0);
+        const progIds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SelectedProgressionIds));
+        if (!progIds || progIds.length === 0) {
+            alert('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetLabel(22, 43)))');
+            return;
+        }
+        progIds.forEach((progId, idx) => {
+            const w = 680, h = 760;
+            const left = Math.max(0, window.screenX + 120 + (idx * 65));
+            const top = Math.max(0, window.screenY + 40 + (idx * 35));
+            const url = '/HOROSCOPE/ProgressionBirthPopup?progUrdId=' + progId + '&birthUrdId=' + birthUrdId;
+            const pop = window.open(url, 'mca_prog_birth_' + progId,
+                `popup=yes,width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes`);
+            if (pop) pop.focus();
+        });
     }
 
     async function runClassicalAnalysis() {

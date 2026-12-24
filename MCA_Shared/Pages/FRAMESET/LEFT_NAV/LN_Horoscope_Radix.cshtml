@@ -1,0 +1,39 @@
+﻿@*
+    Version     : 01.01.001
+    File        : LN_Horoscope_Radix.cshtml
+    Location    : /Pages/FRAMESET/LEFT_NAV/LN_Horoscope_Radix.cshtml
+    Purpose     : Left navigation menu for Horoscope -> Radix (LCM-driven)
+*@
+@inject MCA_Shared.Services.LcmService LcmService
+@{
+    int lngId = MCA_Shared.Services.LcmService.ResolveLanguageId(Context);
+    var labels = await LcmService.GetLabelsForFormAsync(1, 6, lngId);
+    string GetLbl(int nr) => MCA_Shared.Services.LcmService.GetLabel(labels, 22, nr);
+}
+<div class="admin-nav-container">
+    <div class="admin-nav-title">@GetLbl(17)</div>
+    <a asp-page="/RADIX/Calculate" asp-route-horoTab="Radix"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Radix" ? "active" : "")">
+        RADIX
+    </a>
+    <a asp-page="/PLANETS/Planets" asp-route-horoTab="Radix"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Planets" ? "active" : "")">
+        PLANETS
+    </a>
+    <a asp-page="/ASPECTS/Aspects" asp-route-horoTab="Radix"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Aspects" ? "active" : "")">
+        ASPECTS
+    </a>
+    <a asp-page="/ASPECTS/AspectMatrix" asp-route-horoTab="Radix"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "AspectMatrix" ? "active" : "")">
+        ASPECT MATRIX
+    </a>
+    <a asp-page="/HOROSCOPE/Chart_Wrapper" asp-route-horoTab="Radix"
+       class="btn-LEFTNAV-side @(ViewData["ActivePage"]?.ToString() == "Chart" ? "active" : "")">
+        CHART
+    </a>
+    <a asp-page="/HOROSCOPE/Horoscope" asp-route-horoTab="Main"
+       class="btn-LEFTNAV-side mt-3">
+        <i class="bi bi-arrow-return-left me-1"></i>@GetLbl(24)
+    </a>
+</div>

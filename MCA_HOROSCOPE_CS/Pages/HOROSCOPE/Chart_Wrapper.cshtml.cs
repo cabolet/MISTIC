@@ -1,4 +1,4 @@
-using MCA_HOROSCOPE_CS.Models;
+﻿using MCA_HOROSCOPE_CS.Models;
 using MCA_HOROSCOPE_CS.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -17,15 +17,26 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
 
         public Dictionary<(int CardId, int LabelNumber), string> LcmLabels { get; set; } = new();
         public Dictionary<(int CardId, int LabelNumber), string> PopupLabels { get; set; } = new();
+        public Dictionary<(int CardId, int LabelNumber), string> ChartLabels { get; set; } = new();
         public List<UserRadixData> SavedRadixList { get; set; } = new();
         public UserRadixData? CurrentRadix { get; set; }
         public string CurrentHouseSystemName { get; set; } = string.Empty;
         public int CurrentWheelMode { get; set; } = 1;
         public List<WheelTypeItem> WheelTypes { get; set; } = new();
+        public List<SavedProgOption> SavedProgressions { get; set; } = new();
+
+        public class SavedProgOption
+        {
+            public int UrdId { get; set; }
+            public int CalculateYear { get; set; }
+            public bool GielesMethod { get; set; }
+            public DateTime CalculatedDate { get; set; }
+        }
 
         public string SavedHouseTipPositionsJson   { get; set; } = "null";
         public string SavedPlanetTipPositionsJson  { get; set; } = "null";
         public int LanguageNumber { get; set; } = 1;
+        public int? ProgUrdId { get; set; }
 
         public Chart_WrapperModel(UserRadixDataService userRadixDataService,
                                    MCA_Shared.Services.LcmService lcmService,
@@ -45,23 +56,50 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public string GetPopupLabel(int cardId, int labelNumber)
             => MCA_Shared.Services.LcmService.GetLabel(PopupLabels, cardId, labelNumber);
 
+        public string GetChartLabel(int cardId, int labelNumber)
+            => MCA_Shared.Services.LcmService.GetLabel(ChartLabels, cardId, labelNumber);
+
         private int ResolveLanguageId()
             => MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
 
-        public async Task OnGetAsync(int? urdId = null)
+        public async Task OnGetAsync(int? urdId = null, int? progUrdId = null)
         {
+            ProgUrdId = progUrdId;
             LanguageNumber = ResolveLanguageId();
             LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 5, LanguageNumber);
             PopupLabels = await _lcmService.GetLabelsForFormAsync(1, 5002, LanguageNumber);
+            ChartLabels = await _lcmService.GetLabelsForFormAsync(1, 5001, LanguageNumber);
 
             var userName = User.Identity?.Name;
             if (string.IsNullOrEmpty(userName)) return;
 
             SavedRadixList = await _userRadixDataService.GetAllUserRadixDataAsync(userName);
 
-            CurrentRadix = urdId.HasValue
-                ? await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value)
-                : await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
+            int? effectiveUrdId = UserRadixDataService.ResolveActiveUrdId(HttpContext, urdId);
+            CurrentRadix = effectiveUrdId.HasValue
+                ? await _userRadixDataService.GetRadixDataByIdAsync(effectiveUrdId.Value)
+                : null;
+            if (CurrentRadix == null)
+                CurrentRadix = await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
+
+            if (CurrentRadix != null)
+            {
+                UserRadixDataService.SetActiveUrdId(HttpContext, CurrentRadix.URD_ID, CurrentRadix.URD_HTY_Number);
+                SavedProgressions = await LoadSavedProgressionsAsync(CurrentRadix.URD_ID);
+
+                if (!ProgUrdId.HasValue || ProgUrdId.Value <= 0)
+                {
+                    var sessProgs = HttpContext.Session.GetString($"MCA_SelectedProgs_{CurrentRadix.URD_ID}");
+                    if (!string.IsNullOrWhiteSpace(sessProgs))
+                    {
+                        var firstId = sessProgs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                            .Select(s => int.TryParse(s, out int id) ? id : 0)
+                            .FirstOrDefault(id => id > 0);
+                        if (firstId > 0 && SavedProgressions.Any(p => p.UrdId == firstId))
+                            ProgUrdId = firstId;
+                    }
+                }
+            }
 
             CurrentHouseSystemName = await ResolveHouseSystemNameAsync(CurrentRadix?.URD_HouseSystem, LanguageNumber);
             CurrentWheelMode = CurrentRadix?.URD_WheelMode == 2 ? 2 : 1;
@@ -259,6 +297,40 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 SameSite = SameSiteMode.Lax
             });
             return new JsonResult(new { success = true, wheelMode = mode });
+        }
+
+        private async Task<List<SavedProgOption>> LoadSavedProgressionsAsync(int parentUrdId)
+        {
+            var list = new List<SavedProgOption>();
+            try
+            {
+                using var conn = new SqlConnection(_connectionString);
+                await conn.OpenAsync();
+                const string sql = @"
+                    SELECT URD_ID, URD_CalculateYear, ISNULL(URD_GielesMethod, 0), URD_BirthDay
+                    FROM [HOR].[tbl_HOR_URD_UserRadixData]
+                    WHERE URD_Parent_URD_ID = @ParentId
+                      AND URD_HTY_Number = 2
+                    ORDER BY URD_BirthDay ASC, URD_GMT ASC;";
+                using var cmd = new SqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@ParentId", parentUrdId);
+                using var rdr = await cmd.ExecuteReaderAsync();
+                while (await rdr.ReadAsync())
+                {
+                    list.Add(new SavedProgOption
+                    {
+                        UrdId = rdr.GetInt32(0),
+                        CalculateYear = rdr.IsDBNull(1) ? DateTime.Now.Year : rdr.GetInt32(1),
+                        GielesMethod = !rdr.IsDBNull(2) && rdr.GetBoolean(2),
+                        CalculatedDate = rdr.GetDateTime(3)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not load saved progressions for URD_ID {UrdId}", parentUrdId);
+            }
+            return list;
         }
     }
 

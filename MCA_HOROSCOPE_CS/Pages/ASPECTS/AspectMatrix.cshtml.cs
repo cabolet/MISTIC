@@ -20,6 +20,8 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 	public class AspectMatrixModel : PageModel
 	{
 		private readonly UserRadixDataService _userRadixDataService;
+		private readonly RadixService _radixService;
+		private readonly PlanetService _planetService;
 		private readonly MCA_Shared.Services.LcmService _lcmService;
 		private readonly IConfiguration _configuration;
 		private readonly ILogger<AspectMatrixModel> _logger;
@@ -40,11 +42,15 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 
 		public AspectMatrixModel(
 			UserRadixDataService userRadixDataService,
+			RadixService radixService,
+			PlanetService planetService,
 			MCA_Shared.Services.LcmService lcmService,
 			IConfiguration configuration,
 			ILogger<AspectMatrixModel> logger)
 		{
 			_userRadixDataService = userRadixDataService;
+			_radixService = radixService;
+			_planetService = planetService;
 			_lcmService = lcmService;
 			_configuration = configuration;
 			_logger = logger;
@@ -56,12 +62,19 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 		private int ResolveLanguageId()
 			=> MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
 
-		public async Task OnGetAsync(int? urdId = null)
+		public async Task OnGetAsync(int? urdId = null, int live = 0, decimal? lat = null, decimal? lon = null)
 		{
 			try
 			{
 				ViewData["ActivePage"] = "AspectMatrix";
-				LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 4, ResolveLanguageId());
+				int languageId = ResolveLanguageId();
+				LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 4, languageId);
+
+				if (live == 1)
+				{
+					await LoadLiveLocalMatrixAsync(languageId, lat, lon);
+					return;
+				}
 
 				var userName = User.Identity?.Name;
 				if (string.IsNullOrEmpty(userName))
@@ -73,18 +86,24 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 				SavedRadixList = await _userRadixDataService.GetAllUserRadixDataAsync(userName);
 
 				UserRadixData? targetRadix = null;
+				int? effectiveUrdId = UserRadixDataService.ResolveActiveUrdId(HttpContext, urdId);
 
-				if (urdId.HasValue)
+				if (effectiveUrdId.HasValue)
 				{
-					targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(urdId.Value);
+					targetRadix = await _userRadixDataService.GetRadixDataByIdAsync(effectiveUrdId.Value);
 
 					if (targetRadix == null || !MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, targetRadix.URD_User))
 					{
-						ErrorMessage = "Radix niet gevonden of geen toegang.";
-						return;
+						if (urdId.HasValue)
+						{
+							ErrorMessage = "Radix niet gevonden of geen toegang.";
+							return;
+						}
+						targetRadix = null;
 					}
 				}
-				else
+
+				if (targetRadix == null)
 				{
 					targetRadix = await _userRadixDataService.GetLatestUserRadixDataAsync(userName);
 				}
@@ -96,6 +115,7 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 				}
 
 				RadixData = targetRadix;
+				UserRadixDataService.SetActiveUrdId(HttpContext, targetRadix.URD_ID, targetRadix.URD_HTY_Number);
 
 				_logger.LogInformation("📍 Using Radix URD_ID: {UrdId} for user: {UserName}", RadixData.URD_ID, userName);
 
@@ -155,6 +175,119 @@ namespace MCA_HOROSCOPE_CS.Pages.ASPECTS
 				_logger.LogError(ex, "Error loading aspect matrix");
 				ErrorMessage = $"Fout bij laden: {ex.Message}";
 			}
+		}
+
+		private async Task LoadLiveLocalMatrixAsync(int languageId, decimal? lat, decimal? lon)
+		{
+			DateTime localNow = DateTime.Now;
+			DateTime utcNow = DateTime.UtcNow;
+			decimal useLat = lat ?? 52.0705m;
+			decimal useLon = lon ?? 4.3007m;
+
+			RadixData = new UserRadixData
+			{
+				URD_ID = 0,
+				URD_Name = "MCA-HOROSCOPE",
+				URD_BirthDay = localNow,
+				URD_BirthTime = localNow.TimeOfDay,
+				URD_BirthCity = "Local"
+			};
+
+			var radixData = await _radixService.CalculateRadixAsync(new RadixRequest
+			{
+				BirthDateTime = utcNow,
+				CityName = "Local",
+				HouseSystemType = 1,
+				LanguageId = languageId,
+				IsDST = TimeZoneInfo.Local.IsDaylightSavingTime(localNow),
+				LatitudeDecimal = useLat,
+				LongitudeDecimal = useLon
+			});
+
+			var planets = (await _planetService.GetPlanetsFullAsync(utcNow.Date, utcNow.TimeOfDay, languageId))
+				.Where(p => p.APN_Number <= 15)
+				.OrderBy(p => p.APN_Number)
+				.ToList();
+
+			var rules = new (int num, string sym, string name, double deg, double maxOrb)[]
+			{
+				(1, "☌", "Conjunction", 0, 8),
+				(2, "⚹", "Sextile",     60, 6),
+				(3, "□", "Square",      90, 8),
+				(4, "△", "Trine",       120, 8),
+				(5, "☍", "Opposition",  180, 8)
+			};
+
+			Aspects = new List<UserAspect>();
+			for (int i = 0; i < planets.Count; i++)
+			{
+				for (int j = i + 1; j < planets.Count; j++)
+				{
+					double diff = Math.Abs((double)planets[i].Longitude_Decimal - (double)planets[j].Longitude_Decimal);
+					if (diff > 180.0) diff = 360.0 - diff;
+
+					foreach (var r in rules)
+					{
+						double orb = Math.Abs(diff - r.deg);
+						if (orb <= r.maxOrb)
+						{
+							Aspects.Add(new UserAspect
+							{
+								UHA_Base_APN_Number = planets[i].APN_Number,
+								UHA_Target_APN_Number = planets[j].APN_Number,
+								UHA_AspectSymbol = r.sym,
+								UHA_AspectName = r.name,
+								UHA_OrbDistance = (decimal)Math.Round(orb, 2),
+								UHA_IsValidAspect = 1
+							});
+							break;
+						}
+					}
+				}
+			}
+
+			var planetDefinitions = await LoadPlanetDefinitionsAsync();
+			AspectGrid = BuildAspectGrid(Aspects, planetDefinitions);
+
+			PlanetPositions = planets.Select(p => new MCA_HOROSCOPE_SC.Models.UserHoroscopePlanet
+			{
+				UHP_APN_Number = p.APN_Number,
+				PlanetSymbol = p.APN_Symbol,
+				PlanetName = p.APN_Name,
+				SignSymbol = p.ASI_Symbol,
+				UHP_str_PlanetCoordinate = p.str_PlanetCoordinate,
+				UHP_Direction = p.Direction,
+				HouseNumber = ResolveHouseForLive(radixData.Houses, (double)p.Longitude_Decimal)
+			}).ToList();
+
+			var sorted = new List<MCA_HOROSCOPE_SC.Models.UserHoroscopePlanet>();
+			foreach (var gp in AspectGrid.Planets.OrderBy(gp => gp.DisplayOrder))
+			{
+				var match = PlanetPositions.FirstOrDefault(p => p.UHP_APN_Number == gp.PlanetNumber);
+				if (match != null) sorted.Add(match);
+			}
+			PlanetPositions = sorted;
+			LegendAspects = await LoadAspectLegendAsync(0);
+		}
+
+		private static int ResolveHouseForLive(List<House> houses, double lon)
+		{
+			var ordered = houses.OrderBy(h => h.HouseNumber).ToList();
+			if (ordered.Count != 12) return 1;
+			for (int i = 0; i < 12; i++)
+			{
+				double start = ordered[i].Longitude;
+				double end = ordered[(i + 1) % 12].Longitude;
+				if (start <= end)
+				{
+					if (lon >= start && lon < end) return ordered[i].HouseNumber;
+				}
+				else
+				{
+					if (lon >= start || lon < end) return ordered[i].HouseNumber;
+				}
+			}
+			return 1;
 		}
 
 		private async Task<List<UserAspect>> LoadAspectsFromDatabaseAsync(int urdId)
