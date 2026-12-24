@@ -102,11 +102,11 @@
 
 <script>
 (function () {
-    const chartData    = @Html.Raw(Model.ChartDataJson);
+    let chartData    = @Html.Raw(Model.ChartDataJson);
     const planetNames  = @Html.Raw(Model.PlanetNamesJson);
     const signNames    = @Html.Raw(Model.SignNamesJson);
     const aspectsCfg   = @Html.Raw(Model.AspectsJson);
-    const validAspects = @Html.Raw(Model.ValidAspectsJson);
+    let validAspects   = @Html.Raw(Model.ValidAspectsJson);
     const initialProgData = @Html.Raw(Model.InitialProgJson);
     const currentBirthUrdId = @(Model.RadixData?.URD_ID ?? 0);
     const currentLangId = @(MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext));
@@ -152,7 +152,7 @@
     const ROMAN_HOUSES = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
     const ANGLE_TAGS   = { 0: 'ASC', 3: 'IC', 6: 'DSC', 9: 'MC' };
 
-    const cusps = chartData.cusps.map(c => ((c % 360) + 360) % 360);
+    let cusps = chartData.cusps.map(c => ((c % 360) + 360) % 360);
 
     function normDeg(d) {
         return ((d % 360) + 360) % 360;
@@ -273,7 +273,8 @@
         bar.classList.remove('d-none');
         if (badge) {
             const gBadge = activeProgData.gielesMethod ? ' [G]' : '';
-            badge.textContent = `${lblProgression}: ${activeProgData.calculateYear} (${activeProgData.displayDate})${gBadge}`;
+            const pName = activeProgData.personName ? (activeProgData.personName + ' — ') : '';
+            badge.textContent = `${lblProgression}: ${pName}${activeProgData.calculateYear} (${activeProgData.displayDate})${gBadge}`;
         }
         if (resetBtn) {
             const isCustomDate = activeProgData.targetDate && activeProgData.defaultDate && activeProgData.targetDate !== activeProgData.defaultDate;
@@ -1011,6 +1012,29 @@
                 activeProgData = null;
                 activeProgAspects = [];
                 renderWheel();
+            }
+        } else if (e.data.type === 'setStandaloneProgSnapshot') {
+            const pId = parseInt(e.data.progUrdId || '0', 10) || currentBirthUrdId;
+            const tDate = e.data.targetDate || '';
+            const pairs = Array.isArray(e.data.pairs) ? e.data.pairs : [];
+            highlightedAspects.clear();
+            pairs.forEach(p => highlightedAspects.add(p));
+
+            if (pId > 0) {
+                let url = `/HOROSCOPE/Chart_v5?handler=ProgressionSnapshot&progUrdId=${encodeURIComponent(pId)}&lng=${currentLangId}`;
+                if (tDate) url += `&targetDate=${encodeURIComponent(tDate)}`;
+                fetch(url).then(r => r.ok ? r.json() : null).then(snap => {
+                    if (snap && snap.cusps) {
+                        chartData = { planets: snap.planets, cusps: snap.cusps };
+                        cusps = snap.cusps.map(c => ((c % 360) + 360) % 360);
+                        renderWheel();
+                        if (window.parent && window.parent !== window) {
+                            window.parent.postMessage({ type: 'chartData', data: { ...chartData, validAspects } }, '*');
+                            window.parent.postMessage({ type: 'progStandaloneBanner', data: snap }, '*');
+                            window.parent.postMessage({ type: 'progChartData', data: snap }, '*');
+                        }
+                    }
+                }).catch(err => console.error('Error updating standalone prog chart:', err));
             }
         } else if (e.data.type === 'requestChartData') {
             if (window.parent && window.parent !== window) {

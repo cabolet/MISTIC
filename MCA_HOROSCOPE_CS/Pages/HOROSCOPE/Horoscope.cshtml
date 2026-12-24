@@ -118,6 +118,9 @@
                                 <button type="button" class="btn btn-sm btn-outline-success" onclick="openProgressionBirthPopups()">
                                     <i class="bi bi-diagram-3 me-1"></i>@Model.GetLabel(22, 32)
                                 </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="openProgressionChartPopups()">
+                                    <i class="bi bi-pie-chart-fill me-1"></i>@Model.GetLabel(22, 48)
+                                </button>
                                 <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
                                     <i class="bi bi-calendar-range me-1"></i>@Model.GetLabel(22, 33)
                                 </button>
@@ -371,7 +374,12 @@
 
     function openProgressionBirthPopups() {
         const birthUrdId = @(Model.SelectedUrdId ?? 0);
-        const progIds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SelectedProgressionIds));
+        const progIds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.SavedProgressions
+                .Where(p => Model.SelectedProgressionIds.Contains(p.UrdId))
+                .GroupBy(p => p.CalculateYear)
+                .Select(g => g.First().UrdId)
+                .ToList()));
         if (!progIds || progIds.length === 0) {
             alert('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetLabel(22, 43)))');
             return;
@@ -384,6 +392,30 @@
             const pop = window.open(url, 'mca_prog_birth_' + progId,
                 `popup=yes,width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes`);
             if (pop) pop.focus();
+        });
+    }
+
+    function openProgressionChartPopups() {
+        const progIds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.SavedProgressions
+                .Where(p => Model.SelectedProgressionIds.Contains(p.UrdId))
+                .GroupBy(p => p.CalculateYear)
+                .Select(g => g.First().UrdId)
+                .ToList()));
+        if (!progIds || progIds.length === 0) {
+            alert('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetLabel(22, 43)))');
+            return;
+        }
+        progIds.forEach((progId, idx) => {
+            const w = 960, h = 760;
+            const left = Math.max(0, window.screenX + 160 + (idx * 55));
+            const top = Math.max(0, window.screenY + 35 + (idx * 35));
+            _openCleanUrlLessPopup(
+                '/HOROSCOPE/Chart_Wrapper?urdId=' + progId + '&popup=1',
+                'mca_prog_chart_' + progId,
+                w, h, left, top,
+                '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetLabel(22, 48)))'
+            );
         });
     }
 

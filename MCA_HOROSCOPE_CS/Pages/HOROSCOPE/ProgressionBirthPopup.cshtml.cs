@@ -49,7 +49,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             {
                 try
                 {
-                    PopupData = await _aspectService.CalculateAndSaveProgressionBirthAsync(progUrdId, birthUrdId, lngId, WindowMode);
+                    PopupData = await _aspectService.GetProgressionBirthWithCompanionAsync(progUrdId, birthUrdId, lngId, WindowMode);
                 }
                 catch (System.Exception ex)
                 {

@@ -38,6 +38,26 @@
     .cw-frame { width:100%; height:100%; border:none; display:block; }
     .cw-right { flex-shrink:0; width:300px; border-left:2px solid #333; overflow-y:auto; padding:6px 4px; font-size:11px; }
     .cw-right h6 { font-size:10px; font-weight:bold; background:#e9ecef; padding:2px 4px; margin:0 0 2px 0; position:sticky; top:0; z-index:1; }
+    .cw-left { flex-shrink:0; width:345px; border-right:1px solid #94a3b8; display:none; flex-direction:column; background:#fff; overflow:hidden; min-height:0; }
+    .cw-left.has-prog { width:520px; }
+    .cw-left-resizer { flex-shrink:0; width:6px; cursor:col-resize; background:#e2e8f0; border-right:1px solid #94a3b8; display:none; }
+    .cw-left-resizer:hover, .cw-left-resizer.dragging { background:#7c3aed; }
+    .cw-left-hdr { display:flex; justify-content:space-between; align-items:center; gap:4px; padding:5px 8px; background:#f0f0f0; border-bottom:1px solid #ddd; font-weight:bold; font-size:12px; flex-shrink:0; }
+    .cw-left-scroll { flex:1; overflow-y:auto; padding:4px; min-height:0; }
+    .prog-cat-card { border:1px solid #cbd5e1; border-radius:5px; margin-bottom:8px; overflow:hidden; font-size:11px; }
+    .prog-cat-1 { background-color:#f0fdf4; }
+    .prog-cat-2 { background-color:#eff6ff; }
+    .prog-cat-3 { background-color:#fffbeb; }
+    .prog-cat-header { font-weight:700; padding:4px 8px; border-bottom:1px solid #cbd5e1; background:rgba(15,23,42,0.06); }
+    .prog-asp-table { width:100%; border-collapse:collapse; font-size:10px; }
+    .prog-asp-table th { position:sticky; top:0; z-index:5; background:#f8f9fa; padding:4px 3px; border-bottom:2px solid #dee2e6; font-size:9.5px; font-weight:600; white-space:nowrap; }
+    .prog-asp-table td { border-bottom:1px solid #f0f0f0; padding:2px 3px; vertical-align:middle; white-space:nowrap; }
+    .prog-asp-table th.sortable { cursor:pointer; user-select:none; }
+    .prog-asp-table th.sortable:hover { background:#e2ecf7; color:#0d47a1; }
+    .prog-asp-row { cursor:pointer; transition:background-color 0.12s ease; }
+    .prog-asp-row.prog-row-gieles { background-color:rgba(220,38,38,0.075); }
+    .prog-asp-row:hover { background-color:rgba(124,58,237,0.08); }
+    .prog-asp-row.chart-active { background-color:rgba(124,58,237,0.16) !important; box-shadow:inset 3px 0 0 #7c3aed; font-weight:600; }
     .info-table { width:100%; border-collapse:collapse; font-size:11px; }
     .info-table th { background:#f8f9fa; padding:2px 3px; border-bottom:1px solid #dee2e6; font-weight:600; }
     .info-table td { padding:2px 3px; border-bottom:1px solid #f0f0f0; white-space:nowrap; }
@@ -50,7 +70,13 @@
 
 <div class="cw-page">
     <div class="cw-header">
-        @if (Model.SavedRadixList.Any())
+        @if (Model.IsProgressionChart && !string.IsNullOrWhiteSpace(Model.ProgressionBannerText))
+        {
+            <span id="cwStandaloneProgBadge" class="badge text-white fw-semibold px-2 py-1" style="background-color:#7c3aed; font-size:0.80rem;">
+                @Model.ProgressionBannerText
+            </span>
+        }
+        else if (Model.SavedRadixList.Any())
         {
             <select id="radixSelect" class="form-select form-select-sm" style="max-width:220px">
                 @foreach (var radix in Model.SavedRadixList)
@@ -140,15 +166,56 @@
     </div>
 
     <div class="cw-body">
+        <div id="aspectPopup" class="cw-left">
+            <div class="cw-left-hdr">
+                <div class="d-flex align-items-center gap-2 flex-wrap" style="min-width:0;">
+                    <span id="cwLeftHdrTitle">@Model.GetPopupLabel(20, 1)</span>
+                    <div id="cwLeftHdrProgControls" class="d-none d-flex align-items-center gap-1 flex-wrap">
+                        <div id="cwProgFilterGroup" class="btn-group btn-group-sm d-none" role="group">
+                            <button type="button" class="btn btn-xs btn-primary py-0 px-1 cw-aprog-filter" data-mode="both" style="font-size:10px;">@Model.GetProgBirthLabel(22, 49)</button>
+                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1 cw-aprog-filter" data-mode="std" style="font-size:10px;">@Model.GetProgBirthLabel(22, 50)</button>
+                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1 cw-aprog-filter" data-mode="gieles" style="font-size:10px;">@Model.GetProgBirthLabel(22, 51)</button>
+                        </div>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" id="cwProgModeYear" class="btn btn-xs btn-primary py-0 px-2" style="font-size:10px;">@Model.GetProgBirthLabel(22, 44)</button>
+                            <button type="button" id="cwProgModeBday" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:10px;">@Model.GetProgBirthLabel(22, 45)</button>
+                        </div>
+                        <button type="button" id="cwProgClearBtn" class="btn btn-xs btn-outline-danger py-0 px-1 d-none" style="font-size:10px;">@Model.GetProgBirthLabel(22, 46)</button>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                    <button type="button" onclick="_openLcmHelp(5002)" title="Help" style="border:1px solid #0dcaf0;background:#fff;color:#087990;border-radius:3px;font-size:10px;padding:0 5px;cursor:pointer;line-height:1.4;">?</button>
+                    <button id="aspectClose" style="border:none;background:none;cursor:pointer;font-size:16px;line-height:1;margin-left:2px;">×</button>
+                </div>
+            </div>
+            <div class="cw-left-scroll">
+                <div id="cwProgAspectsContainer" style="display:none; margin-bottom:8px;">
+                    <div id="cwProgAspectsBody"></div>
+                </div>
+                <div id="cwBirthAspectsSection">
+                    <div class="d-flex align-items-center justify-content-between px-1 py-1 mb-1 bg-light border rounded" style="font-size:11px; font-weight:600;">
+                        <span>@Model.GetPopupLabel(20, 1)</span>
+                        <div class="d-flex align-items-center gap-1">
+                            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" style="font-size:10px;" onclick="_bulkToggleAspects('all')">@Model.GetPopupLabel(20, 10)</button>
+                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size:10px;" onclick="_bulkToggleAspects('planets')">@Model.GetPopupLabel(20, 11)</button>
+                        </div>
+                    </div>
+                    <div id="aspectList"></div>
+                </div>
+            </div>
+        </div>
+        <div id="cwLeftResizer" class="cw-left-resizer" title="@Model.GetProgBirthLabel(22, 52)"></div>
         <div class="cw-chart">
             @if (Model.CurrentRadix != null)
             {
                 var cr = Model.CurrentRadix;
                 var crFullName = string.Join(" ", new[] { cr.URD_Name, cr.URD_MiddleName, cr.URD_LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                if (string.IsNullOrWhiteSpace(crFullName) && !string.IsNullOrWhiteSpace(Model.ProgressionPersonName))
+                    crFullName = Model.ProgressionPersonName;
                 var crDstText = (cr.URD_IsDST ? (cr.URD_DSTOffset ?? 1m) : 0m).ToString("0.##");
                 <div id="cwRadixCard" class="cw-radix-card">
                     <div class="cw-radix-card-hdr">
-                        <span id="cwRadixCardTitle">@Model.GetLabel(17, 19)</span>
+                        <span id="cwRadixCardTitle">@(Model.IsProgressionChart ? Model.GetChartLabel(19, 5) : Model.GetLabel(17, 19))</span>
                         <button type="button" id="cwRadixCollapseBtn" class="cw-radix-toggle" title="@Model.GetLabel(17, 19)" onclick="_toggleCwRadixCard()">&laquo;</button>
                     </div>
                     <table>
@@ -168,9 +235,14 @@
             <iframe id="chartFrame" class="cw-frame"
                     src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber&wheelMode=@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")@(Model.ProgUrdId > 0 ? $"&progUrdId={Model.ProgUrdId}" : "")"></iframe>
         </div>
-        <div id="cwRightPanel" class="cw-right" style="@(isPopup && !(Model.ProgUrdId > 0) ? "display:none;" : "")">
+        <div id="cwRightPanel" class="cw-right" style="@(isPopup && !(Model.ProgUrdId > 0) && !Model.IsProgressionChart ? "display:none;" : "")">
             <div id="cwProgSection" style="display:none; margin-bottom:6px; border:1px solid #ddd6fe; border-radius:4px; background:#faf5ff;">
                 <h6 id="cwProgHeader" style="background:#7c3aed; color:#fff; border-radius:3px 3px 0 0;">@Model.GetChartLabel(19, 5)</h6>
+                <div id="cwRightProgFilterGroup" class="btn-group btn-group-sm w-100 px-1 py-1 d-none" role="group" style="background:#f3e8ff; border-bottom:1px solid #ddd6fe;">
+                    <button type="button" class="btn btn-xs btn-primary py-0 cw-rprog-filter" data-mode="both" style="font-size:10px;">@Model.GetProgBirthLabel(22, 49)</button>
+                    <button type="button" class="btn btn-xs btn-outline-primary py-0 cw-rprog-filter" data-mode="std" style="font-size:10px;">@Model.GetProgBirthLabel(22, 50)</button>
+                    <button type="button" class="btn btn-xs btn-outline-danger py-0 cw-rprog-filter" data-mode="gieles" style="font-size:10px;">@Model.GetProgBirthLabel(22, 51)</button>
+                </div>
                 <table class="info-table">
                     <thead><tr><th></th><th></th><th>@Model.GetLabel(18, 2)</th><th>@Model.GetLabel(18, 3)</th></tr></thead>
                     <tbody id="cwProgPlanetBody"></tbody>
@@ -181,35 +253,21 @@
                     <tbody id="cwProgCuspBody"></tbody>
                 </table>
             </div>
-            <h6>@Model.GetLabel(18, 1)</h6>
-            <table class="info-table">
-                <thead><tr><th></th><th></th><th>@Model.GetLabel(18, 2)</th><th>@Model.GetLabel(18, 3)</th><th></th></tr></thead>
-                <tbody id="cwPlanetBody"></tbody>
-            </table>
-            <h6 class="mt-1">@Model.GetLabel(18, 4)</h6>
-            <table class="info-table">
-                <thead><tr><th>@Model.GetLabel(18, 3)</th><th></th><th>@Model.GetLabel(18, 2)</th><th></th></tr></thead>
-                <tbody id="cwCuspBody"></tbody>
-            </table>
+            @if (!Model.IsProgressionChart)
+            {
+                <h6>@Model.GetLabel(18, 1)</h6>
+                <table class="info-table">
+                    <thead><tr><th></th><th></th><th>@Model.GetLabel(18, 2)</th><th>@Model.GetLabel(18, 3)</th><th></th></tr></thead>
+                    <tbody id="cwPlanetBody"></tbody>
+                </table>
+                <h6 class="mt-1">@Model.GetLabel(18, 4)</h6>
+                <table class="info-table">
+                    <thead><tr><th>@Model.GetLabel(18, 3)</th><th></th><th>@Model.GetLabel(18, 2)</th><th></th></tr></thead>
+                    <tbody id="cwCuspBody"></tbody>
+                </table>
+            }
         </div>
     </div>
-</div>
-
-<div id="aspectPopup"
-     style="display:none;position:fixed;left:10px;top:55px;width:325px;
-            background:#fff;border:1px solid #ccc;border-radius:6px;box-shadow:3px 4px 16px rgba(0,0,0,.25);z-index:1000;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;
-                padding:5px 8px;background:#f0f0f0;border-bottom:1px solid #ddd;
-                font-weight:bold;font-size:12px;border-radius:6px 6px 0 0;">
-        <span>@Model.GetPopupLabel(20, 1)</span>
-        <div style="display:flex;align-items:center;gap:3px;">
-            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" style="font-size:10px;" onclick="_bulkToggleAspects('all')">@Model.GetPopupLabel(20, 10)</button>
-            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size:10px;" onclick="_bulkToggleAspects('planets')">@Model.GetPopupLabel(20, 11)</button>
-            <button type="button" onclick="_openLcmHelp(5002)" title="Help" style="border:1px solid #0dcaf0;background:#fff;color:#087990;border-radius:3px;font-size:10px;padding:0 5px;cursor:pointer;line-height:1.4;">?</button>
-            <button id="aspectClose" style="border:none;background:none;cursor:pointer;font-size:16px;line-height:1;margin-left:2px;">×</button>
-        </div>
-    </div>
-    <div id="aspectList" style="max-height:calc(100vh - 165px);overflow-y:auto;"></div>
 </div>
 
 @Html.AntiForgeryToken()
@@ -225,6 +283,49 @@
     var _pinnedPlanets = new Set();
     var _pinnedHouses  = new Set();
     var _planetTips    = {};
+    var _isProgressionChart = @(Model.IsProgressionChart ? "true" : "false");
+    var _standaloneProgUrdId = @(Model.IsProgressionChart ? (Model.CurrentRadix?.URD_ID ?? 0) : 0);
+    var _activeProgUrdId = @(Model.IsProgressionChart ? (Model.CurrentRadix?.URD_ID ?? 0) : (Model.ProgUrdId ?? 0));
+    var _inlineProgMode = 'year';
+    var _inlineProgLoadedKey = '';
+    var _inlineProgSelected = new Map();
+    var _progYearExactMap = {};
+    var _progYearHasCombined = false;
+    var _inlineDockExpandedWidth = 0;
+    var _biWheelChan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mca-chart-biwheel') : null;
+    var _lastProgChartData = null;
+    var _rightProgFilterMode = 'both';
+    var _aspProgFilterMode = 'both';
+
+    var _pbLbl = {
+        cat1: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 34))),
+        cat2: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 35))),
+        cat3: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 36))),
+        colProg: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 37))),
+        colAsp: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 38))),
+        colRadix: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 39))),
+        colDate: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 40))),
+        colOrb: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 41))),
+        noRows: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 42))),
+        tipRow: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 47))),
+        loading: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 53))),
+        noProgData: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetProgBirthLabel(22, 54)))
+    };
+
+    var _aspSvgMap = {
+        1: 'Conjunction.svg', 2: 'Sextile.svg', 3: 'Square.svg',
+        4: 'Trine.svg', 5: 'Opposition.svg', 6: 'Semisextile.svg',
+        7: 'Quincunx.svg', 8: 'SemiSquare.svg', 9: 'Sesquiquadrate.svg'
+    };
+    var _chartKeyMap = {
+        1: 'Sun', 2: 'Moon', 3: 'Mercury', 4: 'Venus', 5: 'Mars',
+        6: 'Jupiter', 7: 'Saturn', 8: 'Uranus', 9: 'Neptune', 10: 'Pluto',
+        11: 'NNode', 12: 'Chiron', 14: 'SNode', 15: 'Fortune'
+    };
+    function _toChartKey(apn) {
+        if (apn >= 101 && apn <= 112) return 'H' + (apn - 100);
+        return _chartKeyMap[apn] || '';
+    }
 
     // ── helpers ──────────────────────────────────────────────
     function sPos(lon) {
@@ -517,63 +618,46 @@
             _planetChartPos = e.data.positions || {};
             return;
         }
+        if (e.data?.type === 'progStandaloneBanner') {
+            var sd = e.data.data;
+            var sb = document.getElementById('cwStandaloneProgBadge');
+            if (sb && sd) {
+                var sName = sd.personName ? (sd.personName + ' — ') : '';
+                sb.textContent = '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetChartLabel(19, 5))): ' +
+                    sName + sd.calculateYear + ' (' + (sd.displayDate || '') + ')' + (sd.gielesMethod ? ' [G]' : '');
+            }
+            return;
+        }
         if (e.data?.type === 'progChartData') {
             var pData = e.data.data;
             var sec = document.getElementById('cwProgSection');
             var rp  = document.getElementById('cwRightPanel');
             var ps  = document.getElementById('progSelect');
             if (!pData || !pData.cusps) {
-                if (sec) sec.style.display = 'none';
+                if (!_isProgressionChart) {
+                    if (sec) sec.style.display = 'none';
+                    _lastProgChartData = null;
+                    _setActiveProgUrdId(0);
+                }
                 return;
             }
+            _lastProgChartData = pData;
             if (ps && pData.progUrdId) ps.value = String(pData.progUrdId);
+            _setActiveProgUrdId(pData.progUrdId || 0);
             if (rp) rp.style.display = 'block';
             if (sec) sec.style.display = 'block';
-            var hdr = document.getElementById('cwProgHeader');
-            if (hdr) {
-                hdr.textContent = '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetChartLabel(19, 5))) ' +
-                    pData.calculateYear + ' (' + (pData.displayDate || '') + ')' + (pData.gielesMethod ? ' [G]' : '');
+
+            var rGrp = document.getElementById('cwRightProgFilterGroup');
+            if (rGrp) {
+                rGrp.classList.toggle('d-none', !pData.companion);
             }
-            var ppb = document.getElementById('cwProgPlanetBody');
-            if (ppb && pData.planets) {
-                ppb.innerHTML = '';
-                PO.forEach(function(name) {
-                    if (!pData.planets[name]) return;
-                    var lon = pData.planets[name][0], spd = pData.planets[name][1];
-                    var p = sPos(lon), h = getHouse(lon, pData.cusps);
-                    var pImg = _plImgMap[name]
-                        ? '<img src="' + _plImgBase + _plImgMap[name] + '.svg" width="16" height="16" style="vertical-align:middle">'
-                        : '?';
-                    var siImg = '<img src="' + _zodImgBase + (p.si+1) + '.svg" width="15" height="15" style="vertical-align:middle">';
-                    var coord = p.dg + '\u00b0' + String(p.mn).padStart(2,'0') + "'" +
-                                String(p.sc).padStart(2,'0') + '"' +
-                                (spd < 0 ? ' <span style="color:#e74c3c;font-size:9px">&#8478;</span>' : '');
-                    var tr = document.createElement('tr');
-                    tr.innerHTML =
-                        '<td>' + pImg + '</td><td>' + siImg + '</td>' +
-                        '<td style="font-size:10px">' + coord + '</td>' +
-                        '<td><strong>P' + h + '</strong></td>';
-                    ppb.appendChild(tr);
-                });
-            }
-            var pcb = document.getElementById('cwProgCuspBody');
-            if (pcb && pData.cusps) {
-                pcb.innerHTML = '';
-                pData.cusps.forEach(function(lon, i) {
-                    var p = sPos(lon);
-                    var siImg = '<img src="' + _zodImgBase + (p.si+1) + '.svg" width="15" height="15" style="vertical-align:middle">';
-                    var coord = p.dg + '\u00b0' + String(p.mn).padStart(2,'0') + "'" + String(p.sc).padStart(2,'0') + '"';
-                    var lbl = i === 0 ? 'P-ASC' : i === 3 ? 'P-IC' : i === 6 ? 'P-DSC' : i === 9 ? 'P-MC' : ('P' + (i + 1));
-                    var tr = document.createElement('tr');
-                    tr.innerHTML = '<td><strong>' + lbl + '</strong></td><td>' + siImg + '</td><td style="font-size:10px">' + coord + '</td>';
-                    pcb.appendChild(tr);
-                });
-            }
+            _renderRightProgTables();
             return;
         }
         if (e.data?.type !== 'chartData') return;
         var data = e.data.data;
         _chartData = data;
+        if (_lastProgChartData) _renderRightProgTables();
         _pinnedPlanets.clear();
         _pinnedHouses.clear();
 
@@ -877,14 +961,50 @@
                 var h2Num = _isHouseKey(n2) ? 0 : getHouse(l2, cu);
                 var orb = Number(va.orb) || 0;
                 var asp = _aspDefs.find(function(a) { return a.degree === va.degree; }) || { name: va.aspect, degree: va.degree };
+            var exInfo = _isProgressionChart ? (_progYearExactMap[pairKey + '|' + (Number(va.degree) || 0)] || null) : null;
+            if (_isProgressionChart && exInfo && (exInfo.std || exInfo.gieles)) {
+                if (exInfo.std) {
+                    rows.push({
+                        n1: n1, n2: n2, l1: l1, l2: l2,
+                        si1: si1, si2: si2, pos1: d1 % 30, pos2: d2 % 30,
+                        h1Num: h1Num, h2Num: h2Num,
+                        h1Text: h1Num ? ('H' + h1Num) : '',
+                        h2Text: h2Num ? ('H' + h2Num) : '',
+                        asp: asp, aspDeg: Number(va.degree) || 0, orb: orb,
+                        isG: false,
+                        exactSort: exInfo.std.sort,
+                        exactDisp: exInfo.std.disp,
+                        exactTip: exInfo.std.tip
+                    });
+                }
+                if (exInfo.gieles) {
+                    rows.push({
+                        n1: n1, n2: n2, l1: l1, l2: l2,
+                        si1: si1, si2: si2, pos1: d1 % 30, pos2: d2 % 30,
+                        h1Num: h1Num, h2Num: h2Num,
+                        h1Text: h1Num ? ('H' + h1Num) : '',
+                        h2Text: h2Num ? ('H' + h2Num) : '',
+                        asp: asp, aspDeg: Number(va.degree) || 0, orb: orb,
+                        isG: true,
+                        exactSort: exInfo.gieles.sort,
+                        exactDisp: exInfo.gieles.disp,
+                        exactTip: exInfo.gieles.tip
+                    });
+                }
+            } else {
                 rows.push({
                     n1: n1, n2: n2, l1: l1, l2: l2,
                     si1: si1, si2: si2, pos1: d1 % 30, pos2: d2 % 30,
                     h1Num: h1Num, h2Num: h2Num,
                     h1Text: h1Num ? ('H' + h1Num) : '',
                     h2Text: h2Num ? ('H' + h2Num) : '',
-                    asp: asp, aspDeg: Number(va.degree) || 0, orb: orb
+                    asp: asp, aspDeg: Number(va.degree) || 0, orb: orb,
+                    isG: false,
+                    exactSort: '9999-12-31',
+                    exactDisp: '-',
+                    exactTip: ''
                 });
+            }
             });
         } else {
             for (var i=0;i<names.length;i++) for (var j=i+1;j<names.length;j++) {
@@ -899,12 +1019,16 @@
                     if (asp.degree % 30 === 0 && sDiff * 30 !== asp.degree) continue;
                     if (Math.abs(diff-asp.degree)<=asp.orbit) {
                         var h1Num = getHouse(l1, cu), h2Num = getHouse(l2, cu);
+                        var exInfo = _isProgressionChart ? (_progYearExactMap[_aspectPairKey(n1, n2) + '|' + asp.degree] || null) : null;
                         rows.push({
                             n1: n1, n2: n2, l1: l1, l2: l2,
                             si1: s1, si2: s2, pos1: d1 % 30, pos2: d2 % 30,
                             h1Num: h1Num, h2Num: h2Num,
                             h1Text: 'H' + h1Num, h2Text: 'H' + h2Num,
-                            asp: asp, aspDeg: asp.degree, orb: Math.abs(diff-asp.degree)
+                            asp: asp, aspDeg: asp.degree, orb: Math.abs(diff-asp.degree),
+                            exactSort: exInfo ? exInfo.sort : '9999-12-31',
+                            exactDisp: exInfo ? exInfo.disp : '-',
+                            exactTip: exInfo ? exInfo.tip : ''
                         });
                         break;
                     }
@@ -927,6 +1051,7 @@
                     case 7: va = a.si2; vb = b.si2; break;
                     case 8: va = a.pos2; vb = b.pos2; break;
                     case 9: va = a.h2Num; vb = b.h2Num; break;
+                    case 10: va = a.exactSort || '9999-12-31'; vb = b.exactSort || '9999-12-31'; break;
                     default: va = 0; vb = 0;
                 }
                 if (va < vb) return -1 * dir;
@@ -948,20 +1073,29 @@
             _th(0, _lblColBase) + _th(1, _lblColSign) + _th(2, _lblColPos) + _th(3, _lblColHouse) +
             _th(4, _lblColAspect) + _th(5, _lblColOrb) +
             _th(6, _lblColTarget) + _th(7, _lblColSign) + _th(8, _lblColPos) + _th(9, _lblColHouse) +
+            (_isProgressionChart ? _th(10, _pbLbl.colDate) : '') +
             '</tr></thead><tbody>';
 
         rows.forEach(function(r) {
+            if (_isProgressionChart && _progYearHasCombined) {
+                if (_aspProgFilterMode === 'std' && r.isG) return;
+                if (_aspProgFilterMode === 'gieles' && !r.isG) return;
+            }
             var orbColor = r.orb<1?'#27ae60':r.orb<3?'#e67e22':'#e74c3c';
             var isSel = _selectedAspectPairs.has(_aspectPairKey(r.n1, r.n2));
-            var rowCls = 'aspect-row' + (isSel ? ' aspect-active' : '');
-            var rowStyle = 'cursor:pointer;' + (isSel ? 'background:#fff3cd;font-weight:700;' : '');
+            var rowCls = 'aspect-row' + (r.isG ? ' prog-row-gieles' : '') + (isSel ? ' aspect-active' : '');
+            var rowBg = isSel ? '#fff3cd' : (r.isG ? 'rgba(220,38,38,0.075)' : '');
+            var rowStyle = 'cursor:pointer;' + (rowBg ? 'background:' + rowBg + ';' : '') + (isSel ? 'font-weight:700;' : '');
+            var gBadge = r.isG ? '<span class="text-danger fw-bold me-1">G</span>' : '';
             html += '<tr class="'+rowCls+'" data-p1="'+r.n1+'" data-p2="'+r.n2+'" style="'+rowStyle+'">'+
-                    '<td>'+_aspImg(r.n1)+'</td><td>'+_aspSignImg(r.si1)+'</td><td>'+_aspCoord(r.l1)+'</td>'+
+                    '<td>'+gBadge+_aspImg(r.n1)+'</td><td>'+_aspSignImg(r.si1)+'</td><td>'+_aspCoord(r.l1)+'</td>'+
                     '<td class="asp-h" style="font-weight:700;color:#222;">'+r.h1Text+'</td>'+
                     '<td style="text-align:center">'+_aspAspImg(r.asp)+'</td>'+
                     '<td style="text-align:center;font-size:9px;font-weight:bold;color:'+orbColor+'">'+r.orb.toFixed(1)+'\u00b0</td>'+
                     '<td>'+_aspImg(r.n2)+'</td><td>'+_aspSignImg(r.si2)+'</td><td>'+_aspCoord(r.l2)+'</td>'+
-                    '<td class="asp-h" style="font-weight:700;color:#222;">'+r.h2Text+'</td></tr>';
+                    '<td class="asp-h" style="font-weight:700;color:#222;">'+r.h2Text+'</td>'+
+                    (_isProgressionChart ? '<td class="text-end fw-semibold" style="font-size:9.5px;" title="'+(r.exactTip||'')+'">'+(r.exactDisp||'-')+'</td>' : '') +
+                    '</tr>';
         });
         html+='</tbody></table>';
         var listEl = document.getElementById('aspectList');
@@ -1247,39 +1381,513 @@
         });
     }
 
-    document.getElementById('aspectToggle').addEventListener('click', function () {
-        var btnEl = this;
-        if (_isPopupMode) {
-            if (_extAspectWin && !_extAspectWin.closed) {
-                _extAspectWin.close();
-                _extAspectWin = null;
-                btnEl.classList.remove('btn-warning');
-                btnEl.classList.add('btn-outline-secondary');
-                return;
-            }
-            var win = window.top || window;
-            var left = Math.max(0, win.screenX - 375);
-            var top = Math.max(0, win.screenY);
-            _extAspectWin = window.open('', 'mca_chart_aspects_win',
-                'popup=yes,width=365,height=700,left=' + left + ',top=' + top + ',menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes');
-            if (!_extAspectWin) return;
-            _renderExternalAspectsWindow();
-            btnEl.classList.add('btn-warning');
-            btnEl.classList.remove('btn-outline-secondary');
-            _extAspectWin.addEventListener('beforeunload', function () {
-                btnEl.classList.remove('btn-warning');
-                btnEl.classList.add('btn-outline-secondary');
-                _extAspectWin = null;
+    function _renderRightProgTables() {
+        var pData = _lastProgChartData;
+        if (!pData || !pData.cusps) return;
+        var hdr = document.getElementById('cwProgHeader');
+        if (hdr) {
+            var pName = pData.personName ? (pData.personName + ' — ') : '';
+            hdr.textContent = '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetChartLabel(19, 5))) ' +
+                pName + pData.calculateYear + ' (' + (pData.displayDate || '') + ')' + (pData.gielesMethod ? ' [G]' : '');
+        }
+
+        var datasets = [];
+        if (pData.companion) {
+            var stdSet = pData.gielesMethod ? pData.companion : pData;
+            var gieSet = pData.gielesMethod ? pData : pData.companion;
+            if (_rightProgFilterMode === 'std') datasets = [{ set: stdSet, isG: false }];
+            else if (_rightProgFilterMode === 'gieles') datasets = [{ set: gieSet, isG: true }];
+            else datasets = [{ set: stdSet, isG: false }, { set: gieSet, isG: true }];
+        } else {
+            datasets = [{ set: pData, isG: !!pData.gielesMethod }];
+        }
+
+        var ppb = document.getElementById('cwProgPlanetBody');
+        if (ppb) {
+            ppb.innerHTML = '';
+            PO.forEach(function(name) {
+                datasets.forEach(function(ds) {
+                    if (!ds.set.planets || !ds.set.planets[name]) return;
+                    var lon = ds.set.planets[name][0], spd = ds.set.planets[name][1];
+                    var p = sPos(lon), h = getHouse(lon, ds.set.cusps);
+                    var bh = (_chartData && _chartData.cusps) ? getHouse(lon, _chartData.cusps) : 0;
+                    var pImg = _plImgMap[name]
+                        ? '<img src="' + _plImgBase + _plImgMap[name] + '.svg" width="16" height="16" style="vertical-align:middle">'
+                        : '?';
+                    var siImg = '<img src="' + _zodImgBase + (p.si+1) + '.svg" width="15" height="15" style="vertical-align:middle">';
+                    var coord = p.dg + '\u00b0' + String(p.mn).padStart(2,'0') + "'" +
+                                String(p.sc).padStart(2,'0') + '"' +
+                                (spd < 0 ? ' <span style="color:#e74c3c;font-size:9px">&#8478;</span>' : '');
+                    var gTag = ds.isG ? '<span class="text-danger fw-bold me-1">G</span>' : '';
+                    var tr = document.createElement('tr');
+                    if (ds.isG) tr.style.backgroundColor = 'rgba(220,38,38,0.075)';
+                    tr.innerHTML =
+                        '<td>' + gTag + pImg + '</td><td>' + siImg + '</td>' +
+                        '<td style="font-size:10px">' + coord + '</td>' +
+                        '<td><strong>P' + h + (bh ? ' / B' + bh : '') + '</strong></td>';
+                    ppb.appendChild(tr);
+                });
             });
-            _extAspectWin.focus();
+        }
+
+        var pcb = document.getElementById('cwProgCuspBody');
+        if (pcb) {
+            pcb.innerHTML = '';
+            for (var i = 0; i < 12; i++) {
+                datasets.forEach(function(ds) {
+                    if (!ds.set.cusps || ds.set.cusps.length <= i) return;
+                    var lon = ds.set.cusps[i];
+                    var p = sPos(lon);
+                    var siImg = '<img src="' + _zodImgBase + (p.si+1) + '.svg" width="15" height="15" style="vertical-align:middle">';
+                    var coord = p.dg + '\u00b0' + String(p.mn).padStart(2,'0') + "'" + String(p.sc).padStart(2,'0') + '"';
+                    var lbl = i === 0 ? 'P-ASC' : i === 3 ? 'P-IC' : i === 6 ? 'P-DSC' : i === 9 ? 'P-MC' : ('P' + (i + 1));
+                    var gTag = ds.isG ? ' <span class="text-danger fw-bold">G</span>' : '';
+                    var tr = document.createElement('tr');
+                    if (ds.isG) tr.style.backgroundColor = 'rgba(220,38,38,0.075)';
+                    tr.innerHTML = '<td><strong>' + lbl + '</strong>' + gTag + '</td><td>' + siImg + '</td><td style="font-size:10px">' + coord + '</td>';
+                    pcb.appendChild(tr);
+                });
+            }
+        }
+    }
+
+    document.querySelectorAll('.cw-rprog-filter').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            _rightProgFilterMode = btn.dataset.mode || 'both';
+            document.querySelectorAll('.cw-rprog-filter').forEach(function(b) {
+                var active = (b === btn);
+                var isG = b.dataset.mode === 'gieles';
+                b.className = 'btn btn-xs py-0 cw-rprog-filter ' + (active ? (isG ? 'btn-danger' : 'btn-primary') : (isG ? 'btn-outline-danger' : 'btn-outline-primary'));
+            });
+            _renderRightProgTables();
+        });
+    });
+
+    function _applyInlineAspProgFilter() {
+        document.querySelectorAll('#cwProgAspectsBody .prog-cat-card').forEach(function(card) {
+            var visCount = 0;
+            card.querySelectorAll('tbody tr.prog-asp-row').forEach(function(tr) {
+                var isG = tr.classList.contains('prog-row-gieles');
+                var show = (_aspProgFilterMode === 'both') ||
+                           (_aspProgFilterMode === 'gieles' && isG) ||
+                           (_aspProgFilterMode === 'std' && !isG);
+                tr.style.display = show ? '' : 'none';
+                if (show) visCount++;
+            });
+            var hdr = card.querySelector('.prog-cat-header');
+            if (hdr) {
+                hdr.textContent = hdr.textContent.replace(/\(\d+\)$/, '(' + visCount + ')');
+            }
+        });
+    }
+
+    document.querySelectorAll('.cw-aprog-filter').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            _aspProgFilterMode = btn.dataset.mode || 'both';
+            document.querySelectorAll('.cw-aprog-filter').forEach(function(b) {
+                var active = (b === btn);
+                var isG = b.dataset.mode === 'gieles';
+                b.className = 'btn btn-xs py-0 px-1 cw-aprog-filter ' + (active ? (isG ? 'btn-danger' : 'btn-primary') : (isG ? 'btn-outline-danger' : 'btn-outline-primary'));
+            });
+            _applyInlineAspProgFilter();
+            if (_isProgressionChart) renderAspects();
+        });
+    });
+
+    // ── Inline Docked Aspects + Progression Birth / Year Panel ───
+    function _setActiveProgUrdId(newId) {
+        var id = parseInt(newId || '0', 10) || 0;
+        if (_isProgressionChart && id === 0) return;
+        if (id === _activeProgUrdId) return;
+        _activeProgUrdId = id;
+        _inlineProgLoadedKey = '';
+        var pop = document.getElementById('aspectPopup');
+        if (pop) pop.classList.toggle('has-prog', _activeProgUrdId > 0);
+        var progBox = document.getElementById('cwProgAspectsContainer');
+        if (progBox) progBox.style.display = _activeProgUrdId > 0 ? 'block' : 'none';
+        var hdrCtrls = document.getElementById('cwLeftHdrProgControls');
+        if (hdrCtrls) hdrCtrls.classList.toggle('d-none', _activeProgUrdId <= 0);
+        if (pop && pop.style.display === 'flex' && _activeProgUrdId > 0) {
+            _loadInlineProgAspects();
+        }
+    }
+
+    function _resizePopupForAspectPanel(opening) {
+        if (!_isPopupMode) return;
+        var win = window.top || window;
+        var pop = document.getElementById('aspectPopup');
+        var curW = pop ? parseInt(pop.style.width || '0', 10) : 0;
+        var targetW = curW > 200 ? curW : ((pop && pop.classList.contains('has-prog')) ? 520 : 345);
+        try {
+            if (opening && _inlineDockExpandedWidth === 0) {
+                win.resizeBy(targetW + 6, 0);
+                _inlineDockExpandedWidth = targetW + 6;
+            } else if (!opening && _inlineDockExpandedWidth > 0) {
+                win.resizeBy(-_inlineDockExpandedWidth, 0);
+                _inlineDockExpandedWidth = 0;
+            }
+        } catch (ex) {}
+    }
+
+    function _toggleAspectPanel(forceState) {
+        var pop = document.getElementById('aspectPopup');
+        var res = document.getElementById('cwLeftResizer');
+        var btnEl = document.getElementById('aspectToggle');
+        if (!pop) return;
+        var isOpen = (pop.style.display === 'flex');
+        var opening = (forceState !== undefined) ? !!forceState : !isOpen;
+        if (opening === isOpen) return;
+
+        pop.classList.toggle('has-prog', _activeProgUrdId > 0);
+        if (opening) {
+            try {
+                var savedW = parseInt(localStorage.getItem('mca_cw_left_width') || '0', 10);
+                if (savedW >= 260 && savedW <= 950) pop.style.width = savedW + 'px';
+            } catch (ex) {}
+            renderAspects();
+            pop.style.display = 'flex';
+            if (res) res.style.display = 'block';
+            if (_activeProgUrdId > 0) {
+                document.getElementById('cwProgAspectsContainer').style.display = 'block';
+                document.getElementById('cwLeftHdrProgControls')?.classList.remove('d-none');
+                _loadInlineProgAspects();
+            } else {
+                document.getElementById('cwProgAspectsContainer').style.display = 'none';
+                document.getElementById('cwLeftHdrProgControls')?.classList.add('d-none');
+            }
+        } else {
+            pop.style.display = 'none';
+            if (res) res.style.display = 'none';
+        }
+        _resizePopupForAspectPanel(opening);
+        if (btnEl) {
+            btnEl.classList.toggle('btn-warning', opening);
+            btnEl.classList.toggle('btn-outline-secondary', !opening);
+        }
+    }
+
+    // Resizable splitter for left aspect panel
+    (function () {
+        var res = document.getElementById('cwLeftResizer');
+        var pop = document.getElementById('aspectPopup');
+        var frame = document.getElementById('chartFrame');
+        if (!res || !pop) return;
+        var dragging = false, startX = 0, startW = 0;
+        res.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            dragging = true;
+            startX = e.clientX;
+            startW = pop.getBoundingClientRect().width;
+            res.classList.add('dragging');
+            if (frame) frame.style.pointerEvents = 'none';
+        });
+        document.addEventListener('mousemove', function (e) {
+            if (!dragging) return;
+            var nw = Math.max(260, Math.min(950, Math.round(startW + (e.clientX - startX))));
+            pop.style.width = nw + 'px';
+        });
+        document.addEventListener('mouseup', function () {
+            if (!dragging) return;
+            dragging = false;
+            res.classList.remove('dragging');
+            if (frame) frame.style.pointerEvents = '';
+            try { localStorage.setItem('mca_cw_left_width', String(Math.round(pop.getBoundingClientRect().width))); } catch (ex) {}
+        });
+    })();
+
+    function _broadcastInlineProgSelection(preferredDate) {
+        var birthUrdId = parseInt(document.getElementById('radixSelect')?.value || '@(Model.CurrentRadix?.URD_ID ?? 0)', 10);
+        var clearBtn = document.getElementById('cwProgClearBtn');
+        if (clearBtn) clearBtn.classList.toggle('d-none', _inlineProgSelected.size === 0);
+
+        var targetDate = preferredDate;
+        var targetProgId = _activeProgUrdId;
+        var items = Array.from(_inlineProgSelected.values());
+        if (targetDate === undefined) {
+            if (items.length > 0) {
+                targetDate = items[items.length - 1].exactIso || '';
+                targetProgId = items[items.length - 1].progUrdId || _activeProgUrdId;
+            } else {
+                targetDate = '';
+            }
+        } else if (items.length > 0) {
+            targetProgId = items[items.length - 1].progUrdId || _activeProgUrdId;
+        }
+
+        if (_isProgressionChart) {
+            var pairs = items.map(function(it) { return [it.progKey, it.targetKey].sort().join('|'); });
+            document.getElementById('chartFrame')?.contentWindow?.postMessage({
+                type: 'setStandaloneProgSnapshot',
+                progUrdId: targetProgId || _standaloneProgUrdId,
+                targetDate: targetDate,
+                pairs: pairs
+            }, '*');
             return;
         }
-        var pop = document.getElementById('aspectPopup');
-        var opening = (pop.style.display === 'none' || pop.style.display === '');
-        if (opening) { renderAspects(); pop.style.display = 'block'; }
-        else pop.style.display = 'none';
-        btnEl.classList.toggle('btn-warning', opening);
-        btnEl.classList.toggle('btn-outline-secondary', !opening);
+
+        if (!_biWheelChan || !birthUrdId) return;
+        _biWheelChan.postMessage({
+            type: 'setProgAspects',
+            birthUrdId: birthUrdId,
+            progUrdId: targetProgId,
+            targetDate: targetDate,
+            aspects: items
+        });
+    }
+
+    function _renderInlineProgTables(d) {
+        var body = document.getElementById('cwProgAspectsBody');
+        var titleEl = document.getElementById('cwProgAspTitle');
+        if (!body || !d) return;
+        var fGrp = document.getElementById('cwProgFilterGroup');
+        if (fGrp) fGrp.classList.toggle('d-none', !d.hasCombinedGielesAndStandard);
+        var hdrCtrls = document.getElementById('cwLeftHdrProgControls');
+        if (hdrCtrls) hdrCtrls.classList.remove('d-none');
+        var progBox = document.getElementById('cwProgAspectsContainer');
+        if (progBox) progBox.style.display = 'block';
+        var sections = [
+            { css: 'prog-cat-1', title: _pbLbl.cat1, rows: d.cat1FullThisYear || [] },
+            { css: 'prog-cat-2', title: _pbLbl.cat2, rows: d.cat2Emerging3To5Years || [] },
+            { css: 'prog-cat-3', title: _pbLbl.cat3, rows: d.cat3SlowPlanets || [] }
+        ];
+        if (_isProgressionChart) {
+            _progYearExactMap = {};
+            _progYearHasCombined = !!d.hasCombinedGielesAndStandard;
+            var degMap = { 1:0, 2:60, 3:90, 4:120, 5:180, 6:30, 7:150, 8:45, 9:135 };
+            var allDates = Array.isArray(d.allPairExactDates) && d.allPairExactDates.length > 0
+                ? d.allPairExactDates
+                : [].concat(d.cat1FullThisYear || [], d.cat2Emerging3To5Years || [], d.cat3SlowPlanets || []);
+            allDates.forEach(function(r) {
+                if (!r.exactFullDate) return;
+                var pk = _toChartKey(r.baseApn), tk = _toChartKey(r.targetApn);
+                var mapKey = _aspectPairKey(pk, tk) + '|' + (degMap[r.uatNumber] ?? 0);
+                var dt = new Date(r.exactFullDate);
+                var dd = String(dt.getDate()).padStart(2, '0');
+                var mm = String(dt.getMonth() + 1).padStart(2, '0');
+                var yy = dt.getFullYear();
+                var hh = String(dt.getHours()).padStart(2, '0');
+                var mi = String(dt.getMinutes()).padStart(2, '0');
+                if (!_progYearExactMap[mapKey]) _progYearExactMap[mapKey] = { std: null, gieles: null };
+                var entry = {
+                    sort: r.exactFullDate.substring(0, 19),
+                    disp: dd + '-' + mm + '-' + yy,
+                    tip: dd + '-' + mm + '-' + yy + ' ' + hh + ':' + mi + (r.gielesMethod ? ' [G]' : '')
+                };
+                if (r.gielesMethod) _progYearExactMap[mapKey].gieles = entry;
+                else _progYearExactMap[mapKey].std = entry;
+            });
+            renderAspects();
+        }
+        var html = '';
+        sections.forEach(function(sec) {
+            html += '<div class="prog-cat-card ' + sec.css + '">';
+            html += '<div class="prog-cat-header">' + sec.title + ' (' + sec.rows.length + ')</div>';
+            if (!sec.rows.length) {
+                html += '<div class="p-2 text-muted small">' + _pbLbl.noRows + '</div>';
+            } else {
+                html += '<table class="prog-asp-table"><thead><tr>' +
+                    '<th class="sortable" data-col="0" data-type="num">' + _pbLbl.colProg + '</th>' +
+                    '<th class="sortable text-end" data-col="1" data-type="num">H</th>' +
+                    '<th class="sortable text-center" data-col="2" data-type="num">&#9800;</th>' +
+                    '<th class="sortable" data-col="3" data-type="text">&deg;</th>' +
+                    '<th class="sortable text-center" data-col="4" data-type="num">' + _pbLbl.colAsp + '</th>' +
+                    '<th class="sortable" data-col="5" data-type="num">' + _pbLbl.colRadix + '</th>' +
+                    '<th class="sortable text-end" data-col="6" data-type="num">H</th>' +
+                    '<th class="sortable text-center" data-col="7" data-type="num">&#9800;</th>' +
+                    '<th class="sortable" data-col="8" data-type="text">&deg;</th>' +
+                    '<th class="sortable text-end" data-col="9" data-type="num">' + _pbLbl.colOrb + ' <span class="sort-ind">&#8645;</span></th>' +
+                    '<th class="sortable text-end" data-col="10" data-type="text">' + _pbLbl.colDate + '</th>' +
+                    '</tr></thead><tbody>';
+                sec.rows.forEach(function(r) {
+                    var exactIsoClean = r.exactFullDate ? r.exactFullDate.substring(0, 19) : '';
+                    var exactSort = exactIsoClean || '9999-12-31';
+                    var exactDisp = '';
+                    var exactShort = '-';
+                    if (r.exactFullDate) {
+                        var dt = new Date(r.exactFullDate);
+                        var dd = String(dt.getDate()).padStart(2, '0');
+                        var mm = String(dt.getMonth() + 1).padStart(2, '0');
+                        var yy = dt.getFullYear();
+                        var hh = String(dt.getHours()).padStart(2, '0');
+                        var mi = String(dt.getMinutes()).padStart(2, '0');
+                        exactShort = dd + '-' + mm + '-' + yy;
+                        exactDisp = exactShort + ' ' + hh + ':' + mi;
+                    }
+                    var rowProgId = r.progUrdId || _activeProgUrdId;
+                    var isGielesRow = !!r.gielesMethod;
+                    var rowId = rowProgId + '_' + r.baseApn + '_' + r.uatNumber + '_' + r.targetApn + '_' + exactIsoClean;
+                    var progKey = _toChartKey(r.baseApn);
+                    var targetKey = _toChartKey(r.targetApn);
+                    var targetLabel = (r.targetApn >= 101 && r.targetApn <= 112) ? ('H' + (r.targetApn - 100)) : (r.targetName || '');
+                    var isActive = _inlineProgSelected.has(rowId);
+                    var aspSvg = _aspSvgMap[r.uatNumber] || 'Conjunction.svg';
+
+                    var tgtHouseStr = '';
+                    if (_isProgressionChart) {
+                        tgtHouseStr = r.targetHouseNumber ? ('P' + r.targetHouseNumber + (r.targetBirthHouseNumber ? ' / B' + r.targetBirthHouseNumber : '')) : '';
+                    } else {
+                        tgtHouseStr = r.targetHouseNumber ? ('B' + r.targetHouseNumber) : '';
+                    }
+                    var orbVal = Number(r.orbDistance);
+                    var orbColor = orbVal < 1 ? '#27ae60' : orbVal < 3 ? '#e67e22' : '#e74c3c';
+                    html += '<tr class="prog-asp-row' + (isGielesRow ? ' prog-row-gieles' : '') + (isActive ? ' chart-active' : '') + '" title="' + _pbLbl.tipRow + '"' +
+                        ' data-row-id="' + rowId + '" data-prog-urd-id="' + rowProgId + '" data-prog-key="' + progKey + '" data-prog-name="' + (r.baseName || '') + '"' +
+                        ' data-target-key="' + targetKey + '" data-target-name="' + targetLabel + '" data-uat="' + r.uatNumber + '"' +
+                        ' data-aspect-name="' + (r.aspectName || '') + '" data-exact-iso="' + exactIsoClean + '" data-exact-disp="' + exactDisp + '"' +
+                        ' data-orb="' + orbVal.toFixed(2) + '">' +
+                        '<td data-val="' + r.baseApn + '">' + (isGielesRow ? '<span class="text-danger fw-bold me-1">G</span>' : '') + '<img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/' + r.baseApn + '.svg" width="16" height="16" style="vertical-align:middle" title="' + (r.baseName || '') + '">' + (r.direction === 'R' ? '<span class="text-danger fw-bold ms-1">&#8478;</span>' : '') + '</td>' +
+                        '<td class="text-end" style="font-weight:700;color:#222;font-size:9px;" data-val="' + (r.baseHouseNumber || 0) + '">' + (r.baseHouseNumber > 0 ? ('P' + r.baseHouseNumber + (r.baseBirthHouseNumber ? '/B' + r.baseBirthHouseNumber : '')) : '') + '</td>' +
+                        '<td class="text-center" data-val="' + r.baseSignNumber + '"><img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/' + r.baseSignNumber + '.svg" width="15" height="15" style="vertical-align:middle"></td>' +
+                        '<td data-val="' + (r.baseCoordinate || '') + '">' + (r.baseCoordinate || '') + '</td>' +
+                        '<td class="text-center" data-val="' + r.uatNumber + '"><img src="/IMAGE/HOROSCOPE/ASPECTS/' + aspSvg + '" width="15" height="15" style="vertical-align:middle" title="' + (r.aspectName || '') + '"></td>' +
+                        '<td data-val="' + r.targetApn + '">' + (r.targetApn <= 15 ? '<img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/' + r.targetApn + '.svg" width="16" height="16" style="vertical-align:middle" title="' + targetLabel + '">' : ('<strong>' + targetLabel + '</strong>')) + '</td>' +
+                        '<td class="text-end" style="font-weight:700;color:#222;font-size:9px;" data-val="' + (r.targetHouseNumber ?? 999) + '">' + tgtHouseStr + '</td>' +
+                        '<td class="text-center" data-val="' + r.targetSignNumber + '"><img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/' + r.targetSignNumber + '.svg" width="15" height="15" style="vertical-align:middle"></td>' +
+                        '<td data-val="' + (r.targetCoordinate || '') + '">' + (r.targetCoordinate || '') + '</td>' +
+                        '<td class="text-end" style="font-size:9px;font-weight:bold;color:' + orbColor + ';" data-val="' + orbVal.toFixed(4) + '">' + orbVal.toFixed(2) + '&deg;</td>' +
+                        '<td class="text-end fw-semibold" style="font-size:9.5px;" data-val="' + exactSort + '" title="' + exactDisp + '">' + exactShort + '</td>' +
+                        '</tr>';
+                });
+                html += '</tbody></table>';
+            }
+            html += '</div>';
+        });
+        body.innerHTML = html;
+        _applyInlineAspProgFilter();
+
+        // Bind sortable headers
+        body.querySelectorAll('.prog-asp-table thead th.sortable').forEach(function(th) {
+            th.addEventListener('click', function() {
+                var colIdx = parseInt(th.dataset.col, 10);
+                var type = th.dataset.type || 'text';
+                var asc = th.dataset.dir !== 'asc';
+                var table = th.closest('table');
+                table.querySelectorAll('thead th.sortable').forEach(function(h) { h.dataset.dir = ''; });
+                th.dataset.dir = asc ? 'asc' : 'desc';
+                var tbody = table.querySelector('tbody');
+                var rows = Array.from(tbody.querySelectorAll('tr'));
+                rows.sort(function(a, b) {
+                    var av = a.children[colIdx]?.dataset.val ?? '';
+                    var bv = b.children[colIdx]?.dataset.val ?? '';
+                    var cmp = (type === 'num') ? ((parseFloat(av) || 0) - (parseFloat(bv) || 0)) : av.localeCompare(bv);
+                    return asc ? cmp : -cmp;
+                });
+                rows.forEach(function(r) { tbody.appendChild(r); });
+            });
+        });
+
+        // Bind clickable rows
+        body.querySelectorAll('tr.prog-asp-row').forEach(function(tr) {
+            tr.addEventListener('click', function() {
+                var id = tr.dataset.rowId;
+                if (!id) return;
+                if (_inlineProgSelected.has(id)) {
+                    _inlineProgSelected.delete(id);
+                    tr.classList.remove('chart-active');
+                    _broadcastInlineProgSelection(undefined);
+                } else {
+                    var item = {
+                        id: id,
+                        progUrdId: parseInt(tr.dataset.progUrdId || '0', 10) || _activeProgUrdId,
+                        progKey: tr.dataset.progKey || '',
+                        progName: tr.dataset.progName || '',
+                        targetKey: tr.dataset.targetKey || '',
+                        targetName: tr.dataset.targetName || '',
+                        uatNumber: parseInt(tr.dataset.uat || '1', 10),
+                        aspectName: tr.dataset.aspectName || '',
+                        exactIso: tr.dataset.exactIso || '',
+                        exactDate: tr.dataset.exactDisp || '',
+                        orb: tr.dataset.orb || ''
+                    };
+                    _inlineProgSelected.set(id, item);
+                    tr.classList.add('chart-active');
+                    _broadcastInlineProgSelection(item.exactIso || '');
+                }
+            });
+        });
+    }
+
+    async function _loadInlineProgAspects() {
+        var birthUrdId = parseInt(document.getElementById('radixSelect')?.value || '@(Model.CurrentRadix?.URD_ID ?? 0)', 10);
+        var pId = _isProgressionChart ? _standaloneProgUrdId : _activeProgUrdId;
+        if (!pId || (!_isProgressionChart && !birthUrdId)) return;
+        var key = (_isProgressionChart ? 'Y_' : 'B_') + pId + '_' + birthUrdId + '_' + _inlineProgMode;
+        if (_inlineProgLoadedKey === key) return;
+        var body = document.getElementById('cwProgAspectsBody');
+        if (body) body.innerHTML = '<div class="p-2 text-muted small">' + _pbLbl.loading + '</div>';
+        try {
+            var url = _isProgressionChart
+                ? ('/HOROSCOPE/Chart_Wrapper?handler=ProgressionYearAspects&progUrdId=' + pId + '&mode=' + _inlineProgMode)
+                : ('/HOROSCOPE/Chart_Wrapper?handler=ProgressionBirthAspects&progUrdId=' + pId + '&birthUrdId=' + birthUrdId + '&mode=' + _inlineProgMode);
+            var resp = await fetch(url);
+            if (!resp.ok) {
+                if (body) body.innerHTML = '<div class="p-2 text-danger small">HTTP ' + resp.status + '</div>';
+                return;
+            }
+            var json = await resp.json();
+            if (json && json.ok && json.data) {
+                _inlineProgLoadedKey = key;
+                _renderInlineProgTables(json.data);
+            } else {
+                if (body) body.innerHTML = '<div class="p-2 text-warning small">' + _pbLbl.noProgData + '</div>';
+            }
+        } catch (err) {
+            if (body) body.innerHTML = '<div class="p-2 text-danger small">' + err.message + '</div>';
+        }
+    }
+
+    document.getElementById('cwProgModeYear')?.addEventListener('click', function() {
+        if (_inlineProgMode === 'year') return;
+        _inlineProgMode = 'year';
+        this.className = 'btn btn-xs btn-primary py-0 px-2';
+        document.getElementById('cwProgModeBday').className = 'btn btn-xs btn-outline-primary py-0 px-2';
+        _loadInlineProgAspects();
+    });
+    document.getElementById('cwProgModeBday')?.addEventListener('click', function() {
+        if (_inlineProgMode === 'birthday') return;
+        _inlineProgMode = 'birthday';
+        this.className = 'btn btn-xs btn-primary py-0 px-2';
+        document.getElementById('cwProgModeYear').className = 'btn btn-xs btn-outline-primary py-0 px-2';
+        _loadInlineProgAspects();
+    });
+    document.getElementById('cwProgClearBtn')?.addEventListener('click', function() {
+        _inlineProgSelected.clear();
+        document.querySelectorAll('#cwProgAspectsBody tr.prog-asp-row.chart-active').forEach(function(tr) { tr.classList.remove('chart-active'); });
+        _broadcastInlineProgSelection('');
+    });
+    if (_biWheelChan) {
+        _biWheelChan.addEventListener('message', function(ev) {
+            var msg = ev.data;
+            if (!msg) return;
+            if (msg.type === 'clearFromChart') {
+                _inlineProgSelected.clear();
+                document.querySelectorAll('#cwProgAspectsBody tr.prog-asp-row.chart-active').forEach(function(tr) { tr.classList.remove('chart-active'); });
+                var clearBtn = document.getElementById('cwProgClearBtn');
+                if (clearBtn) clearBtn.classList.add('d-none');
+            }
+        });
+    }
+
+    if (_isProgressionChart && _standaloneProgUrdId > 0) {
+        fetch('/HOROSCOPE/Chart_v5?handler=ProgressionSnapshot&progUrdId=' + _standaloneProgUrdId + '&lng=' + _currentLng)
+            .then(function(r) { return r.ok ? r.json() : null; })
+            .then(function(snap) {
+                if (snap && snap.cusps) {
+                    _lastProgChartData = snap;
+                    var sec = document.getElementById('cwProgSection');
+                    var rp = document.getElementById('cwRightPanel');
+                    var rGrp = document.getElementById('cwRightProgFilterGroup');
+                    if (rp) rp.style.display = 'block';
+                    if (sec) sec.style.display = 'block';
+                    if (rGrp) rGrp.classList.toggle('d-none', !snap.companion);
+                    _renderRightProgTables();
+                }
+            }).catch(function() {});
+        _loadInlineProgAspects();
+    }
+
+    document.getElementById('aspectToggle').addEventListener('click', function () {
+        _toggleAspectPanel();
     });
 
     document.getElementById('planetsHousesToggle')?.addEventListener('click', function () {
@@ -1317,12 +1925,7 @@
         window.top.addEventListener('beforeunload', _closeChildPopups);
     }
     document.getElementById('aspectClose').addEventListener('click', function () {
-        document.getElementById('aspectPopup').style.display='none';
-        var btnEl = document.getElementById('aspectToggle');
-        if (btnEl) {
-            btnEl.classList.remove('btn-warning');
-            btnEl.classList.add('btn-outline-secondary');
-        }
+        _toggleAspectPanel(false);
     });
 
     document.getElementById('aspectLinesToggle')?.addEventListener('click', function () {
@@ -1360,22 +1963,6 @@
         document.querySelectorAll('.asp-type-chk').forEach(function (chk) { chk.checked = false; });
         sendAspectTypeFilter();
     });
-
-    // draggable aspect popup
-    (function () {
-        var popup=document.getElementById('aspectPopup'), handle=popup.querySelector('div');
-        var drag=false, ox=0, oy=0;
-        handle.style.cursor='grab';
-        handle.addEventListener('mousedown', function(e) {
-            drag=true; ox=e.clientX-popup.getBoundingClientRect().left; oy=e.clientY-popup.getBoundingClientRect().top;
-            handle.style.cursor='grabbing'; e.preventDefault();
-        });
-        document.addEventListener('mousemove', function(e) {
-            if (!drag) return;
-            popup.style.left=(e.clientX-ox)+'px'; popup.style.top=(e.clientY-oy)+'px'; popup.style.right='auto';
-        });
-        document.addEventListener('mouseup', function() { drag=false; handle.style.cursor='grab'; });
-    }());
 
     // ── alle planeten button ──────────────────────────────────
     document.getElementById('allPlanetsBtn')?.addEventListener('click', function () {

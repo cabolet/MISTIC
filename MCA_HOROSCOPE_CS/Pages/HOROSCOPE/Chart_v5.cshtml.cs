@@ -129,7 +129,10 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 }
 
                 RadixData = targetRadix;
-                UserRadixDataService.SetActiveUrdId(HttpContext, targetRadix.URD_ID, targetRadix.URD_HTY_Number);
+                if (RadixData.URD_HTY_Number != 2)
+                {
+                    UserRadixDataService.SetActiveUrdId(HttpContext, targetRadix.URD_ID, targetRadix.URD_HTY_Number);
+                }
 
                 // ✅ Laad alle posities (planeten + huis-cuspen)
                 var allPositions = await LoadAllPositionsAsync(RadixData.URD_ID, RadixData.URD_HTY_Number ?? 1);
@@ -168,8 +171,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 AspectsJson     = await LoadAspectsAsync(RadixData.URD_ID);
                 ValidAspectsJson = await LoadValidAspectsFromDbAsync(RadixData.URD_ID);
 
-                int? effectiveProgUrdId = progUrdId;
-                if ((!effectiveProgUrdId.HasValue || effectiveProgUrdId.Value <= 0) && RadixData.URD_ID > 0)
+                int? effectiveProgUrdId = RadixData.URD_HTY_Number == 2 ? null : progUrdId;
+                if (RadixData.URD_HTY_Number != 2 && (!effectiveProgUrdId.HasValue || effectiveProgUrdId.Value <= 0) && RadixData.URD_ID > 0)
                 {
                     var sessProgs = HttpContext.Session.GetString($"MCA_SelectedProgs_{RadixData.URD_ID}");
                     if (!string.IsNullOrWhiteSpace(sessProgs))
@@ -734,7 +737,9 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                     ISNULL(p.URD_Latitude_Decimal,  b.URD_Latitude_Decimal)  AS LatDec,
                     ISNULL(p.URD_Longitude_Decimal, b.URD_Longitude_Decimal) AS LonDec,
                     ISNULL(p.URD_HouseSystem, ISNULL(b.URD_HouseSystem, 1)) AS HouseSys,
-                    ISNULL(b.URD_BirthDay, p.URD_BirthDay) AS ParentBirthDay
+                    ISNULL(b.URD_BirthDay, p.URD_BirthDay) AS ParentBirthDay,
+                    p.URD_Parent_URD_ID,
+                    LTRIM(RTRIM(CONCAT(ISNULL(b.URD_Name, p.URD_Name), ' ', ISNULL(b.URD_MiddleName, p.URD_MiddleName), ' ', ISNULL(b.URD_LastName, p.URD_LastName)))) AS PersonName
                 FROM [HOR].[tbl_HOR_URD_UserRadixData] p
                 LEFT JOIN [HOR].[tbl_HOR_URD_UserRadixData] b ON b.URD_ID = p.URD_Parent_URD_ID
                 WHERE p.URD_ID = @ProgUrdId;";
@@ -748,6 +753,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             decimal lonDec = 4.3007m;
             int houseSys = 1;
             DateTime parentBirthDay = DateTime.Today;
+            int? parentUrdId = null;
+            string personName = string.Empty;
 
             using (var cmd = new SqlCommand(hdrSql, connection))
             {
@@ -765,6 +772,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 if (!rdr.IsDBNull(6)) lonDec = rdr.GetDecimal(6);
                 if (!rdr.IsDBNull(7)) houseSys = rdr.GetInt32(7);
                 parentBirthDay = rdr.GetDateTime(8);
+                parentUrdId = rdr.IsDBNull(9) ? null : rdr.GetInt32(9);
+                personName = rdr.IsDBNull(10) ? string.Empty : rdr.GetString(10);
             }
 
             if (!MCA_Shared.HELPERS.SecurityHelper.CanAccessRadix(User, ownerUser))
@@ -773,10 +782,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             int safeDay = Math.Min(parentBirthDay.Day, DateTime.DaysInMonth(calcYear, parentBirthDay.Month));
             DateTime birthdayStart = new(calcYear, parentBirthDay.Month, safeDay);
 
-            var planetDict = new Dictionary<string, double[]>();
-            var cusps = new List<double>();
-            DateTime activeTargetDate = birthdayStart;
-
+            DateTime? parsedTargetDate = null;
             if (!string.IsNullOrWhiteSpace(targetDate) &&
                 DateTime.TryParseExact(
                     targetDate.Trim(),
@@ -785,9 +791,94 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                     System.Globalization.DateTimeStyles.None,
                     out var parsedTarget))
             {
-                activeTargetDate = parsedTarget;
+                parsedTargetDate = parsedTarget;
+            }
+            DateTime activeTargetDate = parsedTargetDate ?? birthdayStart;
+
+            var (planetDict, cusps) = await LoadSingleProgPositionsAsync(
+                progUrdId, progDate, progGmt, birthdayStart, calcYear, latDec, lonDec, houseSys, parsedTargetDate, languageNumber);
+
+            object? companionObj = null;
+            if (parentUrdId.HasValue)
+            {
+                const string compSql = @"
+                    SELECT TOP 1 URD_ID, URD_BirthDay, URD_GMT, ISNULL(URD_GielesMethod, 0)
+                    FROM [HOR].[tbl_HOR_URD_UserRadixData]
+                    WHERE URD_Parent_URD_ID = @ParentId
+                      AND URD_HTY_Number = 2
+                      AND URD_CalculateYear = @CalcYear
+                      AND ISNULL(URD_GielesMethod, 0) <> @IsGieles
+                      AND URD_ID <> @ProgUrdId
+                    ORDER BY URD_ID DESC;";
+                int compId = 0;
+                DateTime compDate = progDate;
+                TimeSpan compGmt = progGmt;
+                bool compGieles = !gieles;
+                using (var compCmd = new SqlCommand(compSql, connection))
+                {
+                    compCmd.Parameters.AddWithValue("@ParentId", parentUrdId.Value);
+                    compCmd.Parameters.AddWithValue("@CalcYear", calcYear);
+                    compCmd.Parameters.AddWithValue("@IsGieles", gieles ? 1 : 0);
+                    compCmd.Parameters.AddWithValue("@ProgUrdId", progUrdId);
+                    using var compRdr = await compCmd.ExecuteReaderAsync();
+                    if (await compRdr.ReadAsync())
+                    {
+                        compId = compRdr.GetInt32(0);
+                        compDate = compRdr.GetDateTime(1);
+                        if (!compRdr.IsDBNull(2)) compGmt = compRdr.GetTimeSpan(2);
+                        compGieles = compRdr.GetBoolean(3);
+                    }
+                }
+                if (compId > 0)
+                {
+                    var (compPlanets, compCusps) = await LoadSingleProgPositionsAsync(
+                        compId, compDate, compGmt, birthdayStart, calcYear, latDec, lonDec, houseSys, parsedTargetDate, languageNumber);
+                    companionObj = new
+                    {
+                        progUrdId = compId,
+                        gielesMethod = compGieles,
+                        planets = compPlanets,
+                        cusps = compCusps
+                    };
+                }
+            }
+
+            return new
+            {
+                progUrdId,
+                personName,
+                calculateYear = calcYear,
+                gielesMethod = gieles,
+                defaultDate = birthdayStart.ToString("yyyy-MM-ddTHH:mm:ss"),
+                targetDate = activeTargetDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                displayDate = activeTargetDate.TimeOfDay == TimeSpan.Zero
+                    ? activeTargetDate.ToString("dd-MM-yyyy")
+                    : activeTargetDate.ToString("dd-MM-yyyy HH:mm"),
+                planets = planetDict,
+                cusps,
+                companion = companionObj
+            };
+        }
+
+        private async Task<(Dictionary<string, double[]> Planets, List<double> Cusps)> LoadSingleProgPositionsAsync(
+            int urdId,
+            DateTime progDate,
+            TimeSpan progGmt,
+            DateTime birthdayStart,
+            int calcYear,
+            decimal latDec,
+            decimal lonDec,
+            int houseSys,
+            DateTime? parsedTargetDate,
+            int languageNumber)
+        {
+            var planetDict = new Dictionary<string, double[]>();
+            var cusps = new List<double>();
+
+            if (parsedTargetDate.HasValue)
+            {
                 double daysInYear = DateTime.IsLeapYear(calcYear) ? 366.0 : 365.0;
-                double daysOffset = (activeTargetDate - birthdayStart).TotalDays;
+                double daysOffset = (parsedTargetDate.Value - birthdayStart).TotalDays;
                 DateTime targetEphemerisUtc = progDate.Date.Add(progGmt).AddDays(daysOffset / daysInYear);
 
                 var radixCalc = await _radixService.CalculateRadixAsync(new RadixRequest
@@ -825,7 +916,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             }
             else
             {
-                var allPositions = await LoadAllPositionsAsync(progUrdId, 2);
+                var allPositions = await LoadAllPositionsAsync(urdId, 2);
                 foreach (var pos in allPositions.Where(p => p.APN <= 15))
                 {
                     if (AstroChartNames.TryGetValue(pos.APN, out var chartName))
@@ -848,19 +939,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             if (cusps.Count == 0)
                 cusps = Enumerable.Range(0, 12).Select(i => (double)(i * 30)).ToList();
 
-            return new
-            {
-                progUrdId,
-                calculateYear = calcYear,
-                gielesMethod = gieles,
-                defaultDate = birthdayStart.ToString("yyyy-MM-ddTHH:mm:ss"),
-                targetDate = activeTargetDate.ToString("yyyy-MM-ddTHH:mm:ss"),
-                displayDate = activeTargetDate.TimeOfDay == TimeSpan.Zero
-                    ? activeTargetDate.ToString("dd-MM-yyyy")
-                    : activeTargetDate.ToString("dd-MM-yyyy HH:mm"),
-                planets = planetDict,
-                cusps
-            };
+            return (planetDict, cusps);
         }
     }
 }

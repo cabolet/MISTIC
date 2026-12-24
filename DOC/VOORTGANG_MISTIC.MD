@@ -72,3 +72,7 @@
 ### 2. Versiebeheer in Footer & Deploy (`v01.01.005`)
 - `build_version.txt` en MSBuild-target `IncrementBuildVersion` (`MCA_Shared.csproj`) ingericht zodat het versienummer + buildtijd (`vXX.YY.ZZZ (dd-MM-yyyy HH:mm:ss)`) altijd zichtbaar is in `_Global_Layout.cshtml`.
 - Release-publish (`v01.01.005`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en klaargezet op `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle` voor `Deploy-MCA-ASTRO.ps1`.
+
+### 3. Bi-Wheel, Exact-Date Progressions & Progress Chart Deploy (`v01.01.026`)
+- Bi-Wheel (`Chart_v5.cshtml`, `Chart_Wrapper.cshtml`), `1-1 + G` / `1-1` / `G` toggles, `Jan–Dec` / `Bday–Bday` toggles, `P<H> / B<H>` huizennotatie, exacte 3-punts kwadratische Swiss Ephemeris aspectdatums (`ProgressionAspectService.cs`), standalone `Progress Chart` (`Horoscope.cshtml`), verstelbaar aspectenpaneel (`#cwLeftResizer`) en LCM seeds `48..54` (`LCM_MISTIC`) afgerond.
+- Release-publish (`v01.01.026`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en gespiegeld naar `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle` voor `Deploy-MCA-ASTRO.ps1`.

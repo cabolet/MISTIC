@@ -11,6 +11,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
     public class Chart_WrapperModel : PageModel
     {
         private readonly UserRadixDataService _userRadixDataService;
+        private readonly ProgressionAspectService _progressionAspectService;
         private readonly MCA_Shared.Services.LcmService _lcmService;
         private readonly ILogger<Chart_WrapperModel> _logger;
         private readonly string _connectionString;
@@ -18,6 +19,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public Dictionary<(int CardId, int LabelNumber), string> LcmLabels { get; set; } = new();
         public Dictionary<(int CardId, int LabelNumber), string> PopupLabels { get; set; } = new();
         public Dictionary<(int CardId, int LabelNumber), string> ChartLabels { get; set; } = new();
+        public Dictionary<(int CardId, int LabelNumber), string> ProgBirthLabels { get; set; } = new();
+        public Dictionary<(int CardId, int LabelNumber), string> ProgCalcLabels { get; set; } = new();
         public List<UserRadixData> SavedRadixList { get; set; } = new();
         public UserRadixData? CurrentRadix { get; set; }
         public string CurrentHouseSystemName { get; set; } = string.Empty;
@@ -37,13 +40,18 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public string SavedPlanetTipPositionsJson  { get; set; } = "null";
         public int LanguageNumber { get; set; } = 1;
         public int? ProgUrdId { get; set; }
+        public bool IsProgressionChart { get; set; }
+        public string ProgressionBannerText { get; set; } = string.Empty;
+        public string ProgressionPersonName { get; set; } = string.Empty;
 
         public Chart_WrapperModel(UserRadixDataService userRadixDataService,
+                                   ProgressionAspectService progressionAspectService,
                                    MCA_Shared.Services.LcmService lcmService,
                                    ILogger<Chart_WrapperModel> logger,
                                    IConfiguration configuration)
         {
             _userRadixDataService = userRadixDataService;
+            _progressionAspectService = progressionAspectService;
             _lcmService = lcmService;
             _logger = logger;
             _connectionString = ConnectionHelper.GetHoroscopeConnectionString(configuration, logger)
@@ -59,6 +67,12 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public string GetChartLabel(int cardId, int labelNumber)
             => MCA_Shared.Services.LcmService.GetLabel(ChartLabels, cardId, labelNumber);
 
+        public string GetProgBirthLabel(int cardId, int labelNumber)
+            => MCA_Shared.Services.LcmService.GetLabel(ProgBirthLabels, cardId, labelNumber);
+
+        public string GetProgCalcLabel(int cardId, int labelNumber)
+            => MCA_Shared.Services.LcmService.GetLabel(ProgCalcLabels, cardId, labelNumber);
+
         private int ResolveLanguageId()
             => MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
 
@@ -69,6 +83,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 5, LanguageNumber);
             PopupLabels = await _lcmService.GetLabelsForFormAsync(1, 5002, LanguageNumber);
             ChartLabels = await _lcmService.GetLabelsForFormAsync(1, 5001, LanguageNumber);
+            ProgBirthLabels = await _lcmService.GetLabelsForFormAsync(1, 6, LanguageNumber);
+            ProgCalcLabels = await _lcmService.GetLabelsForFormAsync(1, 7, LanguageNumber);
 
             var userName = User.Identity?.Name;
             if (string.IsNullOrEmpty(userName)) return;
@@ -84,19 +100,28 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
 
             if (CurrentRadix != null)
             {
-                UserRadixDataService.SetActiveUrdId(HttpContext, CurrentRadix.URD_ID, CurrentRadix.URD_HTY_Number);
-                SavedProgressions = await LoadSavedProgressionsAsync(CurrentRadix.URD_ID);
-
-                if (!ProgUrdId.HasValue || ProgUrdId.Value <= 0)
+                IsProgressionChart = (CurrentRadix.URD_HTY_Number == 2);
+                if (IsProgressionChart)
                 {
-                    var sessProgs = HttpContext.Session.GetString($"MCA_SelectedProgs_{CurrentRadix.URD_ID}");
-                    if (!string.IsNullOrWhiteSpace(sessProgs))
+                    ProgUrdId = null;
+                    await LoadProgressionBannerAsync(CurrentRadix);
+                }
+                else
+                {
+                    UserRadixDataService.SetActiveUrdId(HttpContext, CurrentRadix.URD_ID, CurrentRadix.URD_HTY_Number);
+                    SavedProgressions = await LoadSavedProgressionsAsync(CurrentRadix.URD_ID);
+
+                    if (!ProgUrdId.HasValue || ProgUrdId.Value <= 0)
                     {
-                        var firstId = sessProgs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(s => int.TryParse(s, out int id) ? id : 0)
-                            .FirstOrDefault(id => id > 0);
-                        if (firstId > 0 && SavedProgressions.Any(p => p.UrdId == firstId))
-                            ProgUrdId = firstId;
+                        var sessProgs = HttpContext.Session.GetString($"MCA_SelectedProgs_{CurrentRadix.URD_ID}");
+                        if (!string.IsNullOrWhiteSpace(sessProgs))
+                        {
+                            var firstId = sessProgs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                .Select(s => int.TryParse(s, out int id) ? id : 0)
+                                .FirstOrDefault(id => id > 0);
+                            if (firstId > 0 && SavedProgressions.Any(p => p.UrdId == firstId))
+                                ProgUrdId = firstId;
+                        }
                     }
                 }
             }
@@ -299,6 +324,34 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             return new JsonResult(new { success = true, wheelMode = mode });
         }
 
+        public async Task<IActionResult> OnGetProgressionBirthAspectsAsync(int progUrdId, int birthUrdId, string mode = "year")
+        {
+            if (progUrdId <= 0 || birthUrdId <= 0)
+                return new JsonResult(new { ok = false });
+
+            int lngId = ResolveLanguageId();
+            string winMode = string.Equals(mode, "birthday", StringComparison.OrdinalIgnoreCase) ? "birthday" : "year";
+            var data = await _progressionAspectService.GetProgressionBirthWithCompanionAsync(progUrdId, birthUrdId, lngId, winMode);
+            if (data == null)
+                return new JsonResult(new { ok = false });
+
+            return new JsonResult(new { ok = true, windowMode = winMode, data });
+        }
+
+        public async Task<IActionResult> OnGetProgressionYearAspectsAsync(int progUrdId, string mode = "year")
+        {
+            if (progUrdId <= 0)
+                return new JsonResult(new { ok = false });
+
+            int lngId = ResolveLanguageId();
+            string winMode = string.Equals(mode, "birthday", StringComparison.OrdinalIgnoreCase) ? "birthday" : "year";
+            var data = await _progressionAspectService.GetProgressionYearWithCompanionAsync(progUrdId, lngId, winMode);
+            if (data == null)
+                return new JsonResult(new { ok = false });
+
+            return new JsonResult(new { ok = true, windowMode = winMode, data });
+        }
+
         private async Task<List<SavedProgOption>> LoadSavedProgressionsAsync(int parentUrdId)
         {
             var list = new List<SavedProgOption>();
@@ -331,6 +384,41 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 _logger.LogWarning(ex, "Could not load saved progressions for URD_ID {UrdId}", parentUrdId);
             }
             return list;
+        }
+
+        private async Task LoadProgressionBannerAsync(UserRadixData progRadix)
+        {
+            try
+            {
+                using var conn = new SqlConnection(_connectionString);
+                await conn.OpenAsync();
+                const string sql = @"
+                    SELECT
+                        p.URD_CalculateYear,
+                        ISNULL(p.URD_GielesMethod, 0),
+                        LTRIM(RTRIM(CONCAT(ISNULL(b.URD_Name, p.URD_Name), ' ', ISNULL(b.URD_MiddleName, p.URD_MiddleName), ' ', ISNULL(b.URD_LastName, p.URD_LastName)))) AS PersonName
+                    FROM [HOR].[tbl_HOR_URD_UserRadixData] p
+                    LEFT JOIN [HOR].[tbl_HOR_URD_UserRadixData] b ON b.URD_ID = p.URD_Parent_URD_ID
+                    WHERE p.URD_ID = @ProgUrdId;";
+                using var cmd = new SqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@ProgUrdId", progRadix.URD_ID);
+                using var rdr = await cmd.ExecuteReaderAsync();
+                if (await rdr.ReadAsync())
+                {
+                    int calcYear = rdr.IsDBNull(0) ? progRadix.URD_BirthDay.Year : rdr.GetInt32(0);
+                    bool gieles = !rdr.IsDBNull(1) && rdr.GetBoolean(1);
+                    string pName = rdr.IsDBNull(2) ? string.Empty : rdr.GetString(2).Trim();
+                    ProgressionPersonName = pName;
+                    string gmtStr = progRadix.URD_GMT?.ToString(@"hh\:mm\:ss") ?? "12:00:00";
+                    string prefix = GetChartLabel(19, 5);
+                    string namePart = string.IsNullOrWhiteSpace(pName) ? string.Empty : $"{pName} — ";
+                    ProgressionBannerText = $"{prefix}: {namePart}{calcYear} ({progRadix.URD_BirthDay:dd-MM-yyyy} {gmtStr} GMT){(gieles ? " [G]" : "")}";
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not load progression banner for URD_ID {UrdId}", progRadix.URD_ID);
+            }
         }
     }
 

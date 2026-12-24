@@ -96,6 +96,9 @@
             cursor: pointer;
             transition: background-color 0.12s ease;
         }
+        .prog-asp-row.prog-row-gieles {
+            background-color: rgba(220, 38, 38, 0.075);
+        }
         .prog-asp-row:hover {
             background-color: rgba(124, 58, 237, 0.08);
         }
@@ -120,12 +123,24 @@ else
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
         <div class="fw-bold fs-6">
             @Model.GetLabel(22, 32) &mdash; @Model.PopupData.PersonName (@Model.GetProgLabel(21, 19): @Model.PopupData.Age) &mdash; @Model.PopupData.CalculateYear (@Model.PopupData.CalculatedDate.ToString("dd-MM-yyyy") @Model.PopupData.CalculatedTimeGmt)
-            @if (Model.PopupData.GielesMethod)
+            @if (Model.PopupData.HasCombinedGielesAndStandard)
+            {
+                <span class="ms-1">(1-1 + <span class="text-danger fw-bold">G</span>)</span>
+            }
+            else if (Model.PopupData.GielesMethod)
             {
                 <span class="text-danger fw-bold ms-1">G</span>
             }
         </div>
         <div class="d-flex align-items-center gap-2">
+            @if (Model.PopupData.HasCombinedGielesAndStandard)
+            {
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-primary fw-semibold pb-filter-btn" data-mode="both">@Model.GetLabel(22, 49)</button>
+                    <button type="button" class="btn btn-outline-primary pb-filter-btn" data-mode="std">@Model.GetLabel(22, 50)</button>
+                    <button type="button" class="btn btn-outline-danger pb-filter-btn" data-mode="gieles">@Model.GetLabel(22, 51)</button>
+                </div>
+            }
             <div class="btn-group btn-group-sm" role="group">
                 <a href="/HOROSCOPE/ProgressionBirthPopup?progUrdId=@Model.PopupData.ProgUrdId&birthUrdId=@Model.PopupData.BirthUrdId&mode=year"
                    class="btn @(Model.WindowMode == "year" ? "btn-primary fw-semibold" : "btn-outline-primary")">
@@ -171,7 +186,7 @@ else
                             <th class="sortable text-end" data-col="6" data-type="num">H<span class="sort-ind">&#8645;</span></th>
                             <th class="sortable text-center" data-col="7" data-type="num">&#9800;<span class="sort-ind">&#8645;</span></th>
                             <th class="sortable" data-col="8" data-type="text">&deg;<span class="sort-ind">&#8645;</span></th>
-                            <th class="text-end">@Model.GetLabel(22, 41)</th>
+                            <th class="sortable text-end" data-col="9" data-type="num">@Model.GetLabel(22, 41)<span class="sort-ind">&#8645;</span></th>
                             <th class="sortable text-end" data-col="10" data-type="text">@Model.GetLabel(22, 40)<span class="sort-ind">&#8645;</span></th>
                         </tr>
                     </thead>
@@ -181,13 +196,14 @@ else
                             string exactIso = r.ExactFullDate?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "9999-12-31";
                             string exactIsoClean = r.ExactFullDate?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "";
                             string exactDisp = r.ExactFullDate?.ToString("dd-MM-yyyy HH:mm") ?? "";
-                            string rowId = $"{r.BaseApn}_{r.UatNumber}_{r.TargetApn}_{exactIsoClean}";
+                            string rowId = $"{r.ProgUrdId}_{r.BaseApn}_{r.UatNumber}_{r.TargetApn}_{exactIsoClean}";
                             string progKey = GetChartKey(r.BaseApn);
                             string targetKey = GetChartKey(r.TargetApn);
                             string targetLabel = r.TargetApn >= 101 && r.TargetApn <= 112 ? $"H{r.TargetApn - 100}" : r.TargetName;
-                            <tr class="prog-asp-row"
+                            <tr class="prog-asp-row @(r.GielesMethod ? "prog-row-gieles" : "")"
                                 title="@Model.GetLabel(22, 47)"
                                 data-row-id="@rowId"
+                                data-prog-urd-id="@r.ProgUrdId"
                                 data-prog-key="@progKey"
                                 data-prog-name="@r.BaseName"
                                 data-target-key="@targetKey"
@@ -198,6 +214,10 @@ else
                                 data-exact-disp="@exactDisp"
                                 data-orb="@r.OrbDistance.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">
                                 <td data-val="@r.BaseApn">
+                                    @if (r.GielesMethod)
+                                    {
+                                        <span class="text-danger fw-bold me-1">G</span>
+                                    }
                                     <img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/@(r.BaseApn).svg" class="astro-icon-xs me-1" title="@r.BaseName" alt="@r.BaseName" />
                                     <span>@r.BaseName</span>
                                     @if (r.Direction == "R")
@@ -205,7 +225,7 @@ else
                                         <span class="text-danger fw-bold ms-1">&#8478;</span>
                                     }
                                 </td>
-                                <td class="text-end text-muted" data-val="@r.BaseHouseNumber">@(r.BaseHouseNumber > 0 ? r.BaseHouseNumber.ToString() : string.Empty)</td>
+                                <td class="text-end text-muted" data-val="@r.BaseHouseNumber">@(r.BaseHouseNumber > 0 ? $"P{r.BaseHouseNumber}{(r.BaseBirthHouseNumber > 0 ? $" / B{r.BaseBirthHouseNumber}" : "")}" : string.Empty)</td>
                                 <td class="text-center" data-val="@r.BaseSignNumber">
                                     <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(r.BaseSignNumber).svg" class="astro-icon-xs" title="@r.BaseSignName" alt="@r.BaseSignName" />
                                 </td>
@@ -220,12 +240,12 @@ else
                                     }
                                     <span>@(r.TargetApn >= 101 && r.TargetApn <= 112 ? $"H{r.TargetApn - 100}" : r.TargetName)</span>
                                 </td>
-                                <td class="text-end text-muted" data-val="@(r.TargetHouseNumber ?? 999)">@(r.TargetHouseNumber.HasValue ? r.TargetHouseNumber.Value.ToString() : string.Empty)</td>
+                                <td class="text-end text-muted" data-val="@(r.TargetHouseNumber ?? 999)">@(r.TargetHouseNumber.HasValue ? $"B{r.TargetHouseNumber.Value}" : string.Empty)</td>
                                 <td class="text-center" data-val="@r.TargetSignNumber">
                                     <img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/@(r.TargetSignNumber).svg" class="astro-icon-xs" title="@r.TargetSignName" alt="@r.TargetSignName" />
                                 </td>
                                 <td data-val="@r.TargetCoordinate">@r.TargetCoordinate</td>
-                                <td class="text-end">@r.OrbDistance.ToString("0.00")&deg;</td>
+                                <td class="text-end" data-val="@r.OrbDistance.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture)">@r.OrbDistance.ToString("0.00")&deg;</td>
                                 <td class="text-end fw-semibold" data-val="@exactIso" title="@exactDisp">@(r.ExactFullDate?.ToString("dd-MM-yyyy") ?? "-")</td>
                             </tr>
                         }
@@ -285,17 +305,25 @@ else
             if (!channel || !birthUrdId) return;
 
             let targetDate = preferredDate;
+            let targetProgId = progUrdId;
+            const items = Array.from(selectedRows.values());
             if (targetDate === undefined) {
-                const items = Array.from(selectedRows.values());
-                targetDate = items.length > 0 ? (items[items.length - 1].exactIso || '') : '';
+                if (items.length > 0) {
+                    targetDate = items[items.length - 1].exactIso || '';
+                    targetProgId = items[items.length - 1].progUrdId || progUrdId;
+                } else {
+                    targetDate = '';
+                }
+            } else if (items.length > 0) {
+                targetProgId = items[items.length - 1].progUrdId || progUrdId;
             }
 
             channel.postMessage({
                 type: 'setProgAspects',
                 birthUrdId: birthUrdId,
-                progUrdId: progUrdId,
+                progUrdId: targetProgId,
                 targetDate: targetDate,
-                aspects: Array.from(selectedRows.values())
+                aspects: items
             });
         }
 
@@ -311,6 +339,7 @@ else
                 } else {
                     const item = {
                         id: id,
+                        progUrdId: parseInt(tr.dataset.progUrdId || '0', 10) || progUrdId,
                         progKey: tr.dataset.progKey || '',
                         progName: tr.dataset.progName || '',
                         targetKey: tr.dataset.targetKey || '',
@@ -346,6 +375,30 @@ else
                 }
             });
         }
+
+        document.querySelectorAll('.pb-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.mode || 'both';
+                document.querySelectorAll('.pb-filter-btn').forEach(b => {
+                    const active = (b === btn);
+                    const isG = b.dataset.mode === 'gieles';
+                    b.className = 'btn pb-filter-btn ' + (active ? (isG ? 'btn-danger fw-semibold' : 'btn-primary fw-semibold') : (isG ? 'btn-outline-danger' : 'btn-outline-primary'));
+                });
+                document.querySelectorAll('.prog-cat-card').forEach(card => {
+                    let visCount = 0;
+                    card.querySelectorAll('tbody tr.prog-asp-row').forEach(tr => {
+                        const isG = tr.classList.contains('prog-row-gieles');
+                        const show = (mode === 'both') || (mode === 'gieles' && isG) || (mode === 'std' && !isG);
+                        tr.style.display = show ? '' : 'none';
+                        if (show) visCount++;
+                    });
+                    const hdr = card.querySelector('.prog-cat-header');
+                    if (hdr) {
+                        hdr.textContent = hdr.textContent.replace(/\(\d+\)$/, '(' + visCount + ')');
+                    }
+                });
+            });
+        });
     })();
 </script>
 </body>

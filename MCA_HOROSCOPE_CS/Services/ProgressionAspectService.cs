@@ -28,18 +28,22 @@ namespace MCA_HOROSCOPE_CS.Services
         public sealed class ProgressionAspectRow
         {
             public byte Category { get; init; }
+            public int ProgUrdId { get; init; }
+            public bool GielesMethod { get; init; }
             public int BaseApn { get; init; }
             public string BaseName { get; init; } = string.Empty;
             public int BaseSignNumber { get; init; }
             public string BaseSignName { get; init; } = string.Empty;
             public string BaseCoordinate { get; init; } = string.Empty;
             public int BaseHouseNumber { get; init; }
+            public int BaseBirthHouseNumber { get; init; }
             public int TargetApn { get; init; }
             public string TargetName { get; init; } = string.Empty;
             public int TargetSignNumber { get; init; }
             public string TargetSignName { get; init; } = string.Empty;
             public string TargetCoordinate { get; init; } = string.Empty;
             public int? TargetHouseNumber { get; init; }
+            public int? TargetBirthHouseNumber { get; init; }
             public int UatNumber { get; init; }
             public string AspectSymbol { get; init; } = string.Empty;
             public string AspectName { get; init; } = string.Empty;
@@ -51,6 +55,15 @@ namespace MCA_HOROSCOPE_CS.Services
             public DateTime? ExactFullDate { get; init; }
         }
 
+        public sealed class PairExactDateInfo
+        {
+            public int BaseApn { get; init; }
+            public int TargetApn { get; init; }
+            public int UatNumber { get; init; }
+            public DateTime ExactFullDate { get; init; }
+            public bool GielesMethod { get; init; }
+        }
+
         public sealed class ProgressionPopupData
         {
             public int ProgUrdId { get; init; }
@@ -60,10 +73,12 @@ namespace MCA_HOROSCOPE_CS.Services
             public DateTime CalculatedDate { get; init; }
             public string CalculatedTimeGmt { get; init; } = string.Empty;
             public bool GielesMethod { get; init; }
+            public bool HasCombinedGielesAndStandard { get; init; }
             public string PersonName { get; init; } = string.Empty;
             public List<ProgressionAspectRow> Cat1FullThisYear { get; init; } = new();
             public List<ProgressionAspectRow> Cat2Emerging3To5Years { get; init; } = new();
             public List<ProgressionAspectRow> Cat3SlowPlanets { get; init; } = new();
+            public List<PairExactDateInfo> AllPairExactDates { get; init; } = new();
         }
 
         private sealed record UhpPosition(
@@ -144,8 +159,11 @@ namespace MCA_HOROSCOPE_CS.Services
             DateTime emergingEnd = isBirthdayMode ? birthdayStart.AddYears(5) : windowEnd.AddYears(4);
 
             // 2. Load progression positions (HTY = 2) and birth positions (HTY = 1)
-            var progPositions = await LoadPositionsAsync(conn, progUrdId, 2, languageId, includeHouses: false);
-            var birthPositions = await LoadPositionsAsync(conn, birthUrdId, 1, languageId, includeHouses: true);
+            var progCusps = await LoadCuspsAsync(conn, progUrdId);
+            var birthCusps = await LoadCuspsAsync(conn, birthUrdId);
+            var signNames = await LoadSignNamesAsync(conn, languageId);
+            var progPositions = await LoadPositionsAsync(conn, progUrdId, 2, languageId, includeHouses: false, progCusps);
+            var birthPositions = await LoadPositionsAsync(conn, birthUrdId, 1, languageId, includeHouses: true, birthCusps);
 
             // 3. Load all active aspect types (major + minor)
             var aspectDefs = await LoadAspectDefsAsync(conn, birthUrdId, languageId);
@@ -211,6 +229,8 @@ namespace MCA_HOROSCOPE_CS.Services
                         double daysOffset = yearsToExact * daysInYear;
 
                         // Refine in-memory using 3-point quadratic Swiss Ephemeris curve (0 DB calls per aspect)
+                        double u = yearsToExact;
+                        double exactLon = Normalize360((double)pObj.Longitude + bestSignedDelta);
                         if (pObj.Apn <= 15 && daysOffset >= -400 && daysOffset <= 400 &&
                             midEphem != null && endEphem != null &&
                             midEphem.TryGetValue(pObj.Apn, out double lonMid) &&
@@ -222,18 +242,22 @@ namespace MCA_HOROSCOPE_CS.Services
                             double qa = 4.0 * dMid - dEnd;
                             double qb = 2.0 * dEnd - 4.0 * dMid;
 
-                            double u = yearsToExact;
                             for (int step = 0; step < 4; step++)
                             {
                                 double currLon = Normalize360(l0 + qa * u + qb * u * u);
                                 double remDelta = SignedAspectDelta(currLon, (double)bObj.Longitude, asp.Angle);
-                                if (Math.Abs(remDelta) < 0.0001) break;
+                                if (Math.Abs(remDelta) < 0.0001)
+                                {
+                                    exactLon = currLon;
+                                    break;
+                                }
 
                                 double deriv = qa + 2.0 * qb * u;
                                 if (Math.Abs(deriv) < 1e-6) break;
                                 double du = remDelta / deriv;
                                 if (Math.Abs(du) > 0.25) break;
                                 u += du;
+                                exactLon = Normalize360(l0 + qa * u + qb * u * u);
                             }
                             daysOffset = u * daysInYear;
                         }
@@ -256,15 +280,27 @@ namespace MCA_HOROSCOPE_CS.Services
 
                         if (category > 0)
                         {
+                            var shiftedProgCusps = progCusps
+                                .Select(c => (c.HouseNumber, Normalize360(c.Longitude + u * 0.985647)))
+                                .ToList();
+                            int exactSignNum = Math.Clamp((int)Math.Floor(exactLon / 30.0) + 1, 1, 12);
+                            string exactSignName = signNames.TryGetValue(exactSignNum, out var sn) ? sn : pObj.SignName;
+                            string exactCoord = FormatCoordinate(exactLon);
+                            int exactProgHouse = ResolveHouseNumber(exactLon, shiftedProgCusps) ?? (pObj.HouseNumber ?? 0);
+                            int exactBirthHouse = ResolveHouseNumber(exactLon, birthCusps) ?? 0;
+
                             computed.Add(new ProgressionAspectRow
                             {
                                 Category = category,
+                                ProgUrdId = progUrdId,
+                                GielesMethod = gieles,
                                 BaseApn = pObj.Apn,
                                 BaseName = pObj.Name,
-                                BaseSignNumber = pObj.SignNumber,
-                                BaseSignName = pObj.SignName,
-                                BaseCoordinate = pObj.Coordinate,
-                                BaseHouseNumber = pObj.HouseNumber ?? 0,
+                                BaseSignNumber = exactSignNum,
+                                BaseSignName = exactSignName,
+                                BaseCoordinate = exactCoord,
+                                BaseHouseNumber = exactProgHouse,
+                                BaseBirthHouseNumber = exactBirthHouse,
                                 TargetApn = bObj.Apn,
                                 TargetName = bObj.Name,
                                 TargetSignNumber = bObj.SignNumber,
@@ -274,9 +310,9 @@ namespace MCA_HOROSCOPE_CS.Services
                                 UatNumber = asp.Number,
                                 AspectSymbol = asp.Symbol,
                                 AspectName = asp.Name,
-                                BaseLongitude = pObj.Longitude,
+                                BaseLongitude = (decimal)Math.Round(exactLon, 6),
                                 TargetLongitude = bObj.Longitude,
-                                OrbDistance = (decimal)Math.Round(orbDeg, 4),
+                                OrbDistance = 0m,
                                 DailySpeed = pObj.Speed,
                                 Direction = pObj.Direction,
                                 ExactFullDate = exactDate
@@ -286,15 +322,19 @@ namespace MCA_HOROSCOPE_CS.Services
                         // Category 3: Slow planets (Jupiter..Chiron) within 1.5 deg orb
                         if (SlowPlanetApns.Contains(pObj.Apn) && orbDeg <= 1.5)
                         {
+                            int slowBirthHouse = ResolveHouseNumber((double)pObj.Longitude, birthCusps) ?? 0;
                             computed.Add(new ProgressionAspectRow
                             {
                                 Category = 3,
+                                ProgUrdId = progUrdId,
+                                GielesMethod = gieles,
                                 BaseApn = pObj.Apn,
                                 BaseName = pObj.Name,
                                 BaseSignNumber = pObj.SignNumber,
                                 BaseSignName = pObj.SignName,
                                 BaseCoordinate = pObj.Coordinate,
                                 BaseHouseNumber = pObj.HouseNumber ?? 0,
+                                BaseBirthHouseNumber = slowBirthHouse,
                                 TargetApn = bObj.Apn,
                                 TargetName = bObj.Name,
                                 TargetSignNumber = bObj.SignNumber,
@@ -335,8 +375,396 @@ namespace MCA_HOROSCOPE_CS.Services
             };
         }
 
-        private static async Task<List<UhpPosition>> LoadPositionsAsync(
-            SqlConnection conn, int urdId, int htyNumber, int languageId, bool includeHouses)
+        public async Task<ProgressionPopupData?> GetProgressionYearWithCompanionAsync(
+            int progUrdId,
+            int languageId,
+            string windowMode = "year")
+        {
+            int birthUrdId = await ResolveParentBirthUrdIdAsync(progUrdId);
+            if (birthUrdId <= 0) return null;
+
+            return await GetWithCompanionCoreAsync(progUrdId, birthUrdId, languageId, windowMode, isYearMode: true);
+        }
+
+        public async Task<ProgressionPopupData?> GetProgressionBirthWithCompanionAsync(
+            int progUrdId,
+            int birthUrdId,
+            int languageId,
+            string windowMode = "year")
+        {
+            return await GetWithCompanionCoreAsync(progUrdId, birthUrdId, languageId, windowMode, isYearMode: false);
+        }
+
+        private async Task<int> ResolveParentBirthUrdIdAsync(int progUrdId)
+        {
+            var connStr = ConnectionHelper.GetConnectionString(_configuration, "HOROSCOPE", _logger);
+            await using var conn = new SqlConnection(connStr);
+            await conn.OpenAsync();
+            const string sql = "SELECT ISNULL(URD_Parent_URD_ID, 0) FROM [HOR].[tbl_HOR_URD_UserRadixData] WHERE URD_ID = @ProgUrdId;";
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@ProgUrdId", progUrdId);
+            var obj = await cmd.ExecuteScalarAsync();
+            return (obj != null && obj != DBNull.Value) ? Convert.ToInt32(obj) : 0;
+        }
+
+        private async Task<ProgressionPopupData?> GetWithCompanionCoreAsync(
+            int progUrdId,
+            int birthUrdId,
+            int languageId,
+            string windowMode,
+            bool isYearMode)
+        {
+            var primary = isYearMode
+                ? await CalculateAndSaveProgressionYearAsync(progUrdId, birthUrdId, languageId, windowMode)
+                : await CalculateAndSaveProgressionBirthAsync(progUrdId, birthUrdId, languageId, windowMode);
+            if (primary == null) return null;
+
+            int? companionId = null;
+            var connStr = ConnectionHelper.GetConnectionString(_configuration, "HOROSCOPE", _logger);
+            await using (var conn = new SqlConnection(connStr))
+            {
+                await conn.OpenAsync();
+                const string findSql = @"
+                    SELECT TOP 1 URD_ID
+                    FROM [HOR].[tbl_HOR_URD_UserRadixData]
+                    WHERE URD_Parent_URD_ID = @BirthUrdId
+                      AND URD_HTY_Number = 2
+                      AND URD_CalculateYear = @CalcYear
+                      AND ISNULL(URD_GielesMethod, 0) <> @IsGieles
+                      AND URD_ID <> @ProgUrdId
+                    ORDER BY URD_ID DESC;";
+                await using var cmd = new SqlCommand(findSql, conn);
+                cmd.Parameters.AddWithValue("@BirthUrdId", birthUrdId);
+                cmd.Parameters.AddWithValue("@CalcYear", primary.CalculateYear);
+                cmd.Parameters.AddWithValue("@IsGieles", primary.GielesMethod ? 1 : 0);
+                cmd.Parameters.AddWithValue("@ProgUrdId", progUrdId);
+                var obj = await cmd.ExecuteScalarAsync();
+                if (obj != null && obj != DBNull.Value)
+                    companionId = Convert.ToInt32(obj);
+            }
+
+            if (!companionId.HasValue || companionId.Value <= 0)
+                return primary;
+
+            var companion = isYearMode
+                ? await CalculateAndSaveProgressionYearAsync(companionId.Value, birthUrdId, languageId, windowMode)
+                : await CalculateAndSaveProgressionBirthAsync(companionId.Value, birthUrdId, languageId, windowMode);
+            if (companion == null)
+                return primary;
+
+            return new ProgressionPopupData
+            {
+                ProgUrdId = primary.ProgUrdId,
+                BirthUrdId = primary.BirthUrdId,
+                CalculateYear = primary.CalculateYear,
+                Age = primary.Age,
+                CalculatedDate = primary.CalculatedDate,
+                CalculatedTimeGmt = primary.CalculatedTimeGmt,
+                GielesMethod = primary.GielesMethod,
+                HasCombinedGielesAndStandard = true,
+                PersonName = primary.PersonName,
+                Cat1FullThisYear = primary.Cat1FullThisYear
+                    .Concat(companion.Cat1FullThisYear)
+                    .OrderBy(x => x.ExactFullDate ?? DateTime.MaxValue)
+                    .ThenBy(x => x.OrbDistance)
+                    .ThenBy(x => x.GielesMethod ? 1 : 0)
+                    .ToList(),
+                Cat2Emerging3To5Years = primary.Cat2Emerging3To5Years
+                    .Concat(companion.Cat2Emerging3To5Years)
+                    .OrderBy(x => x.ExactFullDate ?? DateTime.MaxValue)
+                    .ThenBy(x => x.OrbDistance)
+                    .ThenBy(x => x.GielesMethod ? 1 : 0)
+                    .ToList(),
+                Cat3SlowPlanets = primary.Cat3SlowPlanets
+                    .Concat(companion.Cat3SlowPlanets)
+                    .OrderBy(x => x.OrbDistance)
+                    .ThenBy(x => x.ExactFullDate ?? DateTime.MaxValue)
+                    .ThenBy(x => x.GielesMethod ? 1 : 0)
+                    .ToList(),
+                AllPairExactDates = primary.AllPairExactDates
+                    .Concat(companion.AllPairExactDates)
+                    .ToList()
+            };
+        }
+
+        public async Task<ProgressionPopupData?> CalculateAndSaveProgressionYearAsync(
+            int progUrdId,
+            int birthUrdId,
+            int languageId,
+            string windowMode = "year")
+        {
+            var connStr = ConnectionHelper.GetConnectionString(_configuration, "HOROSCOPE", _logger);
+            await using var conn = new SqlConnection(connStr);
+            await conn.OpenAsync();
+
+            int calcYear = DateTime.Now.Year;
+            DateTime progDate = DateTime.Today;
+            TimeSpan progGmt = new(12, 0, 0);
+            bool gieles = false;
+            DateTime birthDay = DateTime.Today;
+            string personName = string.Empty;
+
+            const string hdrSql = @"
+                SELECT
+                    p.URD_CalculateYear, p.URD_BirthDay, p.URD_GMT, ISNULL(p.URD_GielesMethod, 0),
+                    b.URD_BirthDay AS ParentBirthDay,
+                    LTRIM(RTRIM(CONCAT(ISNULL(b.URD_Name, ''), ' ', ISNULL(b.URD_MiddleName, ''), ' ', ISNULL(b.URD_LastName, '')))) AS PersonName
+                FROM [HOR].[tbl_HOR_URD_UserRadixData] p
+                INNER JOIN [HOR].[tbl_HOR_URD_UserRadixData] b ON b.URD_ID = @BirthUrdId
+                WHERE p.URD_ID = @ProgUrdId;";
+
+            await using (var hdrCmd = new SqlCommand(hdrSql, conn))
+            {
+                hdrCmd.Parameters.AddWithValue("@ProgUrdId", progUrdId);
+                hdrCmd.Parameters.AddWithValue("@BirthUrdId", birthUrdId);
+                await using var rdr = await hdrCmd.ExecuteReaderAsync();
+                if (!await rdr.ReadAsync()) return null;
+
+                calcYear = rdr.IsDBNull(0) ? DateTime.Now.Year : rdr.GetInt32(0);
+                progDate = rdr.GetDateTime(1);
+                progGmt = rdr.IsDBNull(2) ? new TimeSpan(12, 0, 0) : rdr.GetTimeSpan(2);
+                gieles = !rdr.IsDBNull(3) && rdr.GetBoolean(3);
+                birthDay = rdr.GetDateTime(4);
+                personName = rdr.IsDBNull(5) ? string.Empty : rdr.GetString(5);
+            }
+
+            int safeDay = Math.Min(birthDay.Day, DateTime.DaysInMonth(calcYear, birthDay.Month));
+            DateTime birthdayStart = new(calcYear, birthDay.Month, safeDay);
+            double daysInYear = DateTime.IsLeapYear(calcYear) ? 366.0 : 365.0;
+
+            bool isBirthdayMode = string.Equals(windowMode, "birthday", StringComparison.OrdinalIgnoreCase);
+            DateTime windowStart = isBirthdayMode ? birthdayStart : new DateTime(calcYear, 1, 1);
+            DateTime windowEnd = isBirthdayMode ? birthdayStart.AddYears(1) : new DateTime(calcYear, 12, 31);
+            DateTime emergingEnd = isBirthdayMode ? birthdayStart.AddYears(5) : windowEnd.AddYears(4);
+
+            var progCusps = await LoadCuspsAsync(conn, progUrdId);
+            var birthCusps = await LoadCuspsAsync(conn, birthUrdId);
+            var signNames = await LoadSignNamesAsync(conn, languageId);
+            var progObjects = await LoadPositionsAsync(conn, progUrdId, 2, languageId, includeHouses: true, progCusps);
+            var aspectDefs = await LoadAspectDefsAsync(conn, birthUrdId, languageId);
+
+            Dictionary<int, double>? midEphem = null;
+            Dictionary<int, double>? endEphem = null;
+            try
+            {
+                DateTime baseEphemUtc = progDate.Date.Add(progGmt);
+                var midList = await _planetService.GetPlanetsFullAsync(baseEphemUtc.AddDays(0.5).Date, baseEphemUtc.AddDays(0.5).TimeOfDay, languageId);
+                midEphem = midList.ToDictionary(x => x.APN_Number, x => (double)x.Longitude_Decimal);
+
+                var endList = await _planetService.GetPlanetsFullAsync(baseEphemUtc.AddDays(1.0).Date, baseEphemUtc.AddDays(1.0).TimeOfDay, languageId);
+                endEphem = endList.ToDictionary(x => x.APN_Number, x => (double)x.Longitude_Decimal);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not preload quadratic ephemeris anchors for progression year.");
+            }
+
+            (double Qa, double Qb) GetQuadCoeffs(UhpPosition pos)
+            {
+                if (pos.Apn <= 15 && midEphem != null && endEphem != null &&
+                    midEphem.TryGetValue(pos.Apn, out double lm) &&
+                    endEphem.TryGetValue(pos.Apn, out double le))
+                {
+                    double l0 = (double)pos.Longitude;
+                    double dm = NormalizeSigned180(lm - l0);
+                    double de = NormalizeSigned180(le - l0);
+                    return (4.0 * dm - de, 2.0 * de - 4.0 * dm);
+                }
+                if (pos.Apn >= 101 && pos.Apn <= 112)
+                    return (0.985647, 0.0);
+                return ((double)pos.Speed, 0.0);
+            }
+
+            static double EvalQuad(double l0, double qa, double qb, double u)
+                => Normalize360(l0 + qa * u + qb * u * u);
+
+            var computed = new List<ProgressionAspectRow>();
+            var allExactDates = new List<PairExactDateInfo>();
+            for (int i = 0; i < progObjects.Count; i++)
+            {
+                var p1 = progObjects[i];
+                if (p1.Apn > 15) continue; // base object is always a planet/point
+                var (qa1, qb1) = GetQuadCoeffs(p1);
+
+                for (int j = i + 1; j < progObjects.Count; j++)
+                {
+                    var p2 = progObjects[j];
+                    var (qa2, qb2) = GetQuadCoeffs(p2);
+
+                    double relSpeed = qa1 - qa2;
+                    if (Math.Abs(relSpeed) < 1e-7) continue;
+
+                    foreach (var asp in aspectDefs)
+                    {
+                        var candidateAngles = (asp.Angle == 0 || asp.Angle == 180)
+                            ? new[] { Normalize360((double)p2.Longitude + asp.Angle) }
+                            : new[] { Normalize360((double)p2.Longitude + asp.Angle), Normalize360((double)p2.Longitude - asp.Angle) };
+
+                        double bestSignedDelta = double.MaxValue;
+                        foreach (double targetLon in candidateAngles)
+                        {
+                            double sd = NormalizeSigned180(targetLon - (double)p1.Longitude);
+                            if (Math.Abs(sd) < Math.Abs(bestSignedDelta))
+                                bestSignedDelta = sd;
+                        }
+
+                        double orbDeg = Math.Abs(bestSignedDelta);
+                        double u = bestSignedDelta / relSpeed;
+                        double daysOffset = u * daysInYear;
+
+                        double exactLon1 = EvalQuad((double)p1.Longitude, qa1, qb1, u);
+                        double exactLon2 = EvalQuad((double)p2.Longitude, qa2, qb2, u);
+
+                        if (daysOffset >= -400 && daysOffset <= 400)
+                        {
+                            for (int step = 0; step < 4; step++)
+                            {
+                                double c1 = EvalQuad((double)p1.Longitude, qa1, qb1, u);
+                                double c2 = EvalQuad((double)p2.Longitude, qa2, qb2, u);
+                                double t1 = Normalize360(c2 + asp.Angle);
+                                double t2 = Normalize360(c2 - asp.Angle);
+                                double d1 = NormalizeSigned180(t1 - c1);
+                                double d2 = NormalizeSigned180(t2 - c1);
+                                double remDelta = Math.Abs(d1) <= Math.Abs(d2) ? d1 : d2;
+
+                                exactLon1 = c1;
+                                exactLon2 = c2;
+                                if (Math.Abs(remDelta) < 0.0001) break;
+
+                                double deriv = (qa1 + 2.0 * qb1 * u) - (qa2 + 2.0 * qb2 * u);
+                                if (Math.Abs(deriv) < 1e-6) break;
+                                double du = remDelta / deriv;
+                                if (Math.Abs(du) > 0.25) break;
+                                u += du;
+                            }
+                            daysOffset = u * daysInYear;
+                        }
+
+                        DateTime? exactDate = null;
+                        if (Math.Abs(daysOffset) <= 36500)
+                        {
+                            exactDate = birthdayStart.AddDays(daysOffset);
+                            if (orbDeg <= 12.0)
+                            {
+                                allExactDates.Add(new PairExactDateInfo
+                                {
+                                    BaseApn = p1.Apn,
+                                    TargetApn = p2.Apn,
+                                    UatNumber = asp.Number,
+                                    ExactFullDate = exactDate.Value,
+                                    GielesMethod = gieles
+                                });
+                            }
+                        }
+
+                        byte category = 0;
+                        if (exactDate.HasValue && exactDate.Value.Date >= windowStart && exactDate.Value.Date <= windowEnd)
+                            category = 1;
+                        else if (exactDate.HasValue && exactDate.Value.Date > windowEnd && exactDate.Value.Date <= emergingEnd)
+                            category = 2;
+
+                        if (category > 0)
+                        {
+                            var shiftedProgCusps = progCusps
+                                .Select(c => (c.HouseNumber, Normalize360(c.Longitude + u * 0.985647)))
+                                .ToList();
+
+                            int s1 = Math.Clamp((int)Math.Floor(exactLon1 / 30.0) + 1, 1, 12);
+                            int s2 = Math.Clamp((int)Math.Floor(exactLon2 / 30.0) + 1, 1, 12);
+                            int h1Prog = ResolveHouseNumber(exactLon1, shiftedProgCusps) ?? (p1.HouseNumber ?? 0);
+                            int h1Birth = ResolveHouseNumber(exactLon1, birthCusps) ?? 0;
+                            int? h2Prog = (p2.Apn >= 101 && p2.Apn <= 112) ? null : (ResolveHouseNumber(exactLon2, shiftedProgCusps) ?? p2.HouseNumber);
+                            int? h2Birth = (p2.Apn >= 101 && p2.Apn <= 112) ? null : ResolveHouseNumber(exactLon2, birthCusps);
+
+                            computed.Add(new ProgressionAspectRow
+                            {
+                                Category = category,
+                                ProgUrdId = progUrdId,
+                                GielesMethod = gieles,
+                                BaseApn = p1.Apn,
+                                BaseName = p1.Name,
+                                BaseSignNumber = s1,
+                                BaseSignName = signNames.TryGetValue(s1, out var sn1) ? sn1 : p1.SignName,
+                                BaseCoordinate = FormatCoordinate(exactLon1),
+                                BaseHouseNumber = h1Prog,
+                                BaseBirthHouseNumber = h1Birth,
+                                TargetApn = p2.Apn,
+                                TargetName = p2.Name,
+                                TargetSignNumber = s2,
+                                TargetSignName = signNames.TryGetValue(s2, out var sn2) ? sn2 : p2.SignName,
+                                TargetCoordinate = FormatCoordinate(exactLon2),
+                                TargetHouseNumber = h2Prog,
+                                TargetBirthHouseNumber = h2Birth,
+                                UatNumber = asp.Number,
+                                AspectSymbol = asp.Symbol,
+                                AspectName = asp.Name,
+                                BaseLongitude = (decimal)Math.Round(exactLon1, 6),
+                                TargetLongitude = (decimal)Math.Round(exactLon2, 6),
+                                OrbDistance = 0m,
+                                DailySpeed = p1.Speed,
+                                Direction = p1.Direction,
+                                ExactFullDate = exactDate
+                            });
+                        }
+
+                        if (SlowPlanetApns.Contains(p1.Apn) && SlowPlanetApns.Contains(p2.Apn) && orbDeg <= 1.5)
+                        {
+                            int h1Birth = ResolveHouseNumber((double)p1.Longitude, birthCusps) ?? 0;
+                            int? h2Birth = (p2.Apn >= 101 && p2.Apn <= 112) ? null : ResolveHouseNumber((double)p2.Longitude, birthCusps);
+                            computed.Add(new ProgressionAspectRow
+                            {
+                                Category = 3,
+                                ProgUrdId = progUrdId,
+                                GielesMethod = gieles,
+                                BaseApn = p1.Apn,
+                                BaseName = p1.Name,
+                                BaseSignNumber = p1.SignNumber,
+                                BaseSignName = p1.SignName,
+                                BaseCoordinate = p1.Coordinate,
+                                BaseHouseNumber = p1.HouseNumber ?? 0,
+                                BaseBirthHouseNumber = h1Birth,
+                                TargetApn = p2.Apn,
+                                TargetName = p2.Name,
+                                TargetSignNumber = p2.SignNumber,
+                                TargetSignName = p2.SignName,
+                                TargetCoordinate = p2.Coordinate,
+                                TargetHouseNumber = p2.HouseNumber,
+                                TargetBirthHouseNumber = h2Birth,
+                                UatNumber = asp.Number,
+                                AspectSymbol = asp.Symbol,
+                                AspectName = asp.Name,
+                                BaseLongitude = p1.Longitude,
+                                TargetLongitude = p2.Longitude,
+                                OrbDistance = (decimal)Math.Round(orbDeg, 4),
+                                DailySpeed = p1.Speed,
+                                Direction = p1.Direction,
+                                ExactFullDate = exactDate
+                            });
+                        }
+                    }
+                }
+            }
+
+            await SaveProgressionAspectsAsync(conn, progUrdId, birthUrdId, 2, computed);
+
+            return new ProgressionPopupData
+            {
+                ProgUrdId = progUrdId,
+                BirthUrdId = birthUrdId,
+                CalculateYear = calcYear,
+                Age = Math.Max(0, calcYear - birthDay.Year),
+                CalculatedDate = progDate,
+                CalculatedTimeGmt = progGmt.ToString(@"hh\:mm\:ss"),
+                GielesMethod = gieles,
+                PersonName = personName,
+                Cat1FullThisYear = computed.Where(x => x.Category == 1).OrderBy(x => x.ExactFullDate ?? DateTime.MaxValue).ThenBy(x => x.OrbDistance).ToList(),
+                Cat2Emerging3To5Years = computed.Where(x => x.Category == 2).OrderBy(x => x.ExactFullDate ?? DateTime.MaxValue).ThenBy(x => x.OrbDistance).ToList(),
+                Cat3SlowPlanets = computed.Where(x => x.Category == 3).OrderBy(x => x.OrbDistance).ThenBy(x => x.ExactFullDate ?? DateTime.MaxValue).ToList(),
+                AllPairExactDates = allExactDates
+            };
+        }
+
+        private static async Task<List<(int HouseNumber, double Longitude)>> LoadCuspsAsync(SqlConnection conn, int urdId)
         {
             var cusps = new List<(int HouseNumber, double Longitude)>();
             const string cuspSql = @"
@@ -344,15 +772,50 @@ namespace MCA_HOROSCOPE_CS.Services
                 FROM [HOR].[tbl_HOR_UHR_UserHoroscopeRadix]
                 WHERE UHR_URD_ID = @UrdId
                 ORDER BY UHR_House_Number;";
-            await using (var cuspCmd = new SqlCommand(cuspSql, conn))
+            await using var cuspCmd = new SqlCommand(cuspSql, conn);
+            cuspCmd.Parameters.AddWithValue("@UrdId", urdId);
+            await using var cuspRdr = await cuspCmd.ExecuteReaderAsync();
+            while (await cuspRdr.ReadAsync())
             {
-                cuspCmd.Parameters.AddWithValue("@UrdId", urdId);
-                await using var cuspRdr = await cuspCmd.ExecuteReaderAsync();
-                while (await cuspRdr.ReadAsync())
-                {
-                    cusps.Add((cuspRdr.GetInt32(0), Convert.ToDouble(cuspRdr.GetDecimal(1))));
-                }
+                cusps.Add((cuspRdr.GetInt32(0), Convert.ToDouble(cuspRdr.GetDecimal(1))));
             }
+            return cusps;
+        }
+
+        private static async Task<Dictionary<int, string>> LoadSignNamesAsync(SqlConnection conn, int languageId)
+        {
+            var map = new Dictionary<int, string>();
+            const string sql = @"
+                SELECT ASI_Number, ASI_Name
+                FROM [HOR].[tbl_HOR_ASI_Astro_Sign]
+                WHERE ASI_LNG_Number = @Lng;";
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@Lng", languageId);
+            await using var rdr = await cmd.ExecuteReaderAsync();
+            while (await rdr.ReadAsync())
+            {
+                map[rdr.GetInt32(0)] = rdr.IsDBNull(1) ? string.Empty : rdr.GetString(1).Trim();
+            }
+            return map;
+        }
+
+        private static string FormatCoordinate(double lon)
+        {
+            double d = Normalize360(lon);
+            double inSign = d % 30.0;
+            int deg = (int)Math.Floor(inSign);
+            double minFloat = (inSign - deg) * 60.0;
+            int min = (int)Math.Floor(minFloat);
+            int sec = (int)Math.Round((minFloat - min) * 60.0);
+            if (sec >= 60) { sec -= 60; min++; }
+            if (min >= 60) { min -= 60; deg++; }
+            return $"{deg:00}°{min:00}'{sec:00}\"";
+        }
+
+        private static async Task<List<UhpPosition>> LoadPositionsAsync(
+            SqlConnection conn, int urdId, int htyNumber, int languageId, bool includeHouses,
+            List<(int HouseNumber, double Longitude)> cusps)
+        {
 
             var list = new List<UhpPosition>();
             string sql = includeHouses
