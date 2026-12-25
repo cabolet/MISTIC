@@ -77,6 +77,6 @@
 - Bi-Wheel (`Chart_v5.cshtml`, `Chart_Wrapper.cshtml`), `1-1 + G` / `1-1` / `G` toggles, `Jan–Dec` / `Bday–Bday` toggles, `P<H> / B<H>` huizennotatie, exacte 3-punts kwadratische Swiss Ephemeris aspectdatums (`ProgressionAspectService.cs`), standalone `Progress Chart` (`Horoscope.cshtml`), verstelbaar aspectenpaneel (`#cwLeftResizer`) en LCM seeds `48..54` (`LCM_MISTIC`) afgerond.
 - Release-publish (`v01.01.026`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en gespiegeld naar `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle` voor `Deploy-MCA-ASTRO.ps1`.
 
-### 4. MX-Astro Browser WebSocket Bridge (`v01.01.028`)
-- `mx_astro_bridge.js` toegevoegd aan `MCA_Shared\wwwroot\js` en gekoppeld in `_Global_Layout.cshtml` voor 2-weg navigatie tussen het actieve browsertabblad en de Logitech MX Creative Keypad plugin (`MX-Astro`).
-- Release-publish (`v01.01.028`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en gespiegeld naar `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle`.
+### 4. MX-Astro Browser WebSocket Bridge (`v01.01.028` / `v01.01.030`)
+- `mx_astro_bridge.js` toegevoegd aan `MCA_Shared\wwwroot\js` en gekoppeld in `_Global_Layout.cshtml` voor 2-weg navigatie en directe `Chart` / `Progressions` / `Progress Chart`-acties vanuit de Logitech MX Creative Keypad plugin (`MX-Astro`).
+- Release-publish (`v01.01.030`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en gespiegeld naar `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle`.
