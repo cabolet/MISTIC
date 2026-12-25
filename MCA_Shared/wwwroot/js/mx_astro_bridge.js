@@ -7,9 +7,7 @@
 (function () {
     'use strict';
 
-    if (window.location.search.indexOf('popup=1') !== -1) {
-        return;
-    }
+    var isPopupWindow = window.location.search.indexOf('popup=1') !== -1;
 
     var BRIDGE_URL = 'ws://127.0.0.1:58765/ws';
     var RECONNECT_MS = 15000;
@@ -25,10 +23,47 @@
         if (!socket || socket.readyState !== WebSocket.OPEN) {
             return;
         }
+        var hasZoom = !!(document.getElementById('zoomSlider') || document.getElementById('localChartZoomSlider'));
+        socket.send(JSON.stringify({ type: 'zoomReady', ready: hasZoom, isPopup: isPopupWindow }));
+        if (isPopupWindow) {
+            return;
+        }
+        if (!document.hidden) {
+            socket.send(JSON.stringify({ type: 'activeTab' }));
+        }
         var section = getCurrentSection();
         if (section) {
             socket.send(JSON.stringify({ type: 'section', section: section }));
         }
+    }
+
+    window.addEventListener('focus', function () {
+        if (!isPopupWindow && socket && socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: 'activeTab' }));
+        }
+    });
+
+    function applyZoomMessage(msg) {
+        var slider = document.getElementById('zoomSlider') || document.getElementById('localChartZoomSlider');
+        if (!slider) {
+            return;
+        }
+        if (msg.reset) {
+            var resetBtn = document.getElementById('zoomReset') || document.getElementById('localChartZoomReset');
+            if (resetBtn) {
+                resetBtn.click();
+                return;
+            }
+            slider.value = 100;
+        } else {
+            var min = parseInt(slider.min || '50', 10);
+            var max = parseInt(slider.max || '200', 10);
+            var cur = parseInt(slider.value || '100', 10);
+            var delta = parseInt(msg.delta || '0', 10);
+            var next = Math.max(min, Math.min(max, cur + (delta * 5)));
+            slider.value = next;
+        }
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     function scheduleReconnect() {
@@ -42,6 +77,21 @@
     }
 
     function executePageAction(actionName, fallbackPath) {
+        if (actionName === 'closeAllPopups') {
+            if (Array.isArray(window._mxAllPopups)) {
+                window._mxAllPopups.forEach(function (w) {
+                    try { if (w && !w.closed) w.close(); } catch (e) { }
+                });
+                window._mxAllPopups = [];
+            }
+            var modal = document.getElementById('progressionsModal');
+            if (modal && modal.classList.contains('show')) {
+                var closeBtn = modal.querySelector('.btn-close');
+                if (closeBtn) closeBtn.click();
+            }
+            try { window.focus(); } catch (e) { }
+            return true;
+        }
         var selectorMap = {
             openChart: 'button[onclick^="openChartPopup"]',
             openProgressions: 'button[data-bs-target="#progressionsModal"]',
@@ -87,6 +137,13 @@
         socket.onmessage = function (evt) {
             try {
                 var msg = JSON.parse(evt.data);
+                if (msg && msg.type === 'zoom') {
+                    applyZoomMessage(msg);
+                    return;
+                }
+                if (isPopupWindow) {
+                    return;
+                }
                 if (msg && msg.type === 'navigate' && typeof msg.path === 'string' && msg.path.length > 0) {
                     window.location.assign(msg.path);
                 } else if (msg && msg.type === 'action' && typeof msg.action === 'string') {

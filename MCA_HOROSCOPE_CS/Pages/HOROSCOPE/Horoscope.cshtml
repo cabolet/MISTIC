@@ -336,6 +336,8 @@
         const pop = window.open('', winName,
             `popup=yes,width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=no`);
         if (!pop) return;
+        window._mxAllPopups = window._mxAllPopups || [];
+        window._mxAllPopups.push(pop);
         const doc = pop.document;
         doc.open();
         doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + titleText + '</title>' +
@@ -343,7 +345,8 @@
             'iframe{width:100%;height:100%;border:none;display:block;}</style>\x3C/head>\x3Cbody>' +
             '<iframe src="' + url + '"></iframe>\x3C/body>\x3C/html>');
         doc.close();
-        pop.focus();
+        try { pop.focus(); } catch (e) {}
+        setTimeout(function () { try { pop.focus(); } catch (e) {} }, 150);
     }
 
     function openChartPopup(urdId) {

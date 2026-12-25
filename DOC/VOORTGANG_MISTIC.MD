@@ -86,3 +86,8 @@
 - `SQL\FIX_UQ_HOR_URD_FilterBirthRadix.sql`: `UQ_HOR_URD_User_BirthDate_Location` gefilterd op `URD_HTY_Number = 1`, zodat progressiejaren met dezelfde berekende datum (zoals 2026 `0` en 2027 `-1`) probleemloos opgeslagen kunnen worden.
 - `SQL\ADD_URD_IsSelected_Progression.sql` & `Horoscope.cshtml.cs`: geselecteerde progressiejaren worden opgeslagen in SQL Server (`URD_IsSelected`) i.p.v. in een browser-cookie.
 - Release-publish (`v01.01.043`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en gespiegeld naar `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle`.
+
+### 6. MX Dialpad Zoom, Chart Type Badges & Pastel Backgrounds (`v01.01.063`)
+- `CREATESCRIPT\SEED_LCM_FRM5_CRD17_ChartTypeBadges.sql`: LCM labels `35` (`Birth-Progression`) en `36` (`Progression Day`) geregistreerd voor EN/NL/FR/DE.
+- `Chart_Wrapper.cshtml` & `Chart_v5.cshtml`: opvallende type-badges (`Birth-Progression` wit op blauw / `Progression Day` geel op donkerblauw), zachte pastelgele/pastelblauwe achtergronden, en popup-integratie met `mx_astro_bridge.js` (`zoomReady`, `activeTab`, `closeAllPopups`).
+- Release-publish (`v01.01.063`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en gespiegeld naar `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle`.

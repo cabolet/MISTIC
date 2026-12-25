@@ -5,6 +5,8 @@
     Layout = isPopup ? null : "_Global_Layout";
     ViewData["Title"]   = "";
     ViewData["Section"] = "HOROSCOPE";
+    string chartBg = Model.IsProgressionChart ? "#eff6ff" : (Model.ProgUrdId > 0 ? "#fefce8" : "#ffffff");
+    string bgMode  = Model.IsProgressionChart ? "pastel-blue" : (Model.ProgUrdId > 0 ? "pastel-yellow" : "");
 }
 @if (isPopup)
 {
@@ -13,15 +15,15 @@
     @:<head>
     @:<meta charset="utf-8" />
     @:<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    @:<title>@Model.GetLabel(17, 1)</title>
+    @:<title>@(Model.IsProgressionChart ? Model.GetLabel(17, 36) : (Model.ProgUrdId > 0 ? Model.GetLabel(17, 35) : Model.GetLabel(17, 1)))</title>
     @:<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
     @:<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet" />
     @:</head>
-    @:<body style="margin:0;background:#fff;overflow:hidden;">
+    @:<body style="margin:0;background:@chartBg;overflow:hidden;">
 }
 <style>
-    .cw-page { @(isPopup ? "position:fixed; top:0; left:0; right:0; bottom:0;" : "flex:1 1 0%; min-height:0; width:100%;") display:flex; flex-direction:column; overflow:hidden; background:#fff; }
-    .cw-header { flex-shrink:0; background:#fff; position:relative; z-index:20; @(isPopup ? "min-height:44px; justify-content:center; flex-wrap:wrap; padding:5px 10px; align-items:center;" : "height:50px; align-items:center; padding:5px 12px 0 12px;") border-bottom:2px solid #333; display:flex; gap:8px; }
+    .cw-page { @(isPopup ? "position:fixed; top:0; left:0; right:0; bottom:0;" : "flex:1 1 0%; min-height:0; width:100%;") display:flex; flex-direction:column; overflow:hidden; background:@chartBg; }
+    .cw-header { flex-shrink:0; background:@chartBg; position:relative; z-index:20; @(isPopup ? "min-height:44px; justify-content:center; flex-wrap:wrap; padding:5px 10px; align-items:center;" : "height:50px; align-items:center; padding:5px 12px 0 12px;") border-bottom:2px solid #333; display:flex; gap:8px; }
     .cw-body { flex:1; display:flex; width:100%; overflow:hidden; min-height:0; }
     .cw-chart { flex:1; overflow:auto; position:relative; }
     .cw-radix-card { position:absolute; top:8px; left:10px; z-index:15; background:rgba(255,255,255,0.94); border:1px solid #cbd5e1; border-radius:6px; padding:6px 10px; font-size:11px; line-height:1.4; box-shadow:0 2px 6px rgba(0,0,0,0.08); }
@@ -70,6 +72,18 @@
 
 <div class="cw-page">
     <div class="cw-header">
+        @if (Model.IsProgressionChart)
+        {
+            <span class="badge fw-bold px-3 py-1" style="background-color:#0b1e36; color:#facc15; font-size:0.95rem; letter-spacing:0.3px;">
+                @Model.GetLabel(17, 36)
+            </span>
+        }
+        else
+        {
+            <span id="cwChartTypeBadge" class="badge fw-bold px-3 py-1 @(Model.ProgUrdId > 0 ? "" : "d-none")" style="background-color:#1d4ed8; color:#ffffff; font-size:0.95rem; letter-spacing:0.3px;">
+                @Model.GetLabel(17, 35)
+            </span>
+        }
         @if (Model.IsProgressionChart && !string.IsNullOrWhiteSpace(Model.ProgressionBannerText))
         {
             <span id="cwStandaloneProgBadge" class="badge text-white fw-semibold px-2 py-1" style="background-color:#7c3aed; font-size:0.80rem;">
@@ -233,7 +247,7 @@
                 </div>
             }
             <iframe id="chartFrame" class="cw-frame"
-                    src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber&wheelMode=@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")@(Model.ProgUrdId > 0 ? $"&progUrdId={Model.ProgUrdId}" : "")"></iframe>
+                    src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber&wheelMode=@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")@(Model.ProgUrdId > 0 ? $"&progUrdId={Model.ProgUrdId}" : "")@(!string.IsNullOrEmpty(bgMode) ? $"&bg={bgMode}" : "")"></iframe>
         </div>
         <div id="cwRightPanel" class="cw-right">
             <div id="cwProgSection" style="display:none; margin-bottom:6px; border:1px solid #ddd6fe; border-radius:4px; background:#faf5ff;">
@@ -2171,6 +2185,7 @@
 @if (isPopup)
 {
     @:<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/mx_astro_bridge.js"></script>
     @:</body>
     @:</html>
 }
