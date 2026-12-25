@@ -41,6 +41,37 @@
         }, RECONNECT_MS);
     }
 
+    function executePageAction(actionName, fallbackPath) {
+        var selectorMap = {
+            openChart: 'button[onclick^="openChartPopup"]',
+            openProgressions: 'button[data-bs-target="#progressionsModal"]',
+            openProgressionChart: 'button[onclick^="openProgressionChartPopups"]'
+        };
+        var sel = selectorMap[actionName];
+        if (sel) {
+            var btn = document.querySelector(sel);
+            if (btn) {
+                btn.click();
+                return true;
+            }
+        }
+        if (fallbackPath) {
+            try { sessionStorage.setItem('mx_astro_pending_action', actionName); } catch (e) { }
+            window.location.assign(fallbackPath);
+        }
+        return false;
+    }
+
+    function runPendingActionIfAny() {
+        try {
+            var pending = sessionStorage.getItem('mx_astro_pending_action');
+            if (pending) {
+                sessionStorage.removeItem('mx_astro_pending_action');
+                setTimeout(function () { executePageAction(pending, null); }, 150);
+            }
+        } catch (e) { }
+    }
+
     function connect() {
         try {
             socket = new WebSocket(BRIDGE_URL);
@@ -58,6 +89,8 @@
                 var msg = JSON.parse(evt.data);
                 if (msg && msg.type === 'navigate' && typeof msg.path === 'string' && msg.path.length > 0) {
                     window.location.assign(msg.path);
+                } else if (msg && msg.type === 'action' && typeof msg.action === 'string') {
+                    executePageAction(msg.action, msg.fallbackPath || null);
                 }
             } catch (e) {
                 // Ignore malformed payloads.
@@ -76,9 +109,14 @@
         };
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', connect);
-    } else {
+    function init() {
+        runPendingActionIfAny();
         connect();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
     }
 })();
