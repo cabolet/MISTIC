@@ -34,6 +34,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="mx-astro-section" content="@(ViewData["HeaderActive"]?.ToString() ?? ViewData["Section"]?.ToString() ?? "Home")" />
     <title>@ViewData["Title"] - MCA Platform</title>
 
     <!-- Bootstrap CSS -->
@@ -199,6 +200,7 @@
 
     <!-- Custom Scripts -->
     <script src="~/js/Language_Selector.js"></script>
+    <script src="~/js/mx_astro_bridge.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
