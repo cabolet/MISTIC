@@ -1519,9 +1519,12 @@
         var curW = pop ? parseInt(pop.style.width || '0', 10) : 0;
         var targetW = curW > 200 ? curW : ((pop && pop.classList.contains('has-prog')) ? 520 : 345);
         try {
-            if (opening && _inlineDockExpandedWidth === 0) {
-                win.resizeBy(targetW + 6, 0);
-                _inlineDockExpandedWidth = targetW + 6;
+            if (opening && _inlineDockExpandedWidth === 0 && win.outerWidth < 1320) {
+                var delta = Math.min(targetW + 6, Math.max(0, 1460 - win.outerWidth));
+                if (delta > 0) {
+                    win.resizeBy(delta, 0);
+                    _inlineDockExpandedWidth = delta;
+                }
             } else if (!opening && _inlineDockExpandedWidth > 0) {
                 win.resizeBy(-_inlineDockExpandedWidth, 0);
                 _inlineDockExpandedWidth = 0;
