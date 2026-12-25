@@ -128,7 +128,7 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
             catch (Exception ex)
             {
                 logger.LogError(ex, "Error calculating progression date");
-                ModelState.AddModelError("", GetLabel(21, 11));
+                ModelState.AddModelError("", $"{GetLabel(21, 11)} ({ex.Message})");
                 await PopulateDropdownsAsync();
                 return Page();
             }
@@ -171,7 +171,7 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
             catch (Exception ex)
             {
                 logger.LogError(ex, "Error creating progress horoscope entry");
-                ModelState.AddModelError("", GetLabel(21, 11));
+                ModelState.AddModelError("", $"{GetLabel(21, 11)} ({ex.Message})");
                 await LoadSavedProgressEntriesAsync();
                 await PopulateDropdownsAsync();
                 return Page();
@@ -323,7 +323,8 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
                 insCmd.Parameters.AddWithValue("@LngId", (object?)parentRadix.URD_LNG_ID ?? languageId);
                 insCmd.Parameters.AddWithValue("@WccId", (object?)parentRadix.URD_WCC_ID ?? DBNull.Value);
                 insCmd.Parameters.AddWithValue("@ManualCoord", parentRadix.URD_ManualCoordinate ? 1 : 0);
-                insCmd.Parameters.AddWithValue("@EffectiveDate", new DateTime(calculateYear, parentRadix.URD_BirthDay.Month, parentRadix.URD_BirthDay.Day));
+                int effDay = Math.Min(parentRadix.URD_BirthDay.Day, DateTime.DaysInMonth(calculateYear, parentRadix.URD_BirthDay.Month));
+                insCmd.Parameters.AddWithValue("@EffectiveDate", new DateTime(calculateYear, parentRadix.URD_BirthDay.Month, effDay));
                 insCmd.Parameters.AddWithValue("@WheelMode", parentRadix.URD_WheelMode > 0 ? parentRadix.URD_WheelMode : 1);
 
                 newUrdId = Convert.ToInt32(await insCmd.ExecuteScalarAsync());

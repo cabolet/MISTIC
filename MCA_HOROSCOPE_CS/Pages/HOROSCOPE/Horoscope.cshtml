@@ -353,7 +353,7 @@
         const h = 760;
         const left = Math.max(0, window.screenX + (hasProg ? 220 : 380));
         const top = Math.max(0, window.screenY + 30);
-        const progQ = hasProg ? ('&progUrdId=' + progIds[0]) : '';
+        const progQ = hasProg ? ('&progUrdId=' + progIds[0] + '&progIds=' + encodeURIComponent(progIds.join(','))) : '';
         _openCleanUrlLessPopup('/HOROSCOPE/Chart_Wrapper?urdId=' + urdId + '&popup=1' + progQ, 'mca_chart_popup', w, h, left, top, 'MCA-ASTRO Chart');
     }
 
@@ -406,12 +406,14 @@
             alert('@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetLabel(22, 43)))');
             return;
         }
+        const allSelectedIds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SelectedProgressionIds));
+        const progIdsQ = (allSelectedIds && allSelectedIds.length > 0) ? ('&progIds=' + encodeURIComponent(allSelectedIds.join(','))) : '';
         progIds.forEach((progId, idx) => {
             const w = 960, h = 760;
             const left = Math.max(0, window.screenX + 160 + (idx * 55));
             const top = Math.max(0, window.screenY + 35 + (idx * 35));
             _openCleanUrlLessPopup(
-                '/HOROSCOPE/Chart_Wrapper?urdId=' + progId + '&popup=1',
+                '/HOROSCOPE/Chart_Wrapper?urdId=' + progId + '&popup=1' + progIdsQ,
                 'mca_prog_chart_' + progId,
                 w, h, left, top,
                 '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.GetLabel(22, 48)))'

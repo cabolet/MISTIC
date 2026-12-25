@@ -235,7 +235,7 @@
             <iframe id="chartFrame" class="cw-frame"
                     src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber&wheelMode=@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")@(Model.ProgUrdId > 0 ? $"&progUrdId={Model.ProgUrdId}" : "")"></iframe>
         </div>
-        <div id="cwRightPanel" class="cw-right" style="@(isPopup && !(Model.ProgUrdId > 0) && !Model.IsProgressionChart ? "display:none;" : "")">
+        <div id="cwRightPanel" class="cw-right">
             <div id="cwProgSection" style="display:none; margin-bottom:6px; border:1px solid #ddd6fe; border-radius:4px; background:#faf5ff;">
                 <h6 id="cwProgHeader" style="background:#7c3aed; color:#fff; border-radius:3px 3px 0 0;">@Model.GetChartLabel(19, 5)</h6>
                 <div id="cwRightProgFilterGroup" class="btn-group btn-group-sm w-100 px-1 py-1 d-none" role="group" style="background:#f3e8ff; border-bottom:1px solid #ddd6fe;">
@@ -1153,7 +1153,7 @@
         btn.classList.toggle('btn-outline-secondary', _wheelMode !== 'zodiac');
     }
     _updateWheelModeBtn();
-    var _showNormalAspects = !_isPopupMode;
+    var _showNormalAspects = true;
     var _showHouseAspects = false;
     function _syncAspectLinesBtn() {
         var btn = document.getElementById('aspectLinesToggle');
@@ -1810,27 +1810,52 @@
     async function _loadInlineProgAspects() {
         var birthUrdId = parseInt(document.getElementById('radixSelect')?.value || '@(Model.CurrentRadix?.URD_ID ?? 0)', 10);
         var pId = _isProgressionChart ? _standaloneProgUrdId : _activeProgUrdId;
-        if (!pId || (!_isProgressionChart && !birthUrdId)) return;
-        var key = (_isProgressionChart ? 'Y_' : 'B_') + pId + '_' + birthUrdId + '_' + _inlineProgMode;
+        var qsIds = (new URLSearchParams(window.location.search).get('progIds') || '')
+            .split(',').map(function(x) { return parseInt(x, 10); }).filter(function(x) { return x > 0; });
+        var targetIds = qsIds.length > 0 ? qsIds.slice() : (pId > 0 ? [pId] : []);
+        if (pId > 0 && targetIds.indexOf(pId) === -1) targetIds.unshift(pId);
+        if (!targetIds.length || (!_isProgressionChart && !birthUrdId)) return;
+        var key = (_isProgressionChart ? 'Y_' : 'B_') + targetIds.join(',') + '_' + birthUrdId + '_' + _inlineProgMode;
         if (_inlineProgLoadedKey === key) return;
         var body = document.getElementById('cwProgAspectsBody');
         if (body) body.innerHTML = '<div class="p-2 text-muted small">' + _pbLbl.loading + '</div>';
         try {
-            var url = _isProgressionChart
-                ? ('/HOROSCOPE/Chart_Wrapper?handler=ProgressionYearAspects&progUrdId=' + pId + '&mode=' + _inlineProgMode)
-                : ('/HOROSCOPE/Chart_Wrapper?handler=ProgressionBirthAspects&progUrdId=' + pId + '&birthUrdId=' + birthUrdId + '&mode=' + _inlineProgMode);
-            var resp = await fetch(url);
-            if (!resp.ok) {
-                if (body) body.innerHTML = '<div class="p-2 text-danger small">HTTP ' + resp.status + '</div>';
+            var handledIds = {};
+            var handledYears = {};
+            var datasets = [];
+            for (var i = 0; i < targetIds.length; i++) {
+                var id = targetIds[i];
+                if (handledIds[id]) continue;
+                var url = _isProgressionChart
+                    ? ('/HOROSCOPE/Chart_Wrapper?handler=ProgressionYearAspects&progUrdId=' + id + '&mode=' + _inlineProgMode)
+                    : ('/HOROSCOPE/Chart_Wrapper?handler=ProgressionBirthAspects&progUrdId=' + id + '&birthUrdId=' + birthUrdId + '&mode=' + _inlineProgMode);
+                var resp = await fetch(url);
+                if (!resp.ok) continue;
+                var json = await resp.json();
+                if (json && json.ok && json.data) {
+                    handledIds[id] = true;
+                    var yr = json.data.calculateYear;
+                    if (yr && handledYears[yr]) continue;
+                    if (yr) handledYears[yr] = true;
+                    datasets.push(json.data);
+                }
+            }
+            if (!datasets.length) {
+                if (body) body.innerHTML = '<div class="p-2 text-warning small">' + _pbLbl.noProgData + '</div>';
                 return;
             }
-            var json = await resp.json();
-            if (json && json.ok && json.data) {
-                _inlineProgLoadedKey = key;
-                _renderInlineProgTables(json.data);
-            } else {
-                if (body) body.innerHTML = '<div class="p-2 text-warning small">' + _pbLbl.noProgData + '</div>';
+            var merged = datasets[0];
+            if (datasets.length > 1) {
+                merged = Object.assign({}, datasets[0], {
+                    hasCombinedGielesAndStandard: datasets.some(function(d) { return !!d.hasCombinedGielesAndStandard; }),
+                    cat1FullThisYear: [].concat.apply([], datasets.map(function(d) { return d.cat1FullThisYear || []; })),
+                    cat2Emerging3To5Years: [].concat.apply([], datasets.map(function(d) { return d.cat2Emerging3To5Years || []; })),
+                    cat3SlowPlanets: [].concat.apply([], datasets.map(function(d) { return d.cat3SlowPlanets || []; })),
+                    allPairExactDates: [].concat.apply([], datasets.map(function(d) { return d.allPairExactDates || []; }))
+                });
             }
+            _inlineProgLoadedKey = key;
+            _renderInlineProgTables(merged);
         } catch (err) {
             if (body) body.innerHTML = '<div class="p-2 text-danger small">' + err.message + '</div>';
         }
@@ -1927,6 +1952,8 @@
     document.getElementById('aspectClose').addEventListener('click', function () {
         _toggleAspectPanel(false);
     });
+
+    _toggleAspectPanel(true);
 
     document.getElementById('aspectLinesToggle')?.addEventListener('click', function () {
         _showNormalAspects = !_showNormalAspects;

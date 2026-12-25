@@ -64,6 +64,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             public bool GielesMethod { get; set; }
             public DateTime CalculatedDate { get; set; }
             public string CalculatedTimeGmt { get; set; } = "12:00:00";
+            public bool IsSelected { get; set; }
         }
 
         public class SelectedProgressionColumn
@@ -130,38 +131,32 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             FactSheet = await _contextService.BuildFactSheetAsync(targetRadix.URD_ID, languageId);
             SavedProgressions = await LoadSavedProgressionsAsync(targetRadix.URD_ID, targetRadix.URD_BirthDay.Year);
 
-            string progSessionKey = $"MCA_SelectedProgs_{targetRadix.URD_ID}";
-            string? effectiveProgIds = progIds;
-            if (string.Equals(effectiveProgIds, "none", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(progIds, "none", StringComparison.OrdinalIgnoreCase))
             {
-                HttpContext.Session.Remove(progSessionKey);
-                effectiveProgIds = null;
+                await SaveSelectedProgressionsAsync(targetRadix.URD_ID, new HashSet<int>());
+                foreach (var p in SavedProgressions) p.IsSelected = false;
             }
-            else if (!string.IsNullOrWhiteSpace(effectiveProgIds))
+            else if (!string.IsNullOrWhiteSpace(progIds))
             {
-                HttpContext.Session.SetString(progSessionKey, effectiveProgIds);
-            }
-            else
-            {
-                effectiveProgIds = HttpContext.Session.GetString(progSessionKey);
-            }
-
-            if (!string.IsNullOrWhiteSpace(effectiveProgIds))
-            {
-                var requestedIds = effectiveProgIds
+                var requestedIds = progIds
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Select(s => int.TryParse(s, out int id) ? id : 0)
                     .Where(id => id > 0)
                     .Distinct()
                     .ToHashSet();
 
-                // Always sort selected progressions ascending by CalculatedDate + GMT
-                var orderedSelected = SavedProgressions
-                    .Where(p => requestedIds.Contains(p.UrdId))
-                    .OrderBy(p => p.CalculatedDate)
-                    .ThenBy(p => p.CalculatedTimeGmt)
-                    .ToList();
+                await SaveSelectedProgressionsAsync(targetRadix.URD_ID, requestedIds);
+                foreach (var p in SavedProgressions) p.IsSelected = requestedIds.Contains(p.UrdId);
+            }
 
+            var orderedSelected = SavedProgressions
+                .Where(p => p.IsSelected)
+                .OrderBy(p => p.CalculatedDate)
+                .ThenBy(p => p.CalculatedTimeGmt)
+                .ToList();
+
+            if (orderedSelected.Count > 0)
+            {
                 SelectedProgressionIds = orderedSelected.Select(p => p.UrdId).ToList();
 
                 foreach (var prog in orderedSelected)
@@ -281,7 +276,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 await connection.OpenAsync();
 
                 const string sql = @"
-                    SELECT URD_ID, URD_CalculateYear, URD_GielesMethod, URD_BirthDay, URD_GMT
+                    SELECT URD_ID, URD_CalculateYear, URD_GielesMethod, URD_BirthDay, URD_GMT, ISNULL(URD_IsSelected, 0)
                     FROM [HOR].[tbl_HOR_URD_UserRadixData]
                     WHERE URD_Parent_URD_ID = @ParentId
                       AND URD_HTY_Number = 2
@@ -296,6 +291,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                     bool gieles = !reader.IsDBNull(2) && reader.GetBoolean(2);
                     DateTime calcDate = reader.GetDateTime(3);
                     TimeSpan gmt = reader.IsDBNull(4) ? new TimeSpan(12, 0, 0) : reader.GetTimeSpan(4);
+                    bool isSelected = !reader.IsDBNull(5) && reader.GetBoolean(5);
 
                     list.Add(new SavedProgressionItem
                     {
@@ -304,7 +300,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                         Age = Math.Max(0, calcYear - birthYear),
                         GielesMethod = gieles,
                         CalculatedDate = calcDate,
-                        CalculatedTimeGmt = gmt.ToString(@"hh\:mm\:ss")
+                        CalculatedTimeGmt = gmt.ToString(@"hh\:mm\:ss"),
+                        IsSelected = isSelected
                     });
                 }
             }
@@ -313,6 +310,52 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 _logger.LogError(ex, "Error loading saved progressions for URD_ID={UrdId}", parentUrdId);
             }
             return list;
+        }
+
+        private async Task SaveSelectedProgressionsAsync(int parentUrdId, HashSet<int> selectedIds)
+        {
+            try
+            {
+                var connStr = ConnectionHelper.GetConnectionString(_configuration, "HOROSCOPE", _logger);
+                using var connection = new SqlConnection(connStr);
+                await connection.OpenAsync();
+
+                const string resetSql = @"
+                    UPDATE [HOR].[tbl_HOR_URD_UserRadixData]
+                    SET URD_IsSelected = 0
+                    WHERE URD_Parent_URD_ID = @ParentId
+                      AND URD_HTY_Number = 2;";
+
+                using (var resetCmd = new SqlCommand(resetSql, connection))
+                {
+                    resetCmd.Parameters.AddWithValue("@ParentId", parentUrdId);
+                    await resetCmd.ExecuteNonQueryAsync();
+                }
+
+                if (selectedIds.Count > 0)
+                {
+                    var idParams = selectedIds.Select((id, i) => $"@id{i}").ToList();
+                    string setSql = $@"
+                        UPDATE [HOR].[tbl_HOR_URD_UserRadixData]
+                        SET URD_IsSelected = 1
+                        WHERE URD_Parent_URD_ID = @ParentId
+                          AND URD_HTY_Number = 2
+                          AND URD_ID IN ({string.Join(",", idParams)});";
+
+                    using var setCmd = new SqlCommand(setSql, connection);
+                    setCmd.Parameters.AddWithValue("@ParentId", parentUrdId);
+                    int idx = 0;
+                    foreach (var id in selectedIds)
+                    {
+                        setCmd.Parameters.AddWithValue($"@id{idx++}", id);
+                    }
+                    await setCmd.ExecuteNonQueryAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error saving selected progressions for URD_ID={UrdId}", parentUrdId);
+            }
         }
     }
 }

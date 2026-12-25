@@ -80,3 +80,9 @@
 ### 4. MX-Astro Browser WebSocket Bridge (`v01.01.028` / `v01.01.030`)
 - `mx_astro_bridge.js` toegevoegd aan `MCA_Shared\wwwroot\js` en gekoppeld in `_Global_Layout.cshtml` voor 2-weg navigatie en directe `Chart` / `Progressions` / `Progress Chart`-acties vanuit de Logitech MX Creative Keypad plugin (`MX-Astro`).
 - Release-publish (`v01.01.030`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en gespiegeld naar `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle`.
+
+### 5. Default Open Chart Panels, SQL `URD_IsSelected` & Multi-Year Exact Dates (`v01.01.043`)
+- `Chart_Wrapper.cshtml`: linker aspectenpaneel en rechter Huizen/Planeten-paneel staan voortaan altijd direct open bij zowel Chart als Progress Chart (en halen zonder dubbele rijen voor alle geselecteerde progressiejaren `0` en `-1` de exacte datums op).
+- `SQL\FIX_UQ_HOR_URD_FilterBirthRadix.sql`: `UQ_HOR_URD_User_BirthDate_Location` gefilterd op `URD_HTY_Number = 1`, zodat progressiejaren met dezelfde berekende datum (zoals 2026 `0` en 2027 `-1`) probleemloos opgeslagen kunnen worden.
+- `SQL\ADD_URD_IsSelected_Progression.sql` & `Horoscope.cshtml.cs`: geselecteerde progressiejaren worden opgeslagen in SQL Server (`URD_IsSelected`) i.p.v. in een browser-cookie.
+- Release-publish (`v01.01.043`) uitgevoerd naar `D:\PUBLISH\MISTIC_SHARED` en gespiegeld naar `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle`.
