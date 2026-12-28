@@ -89,13 +89,18 @@
                 var closeBtn = modal.querySelector('.btn-close');
                 if (closeBtn) closeBtn.click();
             }
+            if (window.opener && !window.opener.closed) {
+                try { window.close(); } catch (e) { }
+            }
             try { window.focus(); } catch (e) { }
             return true;
         }
         var selectorMap = {
             openChart: 'button[onclick^="openChartPopup"]',
             openProgressions: 'button[data-bs-target="#progressionsModal"]',
-            openProgressionChart: 'button[onclick^="openProgressionChartPopups"]'
+            openProgressionChart: 'button[onclick^="openProgressionChartPopups"]',
+            openLatestTransitChart: 'button[onclick^="openLatestTransitChartPopup"]',
+            openTransits: 'button[onclick^="openTransitsPopup"]'
         };
         var sel = selectorMap[actionName];
         if (sel) {
@@ -104,6 +109,16 @@
                 btn.click();
                 return true;
             }
+        }
+        if (actionName === 'openTransits') {
+            var trPop = window.open('/HOROSCOPE/Transits', 'mca_transits_main',
+                'popup=yes,width=780,height=560,resizable=yes,scrollbars=yes');
+            if (trPop) {
+                window._mxAllPopups = window._mxAllPopups || [];
+                window._mxAllPopups.push(trPop);
+                trPop.focus();
+            }
+            return true;
         }
         if (fallbackPath) {
             try { sessionStorage.setItem('mx_astro_pending_action', actionName); } catch (e) { }

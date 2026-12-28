@@ -1,17 +1,31 @@
 ﻿@page "/BIORHYTHM/Biorhythm"
 @model MCA_HOROSCOPE_CS.Pages.BIORHYTHM.BiorhythmModel
 @{
-    Layout = "_Global_Layout";
+    var isPopup = Request.Query["popup"] == "1";
+    Layout = isPopup ? null : "_Global_Layout";
     ViewData["Title"] = "";
     ViewData["Section"] = "HOROSCOPE";
     ViewData["ActivePage"] = "Biorhythm";
     ViewData["ProjectCSS"] = "HOROSCOPE/Layout_Horoscope?v=" + DateTime.Now.Ticks;
 }
+@if (isPopup)
+{
+    @:<!DOCTYPE html>
+    @:<html lang="nl">
+    @:<head>
+    @:<meta charset="utf-8" />
+    @:<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @:<title>@Model.GetLabel(24, 1)</title>
+    @:<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    @:<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet" />
+    @:</head>
+    @:<body style="margin:0;background:#fff;">
+}
 
 <script src="/js/lcm-help.js"></script>
 
 <style>
-    .bio-page-shell { position: fixed; top: 56px; left: 220px; right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; padding: 10px 16px; }
+    .bio-page-shell { position: fixed; @(isPopup ? "top: 0; left: 0;" : "top: 56px; left: 220px;") right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; padding: 10px 16px; }
     .bio-sticky-header { flex-shrink: 0; background: #fff; padding: 6px 10px; border: 2px solid #333; border-bottom: 2px solid #dee2e6; }
     .bio-scroll-body { flex: 1; overflow-y: auto; border: 2px solid #333; border-top: none; padding: 10px 14px; background: #fff; }
     .bio-card { border-radius: 5px; padding: 4px 10px; border: 1px solid #dee2e6; background: #f8fafc; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -485,3 +499,9 @@
         }
     })();
 </script>
+@if (isPopup)
+{
+    @:<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @:</body>
+    @:</html>
+}

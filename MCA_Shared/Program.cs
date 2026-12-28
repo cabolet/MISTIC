@@ -148,6 +148,20 @@ try
             builder.Services.AddScoped(progAspectType);
             Console.WriteLine($"  ✓ Registered ProgressionAspectService");
         }
+
+        var radixLocationType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Services.RadixLocationService");
+        if (radixLocationType != null)
+        {
+            builder.Services.AddScoped(radixLocationType);
+            Console.WriteLine($"  ✓ Registered RadixLocationService");
+        }
+
+        var transitServiceType = horoscopeAssembly.GetType("MCA_HOROSCOPE_CS.Services.TransitService");
+        if (transitServiceType != null)
+        {
+            builder.Services.AddScoped(transitServiceType);
+            Console.WriteLine($"  ✓ Registered TransitService");
+        }
     }
     else
     {

@@ -20,6 +20,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
     {
         private readonly UserRadixDataService _userRadixDataService;
         private readonly HoroscopeAnalysisContextService _contextService;
+        private readonly TransitService _transitService;
         private readonly OllamaService _ollamaService;
         private readonly LcmService _lcmService;
         private readonly IConfiguration _configuration;
@@ -32,6 +33,8 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public List<int> SelectedProgressionIds { get; set; } = new();
         public List<SelectedProgressionColumn> SelectedProgressionColumns { get; set; } = new();
         public int? SelectedUrdId { get; set; }
+        public int? LatestTransitUrdId { get; set; }
+        public int? LatestUtdId { get; set; }
         public HoroscopeFactSheet? FactSheet { get; set; }
         public List<ChartAnalyseVersionItem> SavedVersions { get; set; } = new();
         public ChartAnalyseResultItem? CurrentAnalysis { get; set; }
@@ -43,6 +46,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         public AstroModel(
             UserRadixDataService userRadixDataService,
             HoroscopeAnalysisContextService contextService,
+            TransitService transitService,
             OllamaService ollamaService,
             LcmService lcmService,
             IConfiguration configuration,
@@ -50,6 +54,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         {
             _userRadixDataService = userRadixDataService;
             _contextService = contextService;
+            _transitService = transitService;
             _ollamaService = ollamaService;
             _lcmService = lcmService;
             _configuration = configuration;
@@ -130,6 +135,12 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             });
             FactSheet = await _contextService.BuildFactSheetAsync(targetRadix.URD_ID, languageId);
             SavedProgressions = await LoadSavedProgressionsAsync(targetRadix.URD_ID, targetRadix.URD_BirthDay.Year);
+            var latestTr = (await _transitService.GetSavedTransitsAsync(targetRadix.URD_ID)).FirstOrDefault();
+            if (latestTr != null)
+            {
+                LatestTransitUrdId = latestTr.TransitUrdId;
+                LatestUtdId = latestTr.UtdId;
+            }
 
             if (string.Equals(progIds, "none", StringComparison.OrdinalIgnoreCase))
             {

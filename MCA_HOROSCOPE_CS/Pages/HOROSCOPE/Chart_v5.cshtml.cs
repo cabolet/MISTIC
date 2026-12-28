@@ -17,6 +17,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
         private readonly UserRadixDataService _userRadixDataService;
         private readonly RadixService _radixService;
         private readonly PlanetService _planetService;
+        private readonly RadixLocationService _locationService;
         private readonly MCA_Shared.Services.LcmService _lcmService;
         private readonly IConfiguration _configuration;
         private readonly ILogger<Chart_v5Model> _logger;
@@ -49,6 +50,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             UserRadixDataService userRadixDataService,
             RadixService radixService,
             PlanetService planetService,
+            RadixLocationService locationService,
             MCA_Shared.Services.LcmService lcmService,
             IConfiguration configuration,
             ILogger<Chart_v5Model> logger)
@@ -56,6 +58,7 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
             _userRadixDataService = userRadixDataService;
             _radixService = radixService;
             _planetService = planetService;
+            _locationService = locationService;
             _lcmService = lcmService;
             _configuration = configuration;
             _logger = logger;
@@ -703,6 +706,69 @@ namespace MCA_HOROSCOPE_CS.Pages.HOROSCOPE
                 _logger.LogError(ex, "Error loading positions for URD_ID: {UrdId}", urdId);
             }
             return result;
+        }
+
+        public async Task<IActionResult> OnGetTransitSnapshotAsync(
+            int transitUrdId,
+            string? targetDate = null,
+            int? lng = null)
+        {
+            var languageNumber = ResolveLanguageId(lng);
+            var tr = await _userRadixDataService.GetRadixDataByIdAsync(transitUrdId);
+            if (tr == null) return NotFound();
+
+            DateTime localDt = (!string.IsNullOrWhiteSpace(targetDate) && DateTime.TryParse(targetDate, out var parsed))
+                ? parsed
+                : tr.URD_BirthDay.Date.Add(tr.URD_BirthTime ?? new TimeSpan(12, 0, 0));
+
+            var loc = new RadixLocationDto
+            {
+                BirthUrdId = tr.URD_ID,
+                WccId = tr.URD_WCC_ID,
+                LocationName = tr.URD_BirthCity ?? string.Empty,
+                LatitudeDecimal = tr.URD_Latitude_Decimal ?? 0m,
+                LongitudeDecimal = tr.URD_Longitude_Decimal ?? 0m,
+                LongEw = tr.URD_Long_EW ?? "E",
+                TimeZoneOffset = tr.URD_TimeZone ?? 0m,
+                UseDst = true,
+                DstOffset = tr.URD_DSTOffset ?? 1.00m
+            };
+
+            var tz = await _locationService.ResolveTimeZoneAndDstAsync(localDt, loc);
+            DateTime exactUtc = tz.EffectiveDate.Date.Add(tz.GmtTime);
+
+            var pList = await _planetService.GetPlanetsFullAsync(exactUtc.Date, exactUtc.TimeOfDay, languageNumber);
+            var planetDict = new Dictionary<string, double[]>();
+            foreach (var p in pList)
+            {
+                if (AstroChartNames.TryGetValue(p.APN_Number, out var key))
+                    planetDict[key] = new[] { (double)p.Longitude_Decimal, (double)p.Speed_Decimal };
+            }
+
+            var rData = await _radixService.CalculateRadixAsync(new RadixRequest
+            {
+                BirthDateTime = exactUtc,
+                CityName = loc.LocationName,
+                HouseSystemType = tr.URD_HouseSystem ?? 1,
+                LanguageId = languageNumber,
+                IsDST = false,
+                LatitudeDecimal = loc.LatitudeDecimal,
+                LongitudeDecimal = loc.LongitudeDecimal
+            });
+            var cusps = (rData?.Houses != null && rData.Houses.Count >= 12)
+                ? rData.Houses.OrderBy(h => h.HouseNumber).Select(h => h.Longitude).ToList()
+                : new List<double>();
+
+            return new JsonResult(new
+            {
+                transitUrdId,
+                targetDate = localDt.ToString("yyyy-MM-ddTHH:mm:ss"),
+                gmtTime = tz.GmtTime.ToString(@"hh\:mm\:ss"),
+                timeZone = tz.TimeZoneOffset,
+                isDst = tz.IsDst,
+                planets = planetDict,
+                cusps
+            });
         }
 
         public async Task<IActionResult> OnGetProgressionSnapshotAsync(

@@ -15,7 +15,7 @@
     @:<head>
     @:<meta charset="utf-8" />
     @:<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    @:<title>@(Model.IsProgressionChart ? Model.GetLabel(17, 36) : (Model.ProgUrdId > 0 ? Model.GetLabel(17, 35) : Model.GetLabel(17, 1)))</title>
+    @:<title>@(Model.IsTransitChart ? Model.GetTransitLabel(35, 9) : (Model.IsProgressionChart ? Model.GetLabel(17, 36) : (Model.ProgUrdId > 0 ? Model.GetLabel(17, 35) : Model.GetLabel(17, 1))))</title>
     @:<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
     @:<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet" />
     @:</head>
@@ -41,7 +41,14 @@
     .cw-right { flex-shrink:0; width:300px; border-left:2px solid #333; overflow-y:auto; padding:6px 4px; font-size:11px; }
     .cw-right h6 { font-size:10px; font-weight:bold; background:#e9ecef; padding:2px 4px; margin:0 0 2px 0; position:sticky; top:0; z-index:1; }
     .cw-left { flex-shrink:0; width:345px; border-right:1px solid #94a3b8; display:none; flex-direction:column; background:#fff; overflow:hidden; min-height:0; }
-    .cw-left.has-prog { width:520px; }
+    .cw-left.has-prog { width:580px; }
+    .cw-left.has-transit { width:640px; min-width:220px; }
+    .cw-tr-table { width:100%; border-collapse:collapse; font-size:10.5px; }
+    .cw-tr-table th, .cw-tr-table td { border:1px solid #cbd5e1 !important; padding:2px 3px !important; font-size:10.5px; vertical-align:middle; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cw-tr-table tr[data-is-house="1"] td { color:#0d6efd; font-weight:700; }
+    .cw-tr-table th { position:relative; background:rgba(15,23,42,0.05); user-select:none; }
+    .cw-tr-col-resizer { position:absolute; top:0; right:0; width:5px; height:100%; cursor:col-resize; z-index:3; }
+    .cw-tr-col-resizer:hover { background:rgba(124,58,237,0.35); }
     .cw-left-resizer { flex-shrink:0; width:6px; cursor:col-resize; background:#e2e8f0; border-right:1px solid #94a3b8; display:none; }
     .cw-left-resizer:hover, .cw-left-resizer.dragging { background:#7c3aed; }
     .cw-left-hdr { display:flex; justify-content:space-between; align-items:center; gap:4px; padding:5px 8px; background:#f0f0f0; border-bottom:1px solid #ddd; font-weight:bold; font-size:12px; flex-shrink:0; }
@@ -88,6 +95,13 @@
         {
             <span id="cwStandaloneProgBadge" class="badge text-white fw-semibold px-2 py-1" style="background-color:#7c3aed; font-size:0.80rem;">
                 @Model.ProgressionBannerText
+            </span>
+        }
+        else if (Model.IsTransitChart && Model.TransitData != null)
+        {
+            var trName = Model.CurrentRadix != null ? $"{Model.CurrentRadix.URD_Name} {Model.CurrentRadix.URD_LastName}".Trim() : "";
+            <span id="cwTransitHeaderBadge" class="badge text-white fw-semibold px-2 py-1" style="background-color:#0f766e; font-size:0.80rem;">
+                @Model.GetTransitLabel(35, 9): @trName · @Model.TransitData.TransitDateTime.ToString("dd-MM-yyyy HH:mm") · @Model.TransitData.Location.LocationName
             </span>
         }
         else if (Model.SavedRadixList.Any())
@@ -182,8 +196,15 @@
     <div class="cw-body">
         <div id="aspectPopup" class="cw-left">
             <div class="cw-left-hdr">
-                <div class="d-flex align-items-center gap-2 flex-wrap" style="min-width:0;">
-                    <span id="cwLeftHdrTitle">@Model.GetPopupLabel(20, 1)</span>
+                <div class="d-flex align-items-center gap-2" style="min-width:0; flex-wrap:nowrap;">
+                    <span id="cwLeftHdrTitle" style="white-space:nowrap;">@Model.GetPopupLabel(20, 1)</span>
+                    @if (Model.IsTransitChart)
+                    {
+                        <label class="form-check form-check-inline mb-0 d-inline-flex align-items-center gap-1 px-2 py-0 rounded border bg-white" style="font-size:11px; cursor:pointer; flex-shrink:0; white-space:nowrap;" title="@Model.GetLabel(18, 4)">
+                            <input class="form-check-input m-0" type="checkbox" id="cwTrShowHousesChk" checked onchange="_toggleTransitHouseAspects(this.checked)" />
+                            <span class="fw-semibold">@Model.GetLabel(18, 4)</span>
+                        </label>
+                    }
                     <div id="cwLeftHdrProgControls" class="d-none d-flex align-items-center gap-1 flex-wrap">
                         <div id="cwProgFilterGroup" class="btn-group btn-group-sm d-none" role="group">
                             <button type="button" class="btn btn-xs btn-primary py-0 px-1 cw-aprog-filter" data-mode="both" style="font-size:10px;">@Model.GetProgBirthLabel(22, 49)</button>
@@ -203,6 +224,137 @@
                 </div>
             </div>
             <div class="cw-left-scroll">
+                @if (Model.IsTransitChart && Model.TransitData != null)
+                {
+                    var td = Model.TransitData;
+                    <div id="cwTransitAspectsContainer">
+                        <div class="px-2 py-1 mb-2 rounded border bg-light small">
+                            <div class="fw-bold">@Model.GetTransitLabel(35, 9) — @td.Location.LocationName (@td.TransitDateTime.ToString("yyyy-MM-dd HH:mm"))</div>
+                            <div class="text-muted" style="font-size:10px;">
+                                @Model.GetTransitLabel(34, 9): @td.GmtTime.ToString(@"hh\:mm\:ss") · GMT@(td.TimeZoneOffset >= 0 ? "+" : "")@td.TimeZoneOffset.ToString("0.##") (@(td.IsDst ? Model.GetTransitLabel(34, 13) : Model.GetTransitLabel(34, 14)))
+                            </div>
+                            @if (td.DstWarning)
+                            {
+                                <div class="text-warning fw-semibold mt-1" style="font-size:10px;">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>@Model.GetTransitLabel(34, 11)
+                                </div>
+                            }
+                        </div>
+                        @{
+                            string GetTransitAspectSvg(int uat) => uat switch
+                            {
+                                1 => "Conjunction.svg",
+                                2 => "Sextile.svg",
+                                3 => "Square.svg",
+                                4 => "Trine.svg",
+                                5 => "Opposition.svg",
+                                6 => "Semisextile.svg",
+                                7 => "Quincunx.svg",
+                                8 => "SemiSquare.svg",
+                                9 => "Sesquiquadrate.svg",
+                                _ => "Conjunction.svg"
+                            };
+                            string FormatTransitDmsHtml(decimal lon)
+                            {
+                                double d = (((double)lon % 360.0) + 360.0) % 360.0;
+                                int signIdx = Math.Clamp((int)Math.Floor(d / 30.0), 0, 11);
+                                double inSign = d % 30.0;
+                                int deg = (int)Math.Floor(inSign);
+                                double minFull = (inSign - deg) * 60.0;
+                                int min = (int)Math.Floor(minFull);
+                                int sec = (int)Math.Round((minFull - min) * 60.0);
+                                if (sec == 60) { sec = 0; min++; }
+                                if (min == 60) { min = 0; deg++; }
+                                return $"<img src=\"/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/{signIdx + 1}.svg\" width=\"13\" height=\"13\" class=\"me-1 align-text-bottom\" alt=\"\" />{deg:00}.{min:00}.{sec:00}";
+                            }
+                            string GetTransitChartKey(int apn) => apn switch
+                            {
+                                1 => "Sun", 2 => "Moon", 3 => "Mercury", 4 => "Venus", 5 => "Mars",
+                                6 => "Jupiter", 7 => "Saturn", 8 => "Uranus", 9 => "Neptune", 10 => "Pluto",
+                                11 => "NNode", 12 => "Chiron", 14 => "SNode", 15 => "Fortune",
+                                >= 101 and <= 112 => $"H{apn - 100}",
+                                _ => string.Empty
+                            };
+                        }
+                        @foreach (var sec in new[] {
+                            (Title: Model.GetTransitLabel(35, 1), Bg: "#f0fdf4", TargetPrefix: "T", Rows: td.TransitTransitAspects),
+                            (Title: Model.GetTransitLabel(35, 2), Bg: "#eff6ff", TargetPrefix: "P", Rows: td.TransitProgressAspects),
+                            (Title: Model.GetTransitLabel(35, 3), Bg: "#fffbeb", TargetPrefix: "B", Rows: td.TransitBirthAspects)
+                        })
+                        {
+                            <div class="border rounded mb-2 cw-tr-sec-box" style="background:@sec.Bg;">
+                                <div class="px-2 py-1 fw-bold border-bottom" style="font-size:11px; background:rgba(15,23,42,0.06);">
+                                    @sec.Title (<span class="cw-tr-sec-count">@sec.Rows.Count</span>)
+                                </div>
+                                @if (sec.Rows.Count == 0)
+                                {
+                                    <div class="text-muted p-2" style="font-size:11px;">@Model.GetTransitLabel(35, 8)</div>
+                                }
+                                else
+                                {
+                                    <table class="table table-sm table-hover mb-0 cw-tr-table" style="font-size:10.5px;">
+                                        <thead>
+                                            <tr>
+                                                <th colspan="2" style="cursor:pointer;white-space:nowrap;" onclick="_sortTransitTable(this, 0)">@Model.GetTransitLabel(35, 4) <span class="tr-sort-ind">↕</span><span class="cw-tr-col-resizer"></span></th>
+                                                <th class="text-end" style="cursor:pointer;white-space:nowrap;" onclick="_sortTransitTable(this, 2)">H <span class="tr-sort-ind">↕</span><span class="cw-tr-col-resizer"></span></th>
+                                                <th class="text-center" style="cursor:pointer;white-space:nowrap;width:28px;" onclick="_sortTransitTable(this, 3)" title="@Model.GetTransitLabel(35, 5)"><img src="/IMAGE/HOROSCOPE/ASPECTS/Conjunction.svg" width="13" height="13" alt="@Model.GetTransitLabel(35, 5)" /><span class="cw-tr-col-resizer"></span></th>
+                                                <th colspan="2" class="text-center" style="cursor:pointer;white-space:nowrap;" onclick="_sortTransitTable(this, 4)">@Model.GetTransitLabel(35, 6) <span class="tr-sort-ind">↕</span><span class="cw-tr-col-resizer"></span></th>
+                                                <th class="text-end" style="cursor:pointer;white-space:nowrap;" onclick="_sortTransitTable(this, 6)">H <span class="tr-sort-ind">↕</span><span class="cw-tr-col-resizer"></span></th>
+                                                <th class="text-end" style="cursor:pointer;white-space:nowrap;" onclick="_sortTransitTable(this, 7)">@Model.GetProgBirthLabel(22, 41) <span class="tr-sort-ind">↕</span><span class="cw-tr-col-resizer"></span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var a in sec.Rows)
+                                            {
+                                                var exIso = a.ExactDateTime?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "";
+                                                var exDisp = a.ExactDateTime?.ToString("yyyy-MM-dd HH:mm") ?? "—";
+                                                var trHouseTxt = a.TransitHouse > 0 ? $"T{a.TransitHouse:00}" : "—";
+                                                var tgHouseTxt = a.TargetHouse > 0 ? $"{sec.TargetPrefix}{a.TargetHouse:00}" : "—";
+                                                var trKey = GetTransitChartKey(a.TransitApn);
+                                                var tgKey = GetTransitChartKey(a.TargetApn);
+                                                var pairArr = new[] { trKey, tgKey }.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+                                                var pairKey = string.Join("|", pairArr);
+                                                var isHouseAsp = (a.Category == "P_H" || a.TransitApn >= 101 || a.TargetApn >= 101) ? "1" : "0";
+                                                <tr class="prog-asp-row" style="cursor:pointer;" data-pair="@pairKey" data-mode="@a.CompareMode" data-cat="@a.Category" data-is-house="@isHouseAsp" data-exact="@exIso" onclick="_onTransitAspectRowClick(this)">
+                                                    <td data-sort="@a.TransitApn">
+                                                        <img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/@(a.TransitApn).svg" width="15" height="15" title="@a.TransitName" alt="@a.TransitName" />
+                                                    </td>
+                                                    <td class="font-monospace text-nowrap" data-sort="@a.TransitLongitude.ToString("000.000000", System.Globalization.CultureInfo.InvariantCulture)">@Html.Raw(FormatTransitDmsHtml(a.TransitLongitude))</td>
+                                                    <td class="text-end font-monospace" data-sort="@a.TransitHouse.ToString("00")">@trHouseTxt</td>
+                                                    <td class="text-center" data-sort="@a.UatNumber.ToString("00")">
+                                                        <img src="/IMAGE/HOROSCOPE/ASPECTS/@GetTransitAspectSvg(a.UatNumber)" width="14" height="14" title="@a.AspectName" alt="@a.AspectName" />
+                                                    </td>
+                                                    <td class="text-end text-nowrap" data-sort="@a.TargetApn.ToString("000")">
+                                                        @if (a.TargetApn >= 101 && a.TargetApn <= 112)
+                                                        {
+                                                            <span class="fw-semibold font-monospace">H@(a.TargetApn - 100)</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <img src="/IMAGE/HOROSCOPE/PLANETS/SVG/BOLD/@(a.TargetApn).svg" width="15" height="15" title="@a.TargetName" alt="@a.TargetName" />
+                                                        }
+                                                    </td>
+                                                    <td class="font-monospace text-nowrap" data-sort="@a.TargetLongitude.ToString("000.000000", System.Globalization.CultureInfo.InvariantCulture)">@Html.Raw(FormatTransitDmsHtml(a.TargetLongitude))</td>
+                                                    <td class="text-end font-monospace" data-sort="@a.TargetHouse.ToString("00")">@tgHouseTxt</td>
+                                                    <td class="text-end text-nowrap font-monospace" data-sort="@exIso">
+                                                        @exDisp
+                                                        @if (a.ExactDateTime.HasValue)
+                                                        {
+                                                            <button type="button" class="btn btn-link p-0 ms-1" style="font-size:12px; color:#0d6efd; line-height:1;"
+                                                                    onclick="_openBiorhythmForDate('@exIso')" title="@Model.GetTransitLabel(35, 10)">
+                                                                <i class="bi bi-activity"></i>
+                                                            </button>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
                 <div id="cwProgAspectsContainer" style="display:none; margin-bottom:8px;">
                     <div id="cwProgAspectsBody"></div>
                 </div>
@@ -248,6 +400,23 @@
             }
             <iframe id="chartFrame" class="cw-frame"
                     src="/HOROSCOPE/Chart_v5?frame=1&urdId=@(Model.CurrentRadix?.URD_ID ?? 0)&lng=@Model.LanguageNumber&wheelMode=@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")@(Model.ProgUrdId > 0 ? $"&progUrdId={Model.ProgUrdId}" : "")@(!string.IsNullOrEmpty(bgMode) ? $"&bg={bgMode}" : "")"></iframe>
+            @if (Model.IsTransitChart && Model.TransitData != null)
+            {
+                <div id="cwTransitModeCard" style="position:absolute; top:10px; right:10px; z-index:15; background:rgba(255,255,255,0.95); border:1px solid #cbd5e1; border-radius:6px; padding:6px 10px; font-size:11px; box-shadow:0 2px 6px rgba(0,0,0,0.08);">
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="radio" name="trViewMode" id="trModeTransits" value="transits" checked onchange="_setTransitChartMode('transits', true)" />
+                        <label class="form-check-label fw-semibold" for="trModeTransits" style="cursor:pointer;">Transits</label>
+                    </div>
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="radio" name="trViewMode" id="trModeBirth" value="birth" onchange="_setTransitChartMode('birth', true)" />
+                        <label class="form-check-label fw-semibold" for="trModeBirth" style="cursor:pointer;">Birth</label>
+                    </div>
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="radio" name="trViewMode" id="trModeProgress" value="progress" @(Model.TransitData.ProgressUrdId.HasValue ? "" : "disabled") onchange="_setTransitChartMode('progress', true)" />
+                        <label class="form-check-label fw-semibold" for="trModeProgress" style="cursor:pointer;">Progress</label>
+                    </div>
+                </div>
+            }
         </div>
         <div id="cwRightPanel" class="cw-right">
             <div id="cwProgSection" style="display:none; margin-bottom:6px; border:1px solid #ddd6fe; border-radius:4px; background:#faf5ff;">
@@ -300,7 +469,19 @@
     var _isProgressionChart = @(Model.IsProgressionChart ? "true" : "false");
     var _standaloneProgUrdId = @(Model.IsProgressionChart ? (Model.CurrentRadix?.URD_ID ?? 0) : 0);
     var _activeProgUrdId = @(Model.IsProgressionChart ? (Model.CurrentRadix?.URD_ID ?? 0) : (Model.ProgUrdId ?? 0));
+    var _bioBirthUrdId = @(Model.BioBirthUrdId);
     var _inlineProgMode = 'year';
+
+    window._openBiorhythmForDate = function (isoDate) {
+        if (!isoDate || !_bioBirthUrdId) return;
+        var url = '/BIORHYTHM/Biorhythm?urdId=' + _bioBirthUrdId + '&targetDate=' + encodeURIComponent(isoDate) + '&popup=1';
+        var w = 960, h = 740;
+        var left = Math.max(0, (window.top || window).screenX + 120);
+        var top = Math.max(0, (window.top || window).screenY + 40);
+        var pop = window.open(url, 'mca_bio_date_' + isoDate.replace(/[^0-9]/g, ''),
+            'popup=yes,width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes');
+        if (pop) pop.focus();
+    };
     var _inlineProgLoadedKey = '';
     var _inlineProgSelected = new Map();
     var _progYearExactMap = {};
@@ -1101,14 +1282,16 @@
             var rowBg = isSel ? '#fff3cd' : (r.isG ? 'rgba(220,38,38,0.075)' : '');
             var rowStyle = 'cursor:pointer;' + (rowBg ? 'background:' + rowBg + ';' : '') + (isSel ? 'font-weight:700;' : '');
             var gBadge = r.isG ? '<span class="text-danger fw-bold me-1">G</span>' : '';
-            html += '<tr class="'+rowCls+'" data-p1="'+r.n1+'" data-p2="'+r.n2+'" style="'+rowStyle+'">'+
+                    var bioIso = (r.exactSort || '').substring(0, 19);
+                    var bioBtn = (bioIso && bioIso.length >= 10 && bioIso !== '9999-12-31') ? ('<button type="button" class="btn btn-link p-0 ms-1" style="line-height:1;vertical-align:middle;" title="Biorhythm" onclick="event.stopPropagation(); _openBiorhythmForDate(\'' + bioIso + '\')"><i class="bi bi-activity text-primary" style="font-size:11px;"></i></button>') : '';
+                    html += '<tr class="'+rowCls+'" data-p1="'+r.n1+'" data-p2="'+r.n2+'" style="'+rowStyle+'">'+
                     '<td>'+gBadge+_aspImg(r.n1)+'</td><td>'+_aspSignImg(r.si1)+'</td><td>'+_aspCoord(r.l1)+'</td>'+
                     '<td class="asp-h" style="font-weight:700;color:#222;">'+r.h1Text+'</td>'+
                     '<td style="text-align:center">'+_aspAspImg(r.asp)+'</td>'+
                     '<td style="text-align:center;font-size:9px;font-weight:bold;color:'+orbColor+'">'+r.orb.toFixed(1)+'\u00b0</td>'+
                     '<td>'+_aspImg(r.n2)+'</td><td>'+_aspSignImg(r.si2)+'</td><td>'+_aspCoord(r.l2)+'</td>'+
                     '<td class="asp-h" style="font-weight:700;color:#222;">'+r.h2Text+'</td>'+
-                    (_isProgressionChart ? '<td class="text-end fw-semibold" style="font-size:9.5px;" title="'+(r.exactTip||'')+'">'+(r.exactDisp||'-')+'</td>' : '') +
+                    (_isProgressionChart ? '<td class="text-end fw-semibold" style="font-size:9.5px;" title="'+(r.exactTip||'')+'">'+(r.exactDisp||'-')+bioBtn+'</td>' : '') +
                     '</tr>';
         });
         html+='</tbody></table>';
@@ -1600,7 +1783,7 @@
         });
         document.addEventListener('mousemove', function (e) {
             if (!dragging) return;
-            var nw = Math.max(260, Math.min(950, Math.round(startW + (e.clientX - startX))));
+            var nw = Math.max(220, Math.min(1100, Math.round(startW + (e.clientX - startX))));
             pop.style.width = nw + 'px';
         });
         document.addEventListener('mouseup', function () {
@@ -1762,7 +1945,7 @@
                         '<td class="text-center" data-val="' + r.targetSignNumber + '"><img src="/IMAGE/HOROSCOPE/ZODIAC/SVG/BOLD/' + r.targetSignNumber + '.svg" width="15" height="15" style="vertical-align:middle"></td>' +
                         '<td data-val="' + (r.targetCoordinate || '') + '">' + (r.targetCoordinate || '') + '</td>' +
                         '<td class="text-end" style="font-size:9px;font-weight:bold;color:' + orbColor + ';" data-val="' + orbVal.toFixed(4) + '">' + orbVal.toFixed(2) + '&deg;</td>' +
-                        '<td class="text-end fw-semibold" style="font-size:9.5px;" data-val="' + exactSort + '" title="' + exactDisp + '">' + exactShort + '</td>' +
+                        '<td class="text-end fw-semibold" style="font-size:9.5px;" data-val="' + exactSort + '" title="' + exactDisp + '">' + exactShort + (exactIsoClean.length >= 10 ? '<button type="button" class="btn btn-link p-0 ms-1" style="line-height:1;vertical-align:middle;" title="Biorhythm" onclick="event.stopPropagation(); _openBiorhythmForDate(\'' + exactIsoClean + '\')"><i class="bi bi-activity text-primary" style="font-size:11px;"></i></button>' : '') + '</td>' +
                         '</tr>';
                 });
                 html += '</tbody></table>';
@@ -1907,6 +2090,245 @@
                 var clearBtn = document.getElementById('cwProgClearBtn');
                 if (clearBtn) clearBtn.classList.add('d-none');
             }
+        });
+    }
+
+    function _sortTransitTable(th, colIdx) {
+        var table = th.closest('table');
+        if (!table) return;
+        var tbody = table.querySelector('tbody');
+        if (!tbody) return;
+        var asc = th.getAttribute('data-dir') !== 'asc';
+        table.querySelectorAll('thead th').forEach(function (h) {
+            h.removeAttribute('data-dir');
+            var sp = h.querySelector('.tr-sort-ind');
+            if (sp) sp.textContent = '↕';
+        });
+        th.setAttribute('data-dir', asc ? 'asc' : 'desc');
+        var ind = th.querySelector('.tr-sort-ind');
+        if (ind) ind.textContent = asc ? '▲' : '▼';
+
+        var rows = Array.from(tbody.querySelectorAll('tr'));
+        rows.sort(function (a, b) {
+            var va = (a.children[colIdx]?.getAttribute('data-sort') || '').trim();
+            var vb = (b.children[colIdx]?.getAttribute('data-sort') || '').trim();
+            var na = parseFloat(va), nb = parseFloat(vb);
+            var cmp = (!isNaN(na) && !isNaN(nb) && va.indexOf('-') === -1)
+                ? (na - nb)
+                : va.localeCompare(vb);
+            return asc ? cmp : -cmp;
+        });
+        rows.forEach(function (r) { tbody.appendChild(r); });
+    }
+
+    var _isTransitChart = @(Model.IsTransitChart ? "true" : "false");
+    var _trTransitUrdId = @(Model.TransitData?.TransitUrdId ?? 0);
+    var _trBirthUrdId = @(Model.TransitData?.BirthUrdId ?? 0);
+    var _trProgressUrdId = @(Model.TransitData?.ProgressUrdId ?? 0);
+    var _trWheelMode = '@(Model.CurrentWheelMode == 2 ? "zodiac" : "equal")';
+    var _trActiveMode = 'transits';
+    var _trBaseDateIso = '@(Model.TransitData?.TransitDateTime.ToString("yyyy-MM-ddTHH:mm:ss") ?? "")';
+    var _trBaseDateOnly = '@(Model.TransitData?.TransitDateTime.ToString("yyyy-MM-dd") ?? "")';
+    var _pendingTransitHighlightPair = null;
+    var _pendingTransitHighlightExact = '';
+
+    function _toggleTransitHouseAspects(showHouses) {
+        document.querySelectorAll('#cwTransitAspectsContainer tr[data-is-house="1"]').forEach(function (tr) {
+            tr.classList.toggle('d-none', !showHouses);
+            tr.style.display = showHouses ? '' : 'none';
+        });
+        document.querySelectorAll('#cwTransitAspectsContainer .cw-tr-sec-box').forEach(function (box) {
+            var visCount = Array.from(box.querySelectorAll('tbody tr.prog-asp-row')).filter(function (r) {
+                return r.style.display !== 'none' && !r.classList.contains('d-none');
+            }).length;
+            var cntEl = box.querySelector('.cw-tr-sec-count');
+            if (cntEl) cntEl.textContent = visCount;
+        });
+    }
+
+    function _applyTransitDefaultAspectLinesOff() {
+        if (!_isTransitChart) return;
+        _showNormalAspects = false;
+        _showHouseAspects = false;
+        _syncAspectLinesBtn();
+        var hBtn = document.getElementById('houseAspectLinesToggle');
+        if (hBtn) {
+            hBtn.classList.remove('btn-warning');
+            hBtn.classList.add('btn-outline-secondary');
+        }
+        var fr = document.getElementById('chartFrame');
+        if (fr && fr.contentWindow) {
+            fr.contentWindow.postMessage({ type: 'toggleAspectLinesVisibility', hideNormal: true }, '*');
+            fr.contentWindow.postMessage({ type: 'toggleHouseAspectLinesVisibility', showHouseAspects: false }, '*');
+            if (_pendingTransitHighlightPair) {
+                fr.contentWindow.postMessage({
+                    type: 'setTransitMomentSnapshot',
+                    transitUrdId: _trTransitUrdId,
+                    targetDate: _pendingTransitHighlightExact || '',
+                    mode: _trActiveMode,
+                    pairs: [_pendingTransitHighlightPair]
+                }, '*');
+            }
+        }
+    }
+
+    function _selectNearestTransitRowForMode(mode) {
+        var dataMode = mode === 'birth' ? 'T_BIRTH' : (mode === 'progress' ? 'T_PROG' : 'T_TRANSIT');
+        var rows = Array.from(document.querySelectorAll('#cwTransitAspectsContainer tr.prog-asp-row[data-mode="' + dataMode + '"]'))
+            .filter(function (r) { return r.style.display !== 'none' && !r.classList.contains('d-none'); });
+        if (rows.length === 0) return;
+
+        var chosen = null;
+        if (_trBaseDateOnly) {
+            chosen = rows.find(function (r) {
+                return (r.getAttribute('data-exact') || '').indexOf(_trBaseDateOnly) === 0;
+            }) || null;
+        }
+        if (!chosen && _trBaseDateIso) {
+            var targetMs = new Date(_trBaseDateIso).getTime();
+            var bestDiff = Infinity;
+            rows.forEach(function (r) {
+                var ex = r.getAttribute('data-exact') || '';
+                var ms = ex ? new Date(ex).getTime() : NaN;
+                if (!isNaN(ms)) {
+                    var diff = Math.abs(ms - targetMs);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        chosen = r;
+                    }
+                }
+            });
+        }
+        if (!chosen) chosen = rows[0];
+
+        document.querySelectorAll('#cwTransitAspectsContainer tr.prog-asp-row.chart-active').forEach(function (r) {
+            r.classList.remove('chart-active');
+        });
+        chosen.classList.add('chart-active');
+        _pendingTransitHighlightPair = chosen.getAttribute('data-pair') || '';
+        _pendingTransitHighlightExact = chosen.getAttribute('data-exact') || '';
+        chosen.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    function _setTransitChartMode(mode, autoSelectRow) {
+        if (!_isTransitChart) return;
+        _trActiveMode = mode;
+        var radio = document.querySelector('input[name="trViewMode"][value="' + mode + '"]');
+        if (radio) radio.checked = true;
+
+        if (autoSelectRow) {
+            _selectNearestTransitRowForMode(mode);
+        }
+
+        var baseUrd = _trTransitUrdId;
+        var progParam = '';
+        if (mode === 'birth' && _trBirthUrdId > 0) {
+            baseUrd = _trBirthUrdId;
+            progParam = '&progUrdId=' + _trTransitUrdId;
+        } else if (mode === 'progress' && _trProgressUrdId > 0) {
+            baseUrd = _trProgressUrdId;
+            progParam = '&progUrdId=' + _trTransitUrdId;
+        }
+        var fr = document.getElementById('chartFrame');
+        if (fr) {
+            fr.src = '/HOROSCOPE/Chart_v5?frame=1&urdId=' + baseUrd + '&lng=@Model.LanguageNumber&wheelMode=' + _trWheelMode + progParam;
+        }
+    }
+
+    function _onTransitAspectRowClick(tr) {
+        if (!tr) return;
+        var pair = tr.getAttribute('data-pair') || '';
+        var mode = tr.getAttribute('data-mode') || 'T_TRANSIT';
+        var exIso = tr.getAttribute('data-exact') || '';
+        var wasActive = tr.classList.contains('chart-active');
+
+        document.querySelectorAll('#cwTransitAspectsContainer tr.prog-asp-row.chart-active').forEach(function (r) {
+            r.classList.remove('chart-active');
+        });
+
+        var fr = document.getElementById('chartFrame');
+        if (wasActive) {
+            _pendingTransitHighlightPair = null;
+            _pendingTransitHighlightExact = '';
+            if (fr && fr.contentWindow) {
+                fr.contentWindow.postMessage({
+                    type: 'setTransitMomentSnapshot',
+                    transitUrdId: _trTransitUrdId,
+                    targetDate: '',
+                    mode: _trActiveMode,
+                    pairs: []
+                }, '*');
+            }
+            return;
+        }
+
+        tr.classList.add('chart-active');
+        _pendingTransitHighlightPair = pair;
+        _pendingTransitHighlightExact = exIso;
+
+        var targetMode = mode === 'T_BIRTH' ? 'birth' : (mode === 'T_PROG' ? 'progress' : 'transits');
+        if (targetMode !== _trActiveMode && (targetMode !== 'progress' || _trProgressUrdId > 0)) {
+            _setTransitChartMode(targetMode);
+            return;
+        }
+
+        if (fr && fr.contentWindow) {
+            fr.contentWindow.postMessage({
+                type: 'setTransitMomentSnapshot',
+                transitUrdId: _trTransitUrdId,
+                targetDate: exIso,
+                mode: _trActiveMode,
+                pairs: [pair]
+            }, '*');
+        }
+    }
+
+    if (_isTransitChart) {
+        var ap = document.getElementById('aspectPopup');
+        var res = document.getElementById('cwLeftResizer');
+        var bSec = document.getElementById('cwBirthAspectsSection');
+        var rp = document.getElementById('cwRightPanel');
+        if (ap) {
+            ap.style.display = 'flex';
+            ap.classList.add('has-prog', 'has-transit');
+            ap.style.width = '640px';
+        }
+        if (res) res.style.display = 'block';
+        if (bSec) bSec.style.display = 'none';
+        if (rp) rp.style.display = 'block';
+        _resizePopupForAspectPanel(true);
+
+        (function initTransitColResizers() {
+            var activeTh = null, startX = 0, startW = 0;
+            document.querySelectorAll('#cwTransitAspectsContainer .cw-tr-col-resizer').forEach(function (handle) {
+                handle.addEventListener('click', function (e) { e.stopPropagation(); });
+                handle.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    activeTh = handle.parentElement;
+                    var tbl = activeTh.closest('table');
+                    if (tbl && tbl.style.tableLayout !== 'fixed') {
+                        tbl.querySelectorAll('thead th').forEach(function (th) {
+                            th.style.width = th.offsetWidth + 'px';
+                        });
+                        tbl.style.tableLayout = 'fixed';
+                    }
+                    startX = e.clientX;
+                    startW = activeTh.offsetWidth;
+                });
+            });
+            document.addEventListener('mousemove', function (e) {
+                if (!activeTh) return;
+                var newW = Math.max(18, startW + (e.clientX - startX));
+                activeTh.style.width = newW + 'px';
+            });
+            document.addEventListener('mouseup', function () {
+                activeTh = null;
+            });
+        })();
+        document.getElementById('chartFrame')?.addEventListener('load', function () {
+            setTimeout(_applyTransitDefaultAspectLinesOff, 120);
+            setTimeout(_applyTransitDefaultAspectLinesOff, 450);
         });
     }
 
@@ -2185,7 +2607,7 @@
 @if (isPopup)
 {
     @:<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="/js/mx_astro_bridge.js"></script>
+    <script src="/js/mx_astro_bridge.js" asp-append-version="true"></script>
     @:</body>
     @:</html>
 }

@@ -1,0 +1,480 @@
+﻿@*
+    Version     : 01.01.064
+    File        : Transits.cshtml
+    Location    : /Pages/HOROSCOPE/Transits.cshtml
+    Description : Compact standalone popup for creating, editing, deleting and
+                  running Transit calculations (opens Chart_Wrapper on Run).
+*@
+@page "/HOROSCOPE/Transits"
+@model MCA_HOROSCOPE_CS.Pages.HOROSCOPE.TransitsModel
+@using System.Text.Json
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@Model.GetLabel(34, 1)</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/mx_astro_bridge.js"></script>
+    <style>
+        body { background: #f8fafc; font-size: 0.84rem; padding: 10px; margin: 0; }
+        .tr-hdr { background: #0b1e36; color: #fff; padding: 7px 12px; border-radius: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .tr-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+        .tr-table { font-size: 0.82rem; margin-bottom: 0; }
+        .tr-table th { background: #f1f5f9; position: sticky; top: 0; z-index: 2; }
+    </style>
+</head>
+<body>
+    <div class="tr-hdr">
+        <span class="fw-bold"><i class="bi bi-globe-europe-africa me-2"></i>@Model.GetLabel(34, 1)</span>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-xs btn-outline-light py-0 px-2" onclick="newTransitEntry()" style="font-size:0.78rem;">
+                <i class="bi bi-plus-circle me-1"></i>@Model.GetLabel(34, 7)
+            </button>
+            <button type="button" class="btn btn-xs btn-outline-info py-0 px-2" onclick="openLcmHelp(12)" title="Help" style="font-size:0.78rem;">?</button>
+        </div>
+    </div>
+
+    <!-- Compact Create / Edit Transit Form -->
+    <form method="post" asp-page-handler="SaveTransit" class="tr-box" id="transitForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="editUtdId" id="trEditUtdId" value="" />
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-bold mb-1 small">@Model.GetLabel(34, 2)</label>
+                @{
+                    var activeBirth = Model.BirthRadices.FirstOrDefault(r => r.URD_ID == Model.SelectedBirthUrdId) ?? Model.BirthRadices.FirstOrDefault();
+                    var activeBirthText = activeBirth != null
+                        ? $"{$"{activeBirth.URD_Name} {activeBirth.URD_MiddleName} {activeBirth.URD_LastName}".Trim()} ({activeBirth.URD_BirthDay:yyyy-MM-dd})"
+                        : "—";
+                }
+                <input type="hidden" name="birthUrdId" id="trBirthUrdId" value="@(activeBirth?.URD_ID ?? 0)" />
+                <div class="form-control form-control-sm bg-light fw-semibold text-truncate" title="@activeBirthText">
+                    @activeBirthText
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold mb-1 small">@Model.GetLabel(34, 3)</label>
+                <select name="progressUrdId" id="trProgUrdId" class="form-select form-select-sm">
+                    <option value="">@Model.GetLabel(34, 12)</option>
+                    @foreach (var py in Model.ProgressYears)
+                    {
+                        <option value="@py.UrdId" selected="@(Model.SelectedProgressUrdId == py.UrdId)">
+                            @py.CalculateYear (@(py.GielesMethod ? "0" : "-1"))
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label fw-bold mb-1 small">@Model.GetLabel(34, 4)</label>
+                <div class="input-group input-group-sm">
+                    <input type="datetime-local" name="transitDateTime" id="trDateTimeInput" class="form-control"
+                           value="@Model.TransitDateTime.ToString("yyyy-MM-ddTHH:mm")" />
+                    <button type="button" class="btn btn-outline-secondary" onclick="setTransitNow()">@Model.GetLabel(34, 6)</button>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <label class="form-label fw-bold mb-1 small">@Model.GetLabel(34, 5)</label>
+                <div class="input-group input-group-sm">
+                    <select name="urlId" id="trLocationSelect" class="form-select">
+                        @foreach (var loc in Model.Locations)
+                        {
+                            <option value="@loc.UrlId" selected="@(Model.SelectedUrlId == loc.UrlId)">
+                                @loc.LocationName @(string.IsNullOrEmpty(loc.CountryName) ? "" : $"({loc.CountryName})")
+                            </option>
+                        }
+                    </select>
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#locationsModal"
+                            title="@Model.GetLabel(34, 8)">
+                        <i class="bi bi-geo-alt-fill me-1"></i>@Model.GetLabel(34, 8)
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-4 d-flex gap-1 justify-content-end">
+                <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="trCancelEditBtn" onclick="newTransitEntry()">
+                    @Model.GetLabel(36, 11)
+                </button>
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1">
+                    <i class="bi bi-save me-1"></i>@Model.GetLabel(36, 10)
+                </button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.StatusWarning))
+        {
+            <div class="alert alert-warning py-1 px-2 mt-2 mb-0 small">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>@Model.StatusWarning
+            </div>
+        }
+    </form>
+
+    <!-- Saved Transit Dates & Locations Table -->
+    <div class="tr-box p-0" style="max-height: 290px; overflow-y: auto;">
+        <table class="table table-sm table-hover align-middle tr-table">
+            <thead>
+                <tr>
+                    <th>@Model.GetLabel(34, 4)</th>
+                    <th>@Model.GetLabel(34, 5)</th>
+                    <th>@Model.GetLabel(34, 3)</th>
+                    <th>@Model.GetLabel(34, 9)</th>
+                    <th class="text-end" style="width:120px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.SavedTransits.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-3">@Model.GetLabel(35, 8)</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.SavedTransits)
+                    {
+                        <tr>
+                            <td class="fw-semibold font-monospace">@item.TransitDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                @item.LocationName
+                                @if (!string.IsNullOrEmpty(item.CountryName))
+                                {
+                                    <span class="text-muted">(@item.CountryName)</span>
+                                }
+                            </td>
+                            <td>
+                                @(item.ProgressYear.HasValue ? $"{item.ProgressYear} ({(item.ProgressGieles == true ? "0" : "-1")})" : "—")
+                            </td>
+                            <td class="small">
+                                <span class="badge bg-secondary">
+                                    @(item.GmtTime?.ToString(@"hh\:mm") ?? "--:--")
+                                </span>
+                                @if (item.DstWarning)
+                                {
+                                    <i class="bi bi-exclamation-triangle-fill text-warning ms-1" title="@Model.GetLabel(34, 11)"></i>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-xs btn-success py-0 px-2"
+                                        onclick="runTransitChart(@item.TransitUrdId, @item.UtdId)"
+                                        title="@Model.GetLabel(34, 15)">
+                                    <i class="bi bi-play-fill"></i>
+                                </button>
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1 ms-1"
+                                        onclick="editTransitEntry(@item.UtdId, '@item.TransitDateTime.ToString("yyyy-MM-ddTHH:mm")', @(item.ProgressUrdId?.ToString() ?? "null"), @(item.UrlId?.ToString() ?? "null"))"
+                                        title="@Model.GetLabel(36, 12)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="post" asp-page-handler="DeleteTransit" class="d-inline ms-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="birthUrdId" value="@Model.SelectedBirthUrdId" />
+                                    <input type="hidden" name="utdId" value="@item.UtdId" />
+                                    <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-1"
+                                            title="@Model.GetLabel(36, 13)">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Location Management Modal (LCM Form 1201 / Card 36) -->
+    <div class="modal fade" id="locationsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title fw-bold"><i class="bi bi-geo-alt me-2"></i>@Model.GetLabel(36, 1)</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-xs btn-outline-info py-0 px-2" onclick="openLcmHelp(1201)" title="Help" style="font-size:0.78rem;">?</button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                </div>
+                <div class="modal-body small">
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="text" id="locCitySearchInput" class="form-control" placeholder="@Model.GetLabel(36, 2)..." />
+                        <button type="button" class="btn btn-outline-primary" onclick="searchTransitCities()">@Model.GetLabel(36, 2)</button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="resetLocForm()">@Model.GetLabel(36, 3)</button>
+                    </div>
+                    <div id="locCityResults" class="list-group mb-2" style="max-height:140px; overflow-y:auto; display:none;"></div>
+
+                    <div class="border rounded p-2 mb-3 bg-body-tertiary">
+                        <input type="hidden" id="locEditId" value="0" />
+                        <input type="hidden" id="locEditWccId" value="" />
+                        <input type="hidden" id="locEditCountry" value="" />
+                        <input type="hidden" id="locEditRegion" value="" />
+                        <input type="hidden" id="locEditLatDms" value="" />
+                        <input type="hidden" id="locEditLonDms" value="" />
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label mb-0 fw-bold">@Model.GetLabel(36, 4)</label>
+                                <input type="text" id="locEditName" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label mb-0 fw-bold">@Model.GetLabel(36, 15)</label>
+                                <input type="number" step="0.000001" id="locEditLat" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label mb-0 fw-bold">@Model.GetLabel(36, 16)</label>
+                                <input type="number" step="0.000001" id="locEditLon" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label mb-0 fw-bold">@Model.GetLabel(36, 6)</label>
+                                <input type="number" step="0.5" id="locEditTz" class="form-control form-control-sm" value="1" />
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end gap-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="locEditUseDst" checked />
+                                    <label class="form-check-label fw-bold" for="locEditUseDst">@Model.GetLabel(36, 7)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label mb-0 fw-bold">@Model.GetLabel(36, 8)</label>
+                                <input type="datetime-local" id="locEditValidFrom" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label mb-0 fw-bold">@Model.GetLabel(36, 14)</label>
+                                <input type="text" id="locEditNotes" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end justify-content-between">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="locEditIsDefault" />
+                                    <label class="form-check-label" for="locEditIsDefault">@Model.GetLabel(36, 9)</label>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-success" onclick="saveLocationItem()">@Model.GetLabel(36, 10)</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <table class="table table-sm table-hover mb-0" id="locTable">
+                        <thead>
+                            <tr>
+                                <th>@Model.GetLabel(36, 4)</th>
+                                <th>@Model.GetLabel(36, 5)</th>
+                                <th>@Model.GetLabel(36, 6)</th>
+                                <th>@Model.GetLabel(36, 7)</th>
+                                <th>@Model.GetLabel(36, 8)</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLocations = @Html.Raw(JsonSerializer.Serialize(Model.Locations, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+        const antiForgeryToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+        function openLcmHelp(frmId) {
+            window.open('/api/lcm/help?prj=1&frm=' + frmId + '&popup=1', 'mca_help_' + frmId, 'popup=yes,width=640,height=480,resizable=yes,scrollbars=yes');
+        }
+
+        function setTransitNow() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            document.getElementById('trDateTimeInput').value =
+                `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        }
+
+        function newTransitEntry() {
+            document.getElementById('trEditUtdId').value = '';
+            document.getElementById('trCancelEditBtn').classList.add('d-none');
+            setTransitNow();
+        }
+
+        function editTransitEntry(utdId, dtStr, progUrdId, urlId) {
+            document.getElementById('trEditUtdId').value = utdId;
+            document.getElementById('trDateTimeInput').value = dtStr;
+            document.getElementById('trProgUrdId').value = progUrdId || '';
+            if (urlId) document.getElementById('trLocationSelect').value = urlId;
+            document.getElementById('trCancelEditBtn').classList.remove('d-none');
+        }
+
+        function runTransitChart(transitUrdId, utdId) {
+            const url = `/HOROSCOPE/Chart_Wrapper?urdId=${transitUrdId}&utdId=${utdId}&popup=1`;
+            const w = 1180, h = 800;
+            const left = Math.max(0, window.screenX + 60);
+            const top = Math.max(0, window.screenY + 30);
+            const pop = window.open(url, 'mca_transit_chart_' + utdId,
+                `popup=yes,width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes`);
+            if (pop) {
+                window._mxAllPopups = window._mxAllPopups || [];
+                window._mxAllPopups.push(pop);
+                try {
+                    if (window.opener) {
+                        window.opener._mxAllPopups = window.opener._mxAllPopups || [];
+                        window.opener._mxAllPopups.push(pop);
+                    }
+                } catch (e) { }
+                pop.focus();
+            }
+        }
+
+        function renderLocationsTable() {
+            const tbody = document.querySelector('#locTable tbody');
+            const sel = document.getElementById('trLocationSelect');
+            const prevVal = sel.value;
+            tbody.innerHTML = '';
+            sel.innerHTML = '';
+
+            currentLocations.forEach(l => {
+                const opt = document.createElement('option');
+                opt.value = l.urlId;
+                opt.textContent = l.locationName + (l.countryName ? ` (${l.countryName})` : '');
+                if (String(l.urlId) === String(prevVal) || (!prevVal && l.isDefault)) opt.selected = true;
+                sel.appendChild(opt);
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${l.locationName}</strong>${l.isDefault ? ' <span class="badge bg-primary">★</span>' : ''}</td>
+                    <td class="font-monospace">${Number(l.latitudeDecimal).toFixed(4)}, ${Number(l.longitudeDecimal).toFixed(4)}</td>
+                    <td>GMT${l.timeZoneOffset >= 0 ? '+' : ''}${l.timeZoneOffset}</td>
+                    <td>${l.useDst ? '✔' : '—'}</td>
+                    <td>${l.validFromDate ? l.validFromDate.substring(0, 16).replace('T', ' ') : ''}</td>
+                    <td class="text-end text-nowrap">
+                        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" onclick="editLocation(${l.urlId})">@Model.GetLabel(36, 12)</button>
+                        ${l.isBirthLocation ? '' : `<button type="button" class="btn btn-xs btn-outline-danger py-0 px-1 ms-1" onclick="deleteLocation(${l.urlId})"><i class="bi bi-trash"></i></button>`}
+                    </td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function resetLocForm() {
+            document.getElementById('locEditId').value = '0';
+            document.getElementById('locEditWccId').value = '';
+            document.getElementById('locEditCountry').value = '';
+            document.getElementById('locEditRegion').value = '';
+            document.getElementById('locEditLatDms').value = '';
+            document.getElementById('locEditLonDms').value = '';
+            document.getElementById('locEditName').value = '';
+            document.getElementById('locEditLat').value = '';
+            document.getElementById('locEditLon').value = '';
+            document.getElementById('locEditTz').value = '1';
+            document.getElementById('locEditUseDst').checked = true;
+            document.getElementById('locEditValidFrom').value = document.getElementById('trDateTimeInput').value || '';
+            document.getElementById('locEditNotes').value = '';
+            document.getElementById('locEditIsDefault').checked = false;
+        }
+
+        function editLocation(urlId) {
+            const l = currentLocations.find(x => x.urlId === urlId);
+            if (!l) return;
+            document.getElementById('locEditId').value = l.urlId;
+            document.getElementById('locEditWccId').value = l.wccId || '';
+            document.getElementById('locEditCountry').value = l.countryName || '';
+            document.getElementById('locEditRegion').value = l.region || '';
+            document.getElementById('locEditLatDms').value = l.latitudeDms || '';
+            document.getElementById('locEditLonDms').value = l.longitudeDms || '';
+            document.getElementById('locEditName').value = l.locationName || '';
+            document.getElementById('locEditLat').value = l.latitudeDecimal;
+            document.getElementById('locEditLon').value = l.longitudeDecimal;
+            document.getElementById('locEditTz').value = l.timeZoneOffset;
+            document.getElementById('locEditUseDst').checked = !!l.useDst;
+            document.getElementById('locEditValidFrom').value = l.validFromDate ? l.validFromDate.substring(0, 16) : '';
+            document.getElementById('locEditNotes').value = l.notes || '';
+            document.getElementById('locEditIsDefault').checked = !!l.isDefault;
+        }
+
+        async function searchTransitCities() {
+            const q = document.getElementById('locCitySearchInput').value.trim();
+            if (q.length < 2) return;
+            const resp = await fetch(`?handler=SearchCities&query=${encodeURIComponent(q)}`);
+            const items = await resp.json();
+            const box = document.getElementById('locCityResults');
+            box.innerHTML = '';
+            box.style.display = items.length ? 'block' : 'none';
+            items.slice(0, 30).forEach(c => {
+                const a = document.createElement('button');
+                a.type = 'button';
+                a.className = 'list-group-item list-group-item-action py-1';
+                a.textContent = `${c.city || c.cityName || ''} (${[c.regionName, c.country || c.countryName].filter(Boolean).join(', ')})`;
+                a.onclick = async () => {
+                    box.style.display = 'none';
+                    const trDt = document.getElementById('trDateTimeInput').value || '';
+                    const vfEl = document.getElementById('locEditValidFrom');
+                    if (!vfEl.value) vfEl.value = trDt;
+                    const targetDt = vfEl.value || trDt;
+                    const dResp = await fetch(`?handler=CityDetails&wccId=${c.wccId}&targetDate=${encodeURIComponent(targetDt)}`);
+                    const d = await dResp.json();
+                    document.getElementById('locEditId').value = '0';
+                    document.getElementById('locEditWccId').value = c.wccId;
+                    document.getElementById('locEditName').value = d.city || c.city || '';
+                    document.getElementById('locEditCountry').value = d.country || c.country || '';
+                    document.getElementById('locEditRegion').value = d.region || c.regionName || '';
+                    document.getElementById('locEditLatDms').value = d.latDMS || '';
+                    document.getElementById('locEditLonDms').value = d.longDMS || '';
+                    document.getElementById('locEditLat').value = d.lat ?? '';
+                    document.getElementById('locEditLon').value = d.long ?? '';
+                    document.getElementById('locEditTz').value = d.standardOffset ?? 0;
+                    document.getElementById('locEditUseDst').checked = Number(d.dstOffset || 0) > 0;
+                };
+                box.appendChild(a);
+            });
+        }
+
+        async function saveLocationItem() {
+            const birthUrdId = parseInt(document.getElementById('trBirthUrdId').value, 10);
+            const vf = document.getElementById('locEditValidFrom').value;
+            const payload = {
+                urlId: parseInt(document.getElementById('locEditId').value || '0', 10),
+                birthUrdId: birthUrdId,
+                wccId: document.getElementById('locEditWccId').value ? parseInt(document.getElementById('locEditWccId').value, 10) : null,
+                locationName: document.getElementById('locEditName').value.trim(),
+                countryName: document.getElementById('locEditCountry').value.trim() || null,
+                region: document.getElementById('locEditRegion').value.trim() || null,
+                latitudeDms: document.getElementById('locEditLatDms').value.trim() || null,
+                longitudeDms: document.getElementById('locEditLonDms').value.trim() || null,
+                latitudeDecimal: parseFloat(document.getElementById('locEditLat').value || '0'),
+                longitudeDecimal: parseFloat(document.getElementById('locEditLon').value || '0'),
+                timeZoneOffset: parseFloat(document.getElementById('locEditTz').value || '0'),
+                useDst: document.getElementById('locEditUseDst').checked,
+                dstOffset: 1.0,
+                validFromDate: vf ? vf + ':00' : null,
+                isDefault: document.getElementById('locEditIsDefault').checked,
+                notes: document.getElementById('locEditNotes').value.trim() || null
+            };
+            const resp = await fetch('?handler=SaveLocation', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': antiForgeryToken },
+                body: JSON.stringify(payload)
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                currentLocations = data.locations;
+                renderLocationsTable();
+                resetLocForm();
+            }
+        }
+
+        async function deleteLocation(urlId) {
+            const birthUrdId = parseInt(document.getElementById('trBirthUrdId').value, 10);
+            const resp = await fetch(`?handler=DeleteLocation&birthUrdId=${birthUrdId}&urlId=${urlId}`, {
+                method: 'POST',
+                headers: { 'RequestVerificationToken': antiForgeryToken }
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                currentLocations = data.locations;
+                renderLocationsTable();
+            }
+        }
+
+        document.getElementById('locationsModal')?.addEventListener('show.bs.modal', () => {
+            if (document.getElementById('locEditId').value === '0' && !document.getElementById('locEditValidFrom').value) {
+                document.getElementById('locEditValidFrom').value = document.getElementById('trDateTimeInput').value || '';
+            }
+        });
+
+        renderLocationsTable();
+    </script>
+</body>
+</html>

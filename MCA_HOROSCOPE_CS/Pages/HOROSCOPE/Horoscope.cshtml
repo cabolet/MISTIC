@@ -121,10 +121,11 @@
                                 <button type="button" class="btn btn-sm btn-outline-primary" onclick="openProgressionChartPopups()">
                                     <i class="bi bi-pie-chart-fill me-1"></i>@Model.GetLabel(22, 48)
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
-                                    <i class="bi bi-calendar-range me-1"></i>@Model.GetLabel(22, 33)
-                                </button>
                             }
+                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="openTransitsPopup(@Model.SelectedUrdId.Value)">
+                                <i class="bi bi-globe-europe-africa me-1"></i>@Model.GetLabel(22, 40)
+                            </button>
+                            <button type="button" class="d-none" onclick="openLatestTransitChartPopup(@Model.SelectedUrdId.Value)"></button>
                         </div>
                     }
                     @if (isExplanationTab)
@@ -396,6 +397,36 @@
                 `popup=yes,width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes`);
             if (pop) pop.focus();
         });
+    }
+
+    function openLatestTransitChartPopup(birthUrdId) {
+        const latestTransitUrdId = @(Model.LatestTransitUrdId ?? 0);
+        const latestUtdId = @(Model.LatestUtdId ?? 0);
+        if (latestTransitUrdId > 0 && latestUtdId > 0) {
+            const w = 1180, h = 800;
+            const left = Math.max(0, window.screenX + 60);
+            const top = Math.max(0, window.screenY + 30);
+            _openCleanUrlLessPopup(
+                '/HOROSCOPE/Chart_Wrapper?urdId=' + latestTransitUrdId + '&utdId=' + latestUtdId + '&popup=1',
+                'mca_transit_chart_' + latestUtdId,
+                w, h, left, top,
+                'MCA-ASTRO Transit Chart'
+            );
+            return;
+        }
+        openTransitsPopup(birthUrdId);
+    }
+
+    function openTransitsPopup(birthUrdId) {
+        const w = 780, h = 560;
+        const left = Math.max(0, window.screenX + 160);
+        const top = Math.max(0, window.screenY + 80);
+        _openCleanUrlLessPopup(
+            '/HOROSCOPE/Transits?birthUrdId=' + birthUrdId,
+            'mca_transits_' + birthUrdId,
+            w, h, left, top,
+            'MCA-ASTRO Transits'
+        );
     }
 
     function openProgressionChartPopups() {

@@ -1038,6 +1038,36 @@
                     }
                 }).catch(err => console.error('Error updating standalone prog chart:', err));
             }
+        } else if (e.data.type === 'setTransitMomentSnapshot') {
+            const tId = parseInt(e.data.transitUrdId || '0', 10);
+            const tDate = e.data.targetDate || '';
+            const trMode = e.data.mode || 'transits';
+            const pairs = Array.isArray(e.data.pairs) ? e.data.pairs : [];
+            highlightedAspects.clear();
+            pairs.forEach(p => highlightedAspects.add(p));
+
+            if (tId > 0) {
+                let url = `/HOROSCOPE/Chart_v5?handler=TransitSnapshot&transitUrdId=${encodeURIComponent(tId)}&lng=${currentLangId}`;
+                if (tDate) url += `&targetDate=${encodeURIComponent(tDate)}`;
+                fetch(url).then(r => r.ok ? r.json() : null).then(snap => {
+                    if (snap && snap.cusps && snap.cusps.length >= 12) {
+                        if (trMode === 'transits') {
+                            chartData = { planets: snap.planets, cusps: snap.cusps };
+                            cusps = snap.cusps.map(c => ((c % 360) + 360) % 360);
+                        } else {
+                            activeProgData = { planets: snap.planets, cusps: snap.cusps };
+                        }
+                        renderWheel();
+                        updateAspectHighlights();
+                        if (window.parent && window.parent !== window) {
+                            window.parent.postMessage({
+                                type: 'chartData',
+                                data: { planets: snap.planets, cusps: snap.cusps, validAspects }
+                            }, '*');
+                        }
+                    }
+                }).catch(err => console.error('Error updating transit moment chart:', err));
+            }
         } else if (e.data.type === 'requestChartData') {
             if (window.parent && window.parent !== window) {
                 window.parent.postMessage({ type: 'chartData', data: { ...chartData, validAspects } }, '*');

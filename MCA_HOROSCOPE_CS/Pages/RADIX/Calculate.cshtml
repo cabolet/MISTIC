@@ -23,459 +23,491 @@
     window.PageLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels));
 </script>
 
-<div style="flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff;">
+<style>
+    .radix-shell {
+        flex: 1 1 0%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--bs-tertiary-bg, #f1f5f9);
+    }
+    .radix-sticky-hdr {
+        flex-shrink: 0;
+        background: var(--bs-body-bg, #ffffff);
+        padding: 10px 18px;
+        border-bottom: 1px solid var(--bs-border-color, #cbd5e1);
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+        z-index: 5;
+    }
+    .radix-scroll-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 18px 24px 18px;
+    }
+    .radix-form-wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .radix-card {
+        background: var(--bs-body-bg, #ffffff);
+        border: 1px solid var(--bs-border-color, #cbd5e1);
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+    }
+    .radix-card-hdr {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        background: rgba(11, 30, 54, 0.04);
+        border-bottom: 1px solid var(--bs-border-color, #e2e8f0);
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: #0b1e36;
+        letter-spacing: 0.01em;
+    }
+    [data-bs-theme="dark"] .radix-card-hdr {
+        background: rgba(255, 255, 255, 0.05);
+        color: #e2e8f0;
+    }
+    .radix-card-body {
+        padding: 12px 14px;
+    }
+    .radix-field-lbl {
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: var(--bs-secondary-color, #475569);
+        margin-bottom: 4px;
+        display: block;
+    }
+    .radix-dec-pill {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.84rem;
+        font-weight: 700;
+        padding: 5px 10px;
+        background: rgba(13, 110, 253, 0.06);
+        border: 1px solid rgba(13, 110, 253, 0.25);
+        border-radius: 6px;
+        color: #0d6efd;
+    }
+    .radix-dms-group {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: nowrap;
+        background: var(--bs-tertiary-bg, #f8fafc);
+        border: 1px solid var(--bs-border-color, #e2e8f0);
+        border-radius: 6px;
+        padding: 6px 8px;
+    }
+    .radix-dms-group input {
+        text-align: center;
+        font-weight: 600;
+    }
+</style>
+
+<div class="radix-shell">
     <form method="post" class="needs-validation" novalidate id="radixForm" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
-        <!-- Fixed Header: Centered Blue Title + Selected Name + Charts Dropdown + Action Buttons -->
-        <div id="CalculateStickyHeader" style="flex-shrink: 0; background: #fff; padding: 6px 10px; border: 2px solid #333; border-bottom: 2px solid #dee2e6;">
-            @{
-                var initFullName = string.Join(" ", new[] { Model.Name, Model.MiddleName, Model.LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
-                if (string.IsNullOrWhiteSpace(initFullName))
-                {
-                    initFullName = labels.GetValueOrDefault("lbl_New", "Nieuw");
+        <!-- Fixed Header: Title + Selected Name + Saved Radix Dropdown + Action Buttons -->
+        <div id="CalculateStickyHeader" class="radix-sticky-hdr">
+            <div style="max-width: 980px; margin: 0 auto;">
+                @{
+                    var initFullName = string.Join(" ", new[] { Model.Name, Model.MiddleName, Model.LastName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                    if (string.IsNullOrWhiteSpace(initFullName))
+                    {
+                        initFullName = labels.GetValueOrDefault("lbl_New", "Nieuw");
+                    }
                 }
-            }
-            <h2 class="content-title text-center mb-2" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
-                @Model.GetLabel("page_Title")
-            </h2>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <input type="hidden" id="CurrentURD_ID_Display" value="@(Model.CurrentURD_ID == 0 ? labels.GetValueOrDefault("lbl_New", "Nieuw") : Model.CurrentURD_ID.ToString("D6"))" />
-                <span id="SelectedRadixNameDisplay" class="badge bg-primary" style="font-size: 0.9rem; padding: 6px 10px;" title="URD_ID: @Model.CurrentURD_ID">
-                    @initFullName
-                </span>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="mb-0 fw-bold" style="color: #0b1e36;">
+                            <i class="bi bi-stars text-primary me-1"></i>@Model.GetLabel("page_Title")
+                        </h5>
+                        <input type="hidden" id="CurrentURD_ID_Display" value="@(Model.CurrentURD_ID == 0 ? labels.GetValueOrDefault("lbl_New", "Nieuw") : Model.CurrentURD_ID.ToString("D6"))" />
+                        <span id="SelectedRadixNameDisplay" class="badge rounded-pill bg-primary px-3 py-1" style="font-size: 0.85rem;" title="URD_ID: @Model.CurrentURD_ID">
+                            @initFullName
+                        </span>
+                    </div>
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteRadixData()">
+                        @labels.GetValueOrDefault("btn_Delete", "🗑️ Verwijderen")
+                    </button>
+                </div>
 
-                <div class="d-flex align-items-center gap-1 ms-2">
-                    <label for="SavedRadixDropdown" class="form-label mb-0 small fw-bold text-muted" style="white-space: nowrap;">@Model.GetLabel("hdr_SavedRadix"):</label>
-                    <select class="form-select form-select-sm" id="SavedRadixDropdown" onchange="loadSelectedRadix()" style="min-width: 230px; max-width: 300px;">
-                        <option value="0">@Model.GetLabel("btn_SelectRadix")</option>
-                        @if (Model.SavedRadixList.Any())
-                        {
-                            @foreach (var radix in Model.SavedRadixList)
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
+                        <label for="SavedRadixDropdown" class="form-label mb-0 small fw-semibold text-muted text-nowrap">@Model.GetLabel("hdr_SavedRadix"):</label>
+                        <select class="form-select form-select-sm" id="SavedRadixDropdown" onchange="loadSelectedRadix()">
+                            <option value="0">@Model.GetLabel("btn_SelectRadix")</option>
+                            @if (Model.SavedRadixList.Any())
                             {
-                                var displayName = "";
-                                if (!string.IsNullOrEmpty(radix.URD_Name))
+                                @foreach (var radix in Model.SavedRadixList)
                                 {
-                                    displayName = radix.URD_Name;
-                                    if (!string.IsNullOrEmpty(radix.URD_MiddleName)) displayName += " " + radix.URD_MiddleName;
-                                    if (!string.IsNullOrEmpty(radix.URD_LastName)) displayName += " " + radix.URD_LastName;
-                                }
-                                else if (!string.IsNullOrEmpty(radix.URD_LastName))
-                                {
-                                    displayName = radix.URD_LastName;
-                                }
-                                else
-                                {
-                                    displayName = "Onbekend";
-                                }
+                                    var displayName = "";
+                                    if (!string.IsNullOrEmpty(radix.URD_Name))
+                                    {
+                                        displayName = radix.URD_Name;
+                                        if (!string.IsNullOrEmpty(radix.URD_MiddleName)) displayName += " " + radix.URD_MiddleName;
+                                        if (!string.IsNullOrEmpty(radix.URD_LastName)) displayName += " " + radix.URD_LastName;
+                                    }
+                                    else if (!string.IsNullOrEmpty(radix.URD_LastName))
+                                    {
+                                        displayName = radix.URD_LastName;
+                                    }
+                                    else
+                                    {
+                                        displayName = "Onbekend";
+                                    }
 
-                                var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
-                                if (!string.IsNullOrEmpty(radix.URD_BirthCity))
-                                {
-                                    birthInfo += $" - {radix.URD_BirthCity}";
-                                }
+                                    var birthInfo = $"({radix.URD_BirthDay:dd-MM-yyyy})";
+                                    if (!string.IsNullOrEmpty(radix.URD_BirthCity))
+                                    {
+                                        birthInfo += $" - {radix.URD_BirthCity}";
+                                    }
 
-                                <option value="@radix.URD_ID" selected="@(Model.CurrentURD_ID == radix.URD_ID)">@displayName @birthInfo</option>
+                                    <option value="@radix.URD_ID" selected="@(Model.CurrentURD_ID == radix.URD_ID)">@displayName @birthInfo</option>
+                                }
                             }
-                        }
-                        else
-                        {
-                            <option value="0" disabled>-- Geen opgeslagen radixen --</option>
-                        }
-                    </select>
+                            else
+                            {
+                                <option value="0" disabled>-- Geen opgeslagen radixen --</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold" onclick="submitRadix()">
+                            @Model.GetLabel("btn_Calculate")
+                        </button>
+                        <button type="button" class="btn btn-outline-info btn-sm" onclick="newRadix()">
+                            @labels.GetValueOrDefault("btn_New", "🆕 Nieuw")
+                        </button>
+                        <button type="button" id="btnSaveRadix" class="btn btn-success btn-sm px-3 fw-semibold" onclick="saveRadixData()">
+                            @labels.GetValueOrDefault("btn_Save", "💾 Opslaan")
+                        </button>
+                    </div>
                 </div>
 
-                <div class="d-flex align-items-center gap-1 ms-2">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="submitRadix()">
-                        @Model.GetLabel("btn_Calculate")
-                    </button>
-                    <button type="button" class="btn btn-info btn-sm" onclick="newRadix()">
-                        @labels.GetValueOrDefault("btn_New", "🆕 Nieuw")
-                    </button>
-                    <button type="button" id="btnSaveRadix" class="btn btn-success btn-sm" onclick="saveRadixData()">
-                        @labels.GetValueOrDefault("btn_Save", "💾 Opslaan")
-                    </button>
+                <!-- Error/Warning message container (only shown for errors) -->
+                <div id="GlobalMessageContainer"
+                     class="alert @(string.IsNullOrEmpty(Model.ErrorMessage) ? "alert-info" : "alert-danger") mt-2 mb-0 py-2"
+                     role="alert"
+                     style="min-height: 36px; align-items: center; position: relative; display: @(string.IsNullOrEmpty(Model.ErrorMessage) ? "none" : "flex");">
+                    <strong id="GlobalMessageIcon" style="margin-right: 8px;">
+                        @if (!string.IsNullOrEmpty(Model.ErrorMessage)) { <text>⚠</text> }
+                    </strong>
+                    <span id="GlobalMessageText">
+                        @if (!string.IsNullOrEmpty(Model.ErrorMessage)) { @Model.ErrorMessage }
+                    </span>
+                    <button type="button" class="btn-close" onclick="hideGlobalMessage()" style="position: absolute; right: 10px;"></button>
                 </div>
-
-                <button type="button" class="btn btn-danger btn-sm ms-auto" onclick="deleteRadixData()">
-                    @labels.GetValueOrDefault("btn_Delete", "🗑️ Verwijderen")
-                </button>
-            </div>
-
-            <!-- Error/Warning message container (only shown for errors) -->
-            <div id="GlobalMessageContainer" 
-                 class="alert @(string.IsNullOrEmpty(Model.ErrorMessage) ? "alert-info" : "alert-danger") mt-2 mb-0" 
-                 role="alert" 
-                 style="min-height: 36px; align-items: center; position: relative; display: @(string.IsNullOrEmpty(Model.ErrorMessage) ? "none" : "flex");">
-                <strong id="GlobalMessageIcon" style="margin-right: 8px;">
-                    @if (!string.IsNullOrEmpty(Model.ErrorMessage)) { <text>⚠</text> }
-                </strong>
-                <span id="GlobalMessageText">
-                    @if (!string.IsNullOrEmpty(Model.ErrorMessage)) { @Model.ErrorMessage }
-                </span>
-                <button type="button" class="btn-close" onclick="hideGlobalMessage()" style="position: absolute; right: 10px;"></button>
             </div>
         </div>
 
-        <!-- Scrollable Viewport for Input Fields (strictly below the fixed header) -->
-        <div class="radix-container" style="flex: 1; overflow-y: auto; margin: 0; max-width: 100%; border-top: none;">
-            <table class="main-layout-table">
-                <tr>
-                    <td colspan="3">
-                        <!-- Hidden Fields -->
-                        <input type="hidden" id="LanguageCode" name="LanguageCode" value="2" />
-                        <input type="hidden" id="UTTimeHidden" name="UTTimeHidden" value="" />
-                        <input type="hidden" id="CurrentURD_ID" name="CurrentURD_ID" value="@Model.CurrentURD_ID" />
-                        <input type="hidden" id="LatitudeDecimal" name="LatitudeDecimal" value="@Model.LatitudeDecimal" />
-                        <input type="hidden" id="LongitudeDecimal" name="LongitudeDecimal" value="@Model.LongitudeDecimal" />
+        <!-- Scrollable Viewport for Input Cards -->
+        <div class="radix-scroll-body">
+            <div class="radix-form-wrap">
+                <!-- Hidden Fields -->
+                <input type="hidden" id="LanguageCode" name="LanguageCode" value="2" />
+                <input type="hidden" id="UTTimeHidden" name="UTTimeHidden" value="" />
+                <input type="hidden" id="CurrentURD_ID" name="CurrentURD_ID" value="@Model.CurrentURD_ID" />
+                <input type="hidden" id="LatitudeDecimal" name="LatitudeDecimal" value="@Model.LatitudeDecimal" />
+                <input type="hidden" id="LongitudeDecimal" name="LongitudeDecimal" value="@Model.LongitudeDecimal" />
+                <input type="hidden" id="OriginalWCC_Lat" value="" />
+                <input type="hidden" id="OriginalWCC_Long" value="" />
+                <input type="hidden" id="GMTDateTimeHidden" name="GMTDateTime" value="" />
 
-                        <!-- Original WCC coordinates (for ManualCoordinate detection) -->
-                        <input type="hidden" id="OriginalWCC_Lat" value="" />
-                        <input type="hidden" id="OriginalWCC_Long" value="" />
+                <!-- Card 1: Personal Data -->
+                <div class="radix-card">
+                    <div class="radix-card-hdr">
+                        <i class="bi bi-person-vcard text-primary"></i>
+                        <span>@Model.GetLabel("hdr_PersonalData")</span>
+                    </div>
+                    <div class="radix-card-body">
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label for="Name" class="radix-field-lbl">@labels.GetValueOrDefault("lab_URD_Name", "Voornaam")</label>
+                                <input type="text" class="form-control form-control-sm fw-semibold" id="Name" autocomplete="new-password" name="Name"
+                                       value="@Model.Name" maxlength="30" />
+                            </div>
+                            <div class="col-md-3">
+                                <label for="MiddleName" class="radix-field-lbl">@labels.GetValueOrDefault("lab_URD_MiddleName", "Tussenvoegsel")</label>
+                                <input type="text" class="form-control form-control-sm fw-semibold" id="MiddleName" autocomplete="new-password" name="MiddleName"
+                                       value="@Model.MiddleName" maxlength="30" />
+                            </div>
+                            <div class="col-md-5">
+                                <label for="LastName" class="radix-field-lbl">@labels.GetValueOrDefault("lab_URD_LastName", "Achternaam")</label>
+                                <input type="text" class="form-control form-control-sm fw-semibold" id="LastName" autocomplete="new-password" name="LastName"
+                                       value="@Model.LastName" maxlength="40" />
+                            </div>
+                        </div>
+                        <small id="nameValidationMessage" class="text-danger mt-1" style="display: none;">
+                            @labels.GetValueOrDefault("val_NameRequiredShort", "⚠ Vul minimaal voornaam OF achternaam in")
+                        </small>
+                    </div>
+                </div>
 
-                                    <!-- Personal Data Section -->
-                                    <table class="data-table">
-                                        <thead>
-                                            <tr>
-                                                <th colspan="3" class="section-header">@Model.GetLabel("hdr_PersonalData")</th>
-                                            </tr>
-                                            <tr class="column-headers">
-                                                <th style="width: var(--td-width-col1);">@labels.GetValueOrDefault("lab_URD_Name", "Voornaam")</th>
-                                                <th style="width: var(--td-width-col2);">@labels.GetValueOrDefault("lab_URD_MiddleName", "Tussenvoegsel")</th>
-                                                <th style="width: var(--td-width-col3);">@labels.GetValueOrDefault("lab_URD_LastName", "Achternaam")</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td class="value-cell" style="width: var(--td-width-col1);">
-                                        <input type="text" class="form-control form-control-sm fw-bold" id="Name" autocomplete="new-password" name="Name"
-                                                           value="@Model.Name" maxlength="30" />
-                                                </td>
-                                                <td class="value-cell" style="width: var(--td-width-col2);">
-                                        <input type="text" class="form-control form-control-sm fw-bold" id="MiddleName" autocomplete="new-password" name="MiddleName"
-                                                           value="@Model.MiddleName" maxlength="30" />
-                                                </td>
-                                                <td class="value-cell" style="width: var(--td-width-col3);">
-                                                    <input type="text" class="form-control form-control-sm fw-bold" id="LastName" autocomplete="new-password" name="LastName" 
-                                                           value="@Model.LastName" maxlength="40" />
-                                                </td>
-                                            </tr>
-                                <tr>
-                                    <td colspan="3">
-                                        <small id="nameValidationMessage" class="text-danger" style="display: none;">
-                                            @labels.GetValueOrDefault("val_NameRequiredShort", "⚠ Vul minimaal voornaam OF achternaam in")
-                                        </small>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                <!-- Card 2: Birth Date & Time -->
+                <div class="radix-card">
+                    <div class="radix-card-hdr">
+                        <i class="bi bi-calendar-event text-primary"></i>
+                        <span>@Model.GetLabel("hdr_BirthData")</span>
+                    </div>
+                    <div class="radix-card-body">
+                        <div class="row g-2 align-items-start">
+                            <div class="col-md-4">
+                                <label for="BirthDate" class="radix-field-lbl">@Model.GetLabel("lab_URD_BirthDay")</label>
+                                <input type="date" class="form-control form-control-sm fw-semibold" id="BirthDate" name="BirthDate"
+                                       value="@Model.BirthDate.ToString("yyyy-MM-dd")" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label for="BirthTime" class="radix-field-lbl">@Model.GetLabel("lab_URD_BirthTime")</label>
+                                <input type="time" class="form-control form-control-sm fw-semibold" id="BirthTime" name="BirthTime"
+                                       value="@Model.BirthTime.ToString(@"hh\:mm")" required onchange="calculateUTTime()" />
+                            </div>
+                            <div class="col-md-4">
+                                <label for="UTTime" class="radix-field-lbl">@labels.GetValueOrDefault("lab_URD_GMT", "GMT/UTC")</label>
+                                <input type="time" class="form-control form-control-sm fw-bold" id="UTTime"
+                                       value="@(Model.GMT?.ToString(@"hh\:mm") ?? "")"
+                                       onchange="onGMTManualChange()"
+                                       title="GMT/UTC tijd - Handmatig aanpasbaar (>= 24:00 of < 00:00 wijzigt datum)"
+                                       style="background-color: #fff8db; color: #856404; border: 1px solid #f59e0b;" />
+                                <div class="mt-1 d-flex align-items-center gap-1" style="font-size: 0.75rem;">
+                                    <span class="text-muted">@Model.GetLabel("lab_EffectiveDate")</span>
+                                    <input type="text" id="EffectiveBirthDate" readonly
+                                           value="@Model.BirthDate.ToString("dd-MM-yyyy")"
+                                           style="border: none; background: transparent; font-weight: 700; width: 90px; padding: 0; color: inherit;" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-                        <!-- Birth Date & Time Section -->
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th colspan="3" class="section-header">@Model.GetLabel("hdr_BirthData")</th>
-                                </tr>
-                                <tr class="column-headers">
-                                    <th style="width: var(--td-width-col1);">@Model.GetLabel("lab_URD_BirthDay")</th>
-                                    <th style="width: var(--td-width-col2);">@Model.GetLabel("lab_URD_BirthTime")</th>
-                                    <th style="width: var(--td-width-col3);">@labels.GetValueOrDefault("lab_URD_GMT", "GMT/UTC")</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="value-cell" style="width: var(--td-width-col1);">
-                                        <input type="date" class="form-control form-control-sm fw-bold" id="BirthDate" name="BirthDate" 
-                                               value="@Model.BirthDate.ToString("yyyy-MM-dd")" required />
-                                    </td>
-                                    <td class="value-cell" style="width: var(--td-width-col2);">
-                                        <input type="time" class="form-control form-control-sm fw-bold" id="BirthTime" name="BirthTime" 
-                                               value="@Model.BirthTime.ToString(@"hh\:mm")" required onchange="calculateUTTime()" />
-                                    </td>
-                                    <td class="value-cell" style="width: var(--td-width-col3);">
-                                        <!-- ✅ GMT now EDITABLE with manual override -->
-                                        <input type="time" class="form-control form-control-sm fw-bold" id="UTTime" 
-                                               value="@(Model.GMT?.ToString(@"hh\:mm") ?? "")"
-                                               onchange="onGMTManualChange()"
-                                               title="GMT/UTC tijd - Handmatig aanpasbaar (>= 24:00 of < 00:00 wijzigt datum)"
-                                               style="background-color: #fff3cd; color: #856404; border: 1px solid #ffc107;" />
-                                        <!-- Effective date display (readonly, berekend van GMT) -->
-                                        <small style="display: block; margin-top: 2px; font-size: 0.75rem;">
-                                            <span style="color: #6c757d;">@Model.GetLabel("lab_EffectiveDate")</span>
-                                            <input type="text" id="EffectiveBirthDate" readonly 
-                                                   value="@Model.BirthDate.ToString("dd-MM-yyyy")"
-                                                   style="border: none; background: transparent; font-weight: bold; width: 90px; padding: 0;" />
-                                        </small>
-                                    </td>
-                                </tr>
-                                <!-- Hidden field for complete GMT datetime (date + time) -->
-                                <tr style="display: none;">
-                                    <td colspan="3">
-                                        <input type="hidden" id="GMTDateTimeHidden" name="GMTDateTime" value="" />
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-
-                        <!-- Location Section -->
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th colspan="3" class="section-header">@Model.GetLabel("hdr_BirthPlace")</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td colspan="2" class="value-cell">
-                                        <input type="text" class="form-control form-control-sm fw-bold" id="CitySearchText"
-                                               placeholder="@Model.GetLabel("lbl_CitySearch")"
-                                               onkeydown="if(event.key==='Enter'){event.preventDefault();openCitySearchModal();}" />
-                                    </td>
-                                    <td class="value-cell">
-                                        <button type="button" class="btn btn-sm btn-primary w-100" onclick="openCitySearchModal()">
-                                            <i class="bi bi-search"></i> @Model.GetLabel("btn_Search")
-                                        </button>
-                                    </td>
-                                </tr>
-                        <tr>
-                            <td colspan="3" class="value-cell">
+                <!-- Card 3: Birth Place -->
+                <div class="radix-card">
+                    <div class="radix-card-hdr">
+                        <i class="bi bi-geo-alt text-primary"></i>
+                        <span>@Model.GetLabel("hdr_BirthPlace")</span>
+                    </div>
+                    <div class="radix-card-body">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <div class="input-group input-group-sm">
+                                    <input type="text" class="form-control fw-semibold" id="CitySearchText"
+                                           placeholder="@Model.GetLabel("lbl_CitySearch")"
+                                           onkeydown="if(event.key==='Enter'){event.preventDefault();openCitySearchModal();}" />
+                                    <button type="button" class="btn btn-primary" onclick="openCitySearchModal()">
+                                        <i class="bi bi-search me-1"></i>@Model.GetLabel("btn_Search")
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
                                 <select class="form-select form-select-sm" id="CityDropdown" onchange="onCitySelected()">
                                     <option value="0">-- @Model.GetLabel("lbl_CitySearch") --</option>
                                 </select>
-                            </td>
-                        </tr>
-                        <tr class="column-headers">
-                            <th style="width: var(--td-width-col1);">Stad</th>
-                            <th style="width: var(--td-width-col2);">Land</th>
-                            <th style="width: var(--td-width-col3);">Regio</th>
-                        </tr>
-                        <tr>
-                            <td class="value-cell" style="width: var(--td-width-col1);">
-                                <input type="text" class="form-control form-control-sm fw-bold" id="CityName" name="CityName" 
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label for="CityName" class="radix-field-lbl">Stad</label>
+                                <input type="text" class="form-control form-control-sm fw-semibold" id="CityName" name="CityName"
                                        value="@Model.CityName" required placeholder="Stad" />
-                            </td>
-                            <td class="value-cell" style="width: var(--td-width-col2);">
-                                <input type="text" class="form-control form-control-sm fw-bold" id="Country" name="Country" 
+                            </div>
+                            <div class="col-md-4">
+                                <label for="Country" class="radix-field-lbl">Land</label>
+                                <input type="text" class="form-control form-control-sm fw-semibold" id="Country" name="Country"
                                        value="@Model.Country" placeholder="Land" />
-                            </td>
-                            <td class="value-cell" style="width: var(--td-width-col3);">
-                                <input type="text" class="form-control form-control-sm fw-bold" id="Region" name="Region" 
+                            </div>
+                            <div class="col-md-4">
+                                <label for="Region" class="radix-field-lbl">Regio</label>
+                                <input type="text" class="form-control form-control-sm fw-semibold" id="Region" name="Region"
                                        value="@Model.Region" placeholder="Regio" />
-                            </td>
-                        </tr>
-                                </tr>
-                            </tbody>
-                        </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-                        <!-- Coordinates Section -->
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th colspan="3" class="section-header">@Model.GetLabel("hdr_Coordinates")</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <!-- Display row: Decimal coordinates (read-only) -->
-                                <tr>
-                                    <td colspan="3" style="padding: 6px; background-color: #f8f9fa;">
-                                        <div style="display: flex; gap: 20px;">
-                                            <div style="flex: 1;">
-                                                <label class="form-label small mb-1" style="color: #6c757d;">
-                                                    <i>@labels.GetValueOrDefault("lab_URD_Latitude_Decimal", "Latitude (decimal °)"):</i>
-                                                </label>
-                                                <div id="LatitudeDecimalDisplay" style="font-family: 'Courier New', monospace; font-size: 0.85rem; padding: 3px; background-color: white; border: 1px solid #0066cc; border-radius: 3px; color: #0066cc; font-weight: bold;">
-                                                    @if (Model.LatitudeDecimal.HasValue)
-                                                    {
-                                                        <span>@Model.LatitudeDecimal.Value.ToString("F8")° @Model.Lat_NS</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span style="color: #adb5bd;">-- niet ingevuld --</span>
-                                                    }
-                                                </div>
-                                            </div>
-                                            <div style="flex: 1;">
-                                                <label class="form-label small mb-1" style="color: #6c757d;">
-                                                    <i>@labels.GetValueOrDefault("lab_URD_Longitude_Decimal", "Longitude (decimal °)"):</i>
-                                                </label>
-                                                <div id="LongitudeDecimalDisplay" style="font-family: 'Courier New', monospace; font-size: 0.85rem; padding: 3px; background-color: white; border: 1px solid #0066cc; border-radius: 3px; color: #0066cc; font-weight: bold;">
-                                                    @if (Model.LongitudeDecimal.HasValue)
-                                                    {
-                                                        <span>@Model.LongitudeDecimal.Value.ToString("F8")° @Model.Long_EW</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span style="color: #adb5bd;">-- niet ingevuld --</span>
-                                                    }
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                        <!-- Input row: All 8 fields on one line -->
-                        <tr>
-                            <td colspan="3">
-                                <div style="display: flex; gap: 5px; align-items: center; flex-wrap: nowrap;">
-                                    <!-- Latitude -->
-                                    <label style="font-size: 0.85rem; font-weight: bold; white-space: nowrap;">Lat:</label>
-                                    <input type="number" class="form-control form-control-sm" id="LatDegrees" name="LatDegrees" 
-                                           value="@Model.LatDegrees" min="0" max="90" placeholder="°" 
-                                           oninput="validateDMSInput(this, 2, 90)" 
-                                           style="width: 50px; text-align: center;" />
-                                    <span style="font-size: 0.8rem;">°</span>
-                                    <input type="number" class="form-control form-control-sm" id="LatMinutes" name="LatMinutes" 
-                                           value="@Model.LatMinutes" min="0" max="59" placeholder="'" 
-                                           oninput="validateDMSInput(this, 2, 59)" 
-                                           style="width: 50px; text-align: center;" />
-                                    <span style="font-size: 0.8rem;">'</span>
-                                    <input type="number" class="form-control form-control-sm" id="LatSeconds" name="LatSeconds" 
-                                           value="@Model.LatSeconds" min="0" max="59" placeholder="&quot;" 
-                                           oninput="validateDMSInput(this, 2, 59)" 
-                                           style="width: 50px; text-align: center;" />
-                                    <span style="font-size: 0.8rem;">"</span>
-                                    <input type="text" class="form-control form-control-sm text-center text-uppercase" id="Lat_NS" name="Lat_NS" 
+                <!-- Card 4: Coordinates -->
+                <div class="radix-card">
+                    <div class="radix-card-hdr">
+                        <i class="bi bi-compass text-primary"></i>
+                        <span>@Model.GetLabel("hdr_Coordinates")</span>
+                    </div>
+                    <div class="radix-card-body">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <span class="radix-field-lbl">@labels.GetValueOrDefault("lab_URD_Latitude_Decimal", "Latitude (decimal °)")</span>
+                                <div id="LatitudeDecimalDisplay" class="radix-dec-pill">
+                                    @if (Model.LatitudeDecimal.HasValue)
+                                    {
+                                        <span>@Model.LatitudeDecimal.Value.ToString("F8")° @Model.Lat_NS</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fw-normal">-- niet ingevuld --</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <span class="radix-field-lbl">@labels.GetValueOrDefault("lab_URD_Longitude_Decimal", "Longitude (decimal °)")</span>
+                                <div id="LongitudeDecimalDisplay" class="radix-dec-pill">
+                                    @if (Model.LongitudeDecimal.HasValue)
+                                    {
+                                        <span>@Model.LongitudeDecimal.Value.ToString("F8")° @Model.Long_EW</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fw-normal">-- niet ingevuld --</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <div class="radix-dms-group">
+                                    <span class="fw-bold small me-1 text-nowrap">Lat:</span>
+                                    <input type="number" class="form-control form-control-sm" id="LatDegrees" name="LatDegrees"
+                                           value="@Model.LatDegrees" min="0" max="90" placeholder="°"
+                                           oninput="validateDMSInput(this, 2, 90)" style="width: 54px;" />
+                                    <span class="small text-muted">°</span>
+                                    <input type="number" class="form-control form-control-sm" id="LatMinutes" name="LatMinutes"
+                                           value="@Model.LatMinutes" min="0" max="59" placeholder="'"
+                                           oninput="validateDMSInput(this, 2, 59)" style="width: 52px;" />
+                                    <span class="small text-muted">'</span>
+                                    <input type="number" class="form-control form-control-sm" id="LatSeconds" name="LatSeconds"
+                                           value="@Model.LatSeconds" min="0" max="59" placeholder="&quot;"
+                                           oninput="validateDMSInput(this, 2, 59)" style="width: 52px;" />
+                                    <span class="small text-muted">"</span>
+                                    <input type="text" class="form-control form-control-sm text-uppercase" id="Lat_NS" name="Lat_NS"
                                            value="@Model.Lat_NS" maxlength="1" placeholder="N/S"
                                            onkeypress="return /[NSns]/.test(event.key)"
-                                           onchange="validateLatNS(this)" 
-                                           style="font-weight: bold; width: 45px;" />
-
-                                    <!-- Separator -->
-                                    <span style="margin: 0 10px; color: #6c757d;">|</span>
-
-                                    <!-- Longitude -->
-                                    <label style="font-size: 0.85rem; font-weight: bold; white-space: nowrap;">Long:</label>
-                                    <input type="number" class="form-control form-control-sm" id="LongDegrees" name="LongDegrees" 
-                                           value="@Model.LongDegrees" min="0" max="180" placeholder="°" 
-                                           oninput="validateDMSInput(this, 3, 180)" 
-                                           style="width: 60px; text-align: center;" />
-                                    <span style="font-size: 0.8rem;">°</span>
-                                    <input type="number" class="form-control form-control-sm" id="LongMinutes" name="LongMinutes" 
-                                           value="@Model.LongMinutes" min="0" max="59" placeholder="'" 
-                                           oninput="validateDMSInput(this, 2, 59)" 
-                                           style="width: 50px; text-align: center;" />
-                                    <span style="font-size: 0.8rem;">'</span>
-                                    <input type="number" class="form-control form-control-sm" id="LongSeconds" name="LongSeconds" 
-                                           value="@Model.LongSeconds" min="0" max="59" placeholder="&quot;" 
-                                           oninput="validateDMSInput(this, 2, 59)" 
-                                           style="width: 50px; text-align: center;" />
-                                    <span style="font-size: 0.8rem;">"</span>
-                                    <input type="text" class="form-control form-control-sm text-center text-uppercase" id="Long_EW" name="Long_EW" 
+                                           onchange="validateLatNS(this)" style="width: 46px;" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="radix-dms-group">
+                                    <span class="fw-bold small me-1 text-nowrap">Long:</span>
+                                    <input type="number" class="form-control form-control-sm" id="LongDegrees" name="LongDegrees"
+                                           value="@Model.LongDegrees" min="0" max="180" placeholder="°"
+                                           oninput="validateDMSInput(this, 3, 180)" style="width: 60px;" />
+                                    <span class="small text-muted">°</span>
+                                    <input type="number" class="form-control form-control-sm" id="LongMinutes" name="LongMinutes"
+                                           value="@Model.LongMinutes" min="0" max="59" placeholder="'"
+                                           oninput="validateDMSInput(this, 2, 59)" style="width: 52px;" />
+                                    <span class="small text-muted">'</span>
+                                    <input type="number" class="form-control form-control-sm" id="LongSeconds" name="LongSeconds"
+                                           value="@Model.LongSeconds" min="0" max="59" placeholder="&quot;"
+                                           oninput="validateDMSInput(this, 2, 59)" style="width: 52px;" />
+                                    <span class="small text-muted">"</span>
+                                    <input type="text" class="form-control form-control-sm text-uppercase" id="Long_EW" name="Long_EW"
                                            value="@Model.Long_EW" maxlength="1" placeholder="E/W"
                                            onkeypress="return /[EWew]/.test(event.key)"
-                                           onchange="onLongEWChanged(this)" 
-                                           style="font-weight: bold; width: 45px;" />
+                                           onchange="onLongEWChanged(this)" style="width: 46px;" />
                                 </div>
-                            </td>
-                        </tr>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-
-                                            <!-- Timezone & House System Section -->
-                                            <table class="data-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th colspan="3" class="section-header">@Model.GetLabel("hdr_TimeZone")</th>
-                                                    </tr>
-                                                    <tr class="column-headers">
-                                                        <th style="width: var(--td-width-col1);">@Model.GetLabel("lab_URD_HouseSystem")</th>
-                                                        <th style="width: var(--td-width-col2);">@Model.GetLabel("lab_URD_TimeZone")</th>
-                                                        <th style="width: var(--td-width-col3);">@Model.GetLabel("lab_URD_IsDST")</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    <tr>
-                                                        <td class="value-cell" style="width: var(--td-width-col1);">
-                                                            @if (Model.HouseSystemList.Any())
-                                                            {
-                                                                <select class="form-select form-select-sm" id="HouseSystemType" name="HouseSystemType" asp-for="HouseSystemType">
-                                                                    @foreach (var houseSystem in Model.HouseSystemList.OrderBy(h => h.HST_Order ?? 999))
-                                                                    {
-                                                                        <option value="@houseSystem.HST_ID" selected="@(houseSystem.HST_ID == Model.HouseSystemType)">
-                                                                            @houseSystem.HST_Name
-                                                                        </option>
-                                                                    }
-                                                                </select>
-                                                            }
-                                                            else
-                                                            {
-                                                                <div class="alert alert-danger mb-0 p-2">
-                                                                    <strong>⚠ DATABASE FOUT:</strong><br />
-                                                                    Huizensystemen kunnen niet worden geladen.<br />
-                                                                    <strong>Check de Output/Console logs voor exacte foutmelding!</strong><br />
-                                                                    <small>Verwachte stored procedure call:</small><br />
-                                                                    <code style="font-size: 0.75rem;">EXEC [HOR].[prc_HOR_RadixData] @@iMethod='GET_HOUSE_SYSTEM', @@LNG=[session taal ID]</code>
-                                                                </div>
-                                                            }
-                                                        </td>
-                                                        <td class="value-cell" style="width: var(--td-width-col2);">
-                                                            <input type="number" class="form-control form-control-sm fw-bold" id="TimeZoneOffset" name="TimeZoneOffset"
-                                                                   value="@Model.TimeZoneOffset" step="0.5" min="-12" max="12"
-                                                                   oninput="calculateUTTime()"
-                                                                   onchange="validateTimezoneOffset(this)"
-                                                                   placeholder="-1 / +5" />
-                                                            <input type="hidden" id="DSTOffsetValue" name="DSTOffset" value="@(Model.DSTOffset ?? (Model.IsDST ? 1.00m : 0.00m))" />
-                                                        </td>
-                                                        <td class="value-cell" style="width: var(--td-width-col3); vertical-align: middle; text-align: center;">
-                                                            <div class="form-check" style="margin: 0; padding: 0; display: flex; justify-content: center; align-items: center;">
-                                                                <input class="form-check-input" type="checkbox" id="IsDST" name="IsDST" 
-                                                                       @(Model.IsDST ? "checked" : "") onchange="onDSTChanged()" 
-                                                                       style="width: 24px; height: 24px; cursor: pointer;" 
-                                                                       title="Zomertijd (DST) aan/uit" />
-                                                                <label class="form-check-label" for="IsDST" style="cursor: pointer; margin-left: 8px; user-select: none;">
-                                                                    @(Model.IsDST ? Model.GetLabel("lbl_Yes") : Model.GetLabel("lbl_No"))
-                                                                </label>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-
-                                            <!-- INFO FIELDS (readonly) - Always shown, updated via JavaScript -->
-                                            <table class="data-table mt-2" id="DatabaseInfoSection">
-                                                <thead>
-                                                    <tr>
-                                                        <th colspan="3" class="section-header" style="background-color: #e3f2fd;">📊 @Model.GetLabel("hdr_DatabaseInfo")</th>
-                                                    </tr>
-                                                    <tr class="column-headers">
-                                                        <th style="width: var(--td-width-col1);">WCC_ID</th>
-                                                        <th style="width: var(--td-width-col2);">Sidereal Time</th>
-                                                        <th style="width: var(--td-width-col3);">@Model.GetLabel("lbl_ManualCoordinate")</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    <tr>
-                                                        <td class="value-cell" style="width: var(--td-width-col1);">
-                                                            <input type="text" class="form-control form-control-sm" 
-                                                                   id="WCC_ID_Display"
-                                                                   value="@(Model.WCC_ID?.ToString() ?? "n.v.t.")" 
-                                                                   readonly style="background-color: #f0f8ff; font-weight: bold; color: #0066cc;" />
-                                                        </td>
-                                                        <td class="value-cell" style="width: var(--td-width-col2);">
-                                                            <input type="text" class="form-control form-control-sm" 
-                                                                   id="SiderealTime_Display"
-                                                                   value="@(Model.SiderealTime.HasValue ? $"{Model.SiderealTime.Value:F6} hrs" : "n.v.t.")" 
-                                                                   readonly style="background-color: #f0f8ff; font-weight: bold; color: #0066cc;" />
-                                                        </td>
-                                                        <td class="value-cell" style="width: var(--td-width-col3); text-align: center; vertical-align: middle;">
-                                                            <span id="ManualCoordinate_Display" style="font-size: 1.5rem;">
-                                                                @if (Model.ManualCoordinate)
-                                                                {
-                                                                    <span style="color: #ff6600;">✏️ @Model.GetLabel("lbl_Yes")</span>
-                                                                }
-                                                                else
-                                                                {
-                                                                    <span style="color: #009900;">✅ @Model.GetLabel("lbl_No")</span>
-                                                                }
-                                                            </span>
-                                                        </td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-
-                                        </td>
-                                    </tr>
-                                </table>
                             </div>
-                        </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 5: Timezone & House System -->
+                <div class="radix-card">
+                    <div class="radix-card-hdr">
+                        <i class="bi bi-clock-history text-primary"></i>
+                        <span>@Model.GetLabel("hdr_TimeZone")</span>
+                    </div>
+                    <div class="radix-card-body">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-5">
+                                <label for="HouseSystemType" class="radix-field-lbl">@Model.GetLabel("lab_URD_HouseSystem")</label>
+                                @if (Model.HouseSystemList.Any())
+                                {
+                                    <select class="form-select form-select-sm fw-semibold" id="HouseSystemType" name="HouseSystemType" asp-for="HouseSystemType">
+                                        @foreach (var houseSystem in Model.HouseSystemList.OrderBy(h => h.HST_Order ?? 999))
+                                        {
+                                            <option value="@houseSystem.HST_ID" selected="@(houseSystem.HST_ID == Model.HouseSystemType)">
+                                                @houseSystem.HST_Name
+                                            </option>
+                                        }
+                                    </select>
+                                }
+                                else
+                                {
+                                    <div class="alert alert-danger mb-0 p-2 small">
+                                        <strong>⚠ DATABASE FOUT:</strong> Huizensystemen kunnen niet worden geladen.
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-4">
+                                <label for="TimeZoneOffset" class="radix-field-lbl">@Model.GetLabel("lab_URD_TimeZone")</label>
+                                <input type="number" class="form-control form-control-sm fw-semibold" id="TimeZoneOffset" name="TimeZoneOffset"
+                                       value="@Model.TimeZoneOffset" step="0.5" min="-12" max="12"
+                                       oninput="calculateUTTime()"
+                                       onchange="validateTimezoneOffset(this)"
+                                       placeholder="-1 / +5" />
+                                <input type="hidden" id="DSTOffsetValue" name="DSTOffset" value="@(Model.DSTOffset ?? (Model.IsDST ? 1.00m : 0.00m))" />
+                            </div>
+                            <div class="col-md-3">
+                                <span class="radix-field-lbl">@Model.GetLabel("lab_URD_IsDST")</span>
+                                <div class="form-check form-switch d-flex align-items-center gap-2 pt-1 mb-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="IsDST" name="IsDST"
+                                           @(Model.IsDST ? "checked" : "") onchange="onDSTChanged()"
+                                           style="width: 2.5em; height: 1.3em; cursor: pointer;"
+                                           title="Zomertijd (DST) aan/uit" />
+                                    <label class="form-check-label fw-semibold small" for="IsDST" style="cursor: pointer; user-select: none;">
+                                        @(Model.IsDST ? Model.GetLabel("lbl_Yes") : Model.GetLabel("lbl_No"))
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 6: Database Info -->
+                <div class="radix-card" id="DatabaseInfoSection">
+                    <div class="radix-card-hdr" style="background: rgba(13, 110, 253, 0.06);">
+                        <i class="bi bi-database text-primary"></i>
+                        <span>@Model.GetLabel("hdr_DatabaseInfo")</span>
+                    </div>
+                    <div class="radix-card-body">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-4">
+                                <label for="WCC_ID_Display" class="radix-field-lbl">WCC_ID</label>
+                                <input type="text" class="form-control form-control-sm" id="WCC_ID_Display"
+                                       value="@(Model.WCC_ID?.ToString() ?? "n.v.t.")"
+                                       readonly style="background-color: #f0f8ff; font-weight: bold; color: #0066cc;" />
+                            </div>
+                            <div class="col-md-4">
+                                <label for="SiderealTime_Display" class="radix-field-lbl">Sidereal Time</label>
+                                <input type="text" class="form-control form-control-sm" id="SiderealTime_Display"
+                                       value="@(Model.SiderealTime.HasValue ? $"{Model.SiderealTime.Value:F6} hrs" : "n.v.t.")"
+                                       readonly style="background-color: #f0f8ff; font-weight: bold; color: #0066cc;" />
+                            </div>
+                            <div class="col-md-4">
+                                <span class="radix-field-lbl">@Model.GetLabel("lbl_ManualCoordinate")</span>
+                                <div class="pt-1">
+                                    <span id="ManualCoordinate_Display" class="fw-semibold" style="font-size: 1.05rem;">
+                                        @if (Model.ManualCoordinate)
+                                        {
+                                            <span style="color: #ff6600;">✏️ @Model.GetLabel("lbl_Yes")</span>
+                                        }
+                                        else
+                                        {
+                                            <span style="color: #009900;">✅ @Model.GetLabel("lbl_No")</span>
+                                        }
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
 </div>
 
 <!-- City Search Excel-style Sortable & Filterable Popup Modal -->

@@ -1,5 +1,5 @@
 ﻿// =============================================================================
-// Version     : 01.01.001
+// Version     : 01.01.064
 // File        : ProgressionCalculator.cshtml.cs
 // Location    : /Pages/CALENDAR/ProgressionCalculator.cshtml.cs
 // Summary     : Razor Pages PageModel for the progression date calculator.
@@ -28,6 +28,7 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
         UserRadixDataService userRadixDataService,
         RadixService radixService,
         HoroscopeService horoscopeService,
+        RadixLocationService radixLocationService,
         AdminHelper adminHelper,
         MCA_Shared.Services.LcmService lcmService,
         IConfiguration configuration,
@@ -237,6 +238,46 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
                 ? parsedTs
                 : (parentRadix.URD_GMT ?? parentRadix.URD_BirthTime ?? new TimeSpan(12, 0, 0));
 
+            // Resolve residence location and dynamic GMT/DST for this progression date
+            string? effCity = parentRadix.URD_BirthCity;
+            string? effCountry = parentRadix.URD_Country;
+            string? effRegion = parentRadix.URD_Region;
+            string? effLatDms = parentRadix.URD_Latitude_DMS;
+            string? effLatNs = parentRadix.URD_Lat_NS;
+            string? effLonDms = parentRadix.URD_Longitude_DMS;
+            string? effLonEw = parentRadix.URD_Long_EW;
+            decimal? effLatDec = parentRadix.URD_Latitude_Decimal;
+            decimal? effLonDec = parentRadix.URD_Longitude_Decimal;
+            decimal? effTz = parentRadix.URD_TimeZone;
+            bool effIsDst = parentRadix.URD_IsDST;
+            decimal? effDstOffset = parentRadix.URD_DSTOffset;
+            int? effWccId = parentRadix.URD_WCC_ID;
+            bool effManualCoord = parentRadix.URD_ManualCoordinate;
+
+            TimeSpan localProgTime = parentRadix.URD_BirthTime ?? calcGmt;
+            DateTime localProgDateTime = calculatedDate.Date.Add(localProgTime);
+            var resolvedLoc = await radixLocationService.ResolveLocationForDateAsync(parentUrdId, localProgDateTime);
+            if (resolvedLoc != null)
+            {
+                effCity = resolvedLoc.LocationName;
+                effCountry = resolvedLoc.CountryName ?? effCountry;
+                effRegion = resolvedLoc.Region ?? effRegion;
+                effLatDms = resolvedLoc.LatitudeDms ?? effLatDms;
+                effLatNs = resolvedLoc.LatNs ?? effLatNs;
+                effLonDms = resolvedLoc.LongitudeDms ?? effLonDms;
+                effLonEw = resolvedLoc.LongEw;
+                effLatDec = resolvedLoc.LatitudeDecimal;
+                effLonDec = resolvedLoc.LongitudeDecimal;
+                effWccId = resolvedLoc.WccId;
+                effManualCoord = !resolvedLoc.WccId.HasValue;
+
+                var tzResolved = await radixLocationService.ResolveTimeZoneAndDstAsync(localProgDateTime, resolvedLoc);
+                effTz = tzResolved.TimeZoneOffset;
+                effIsDst = tzResolved.IsDst;
+                effDstOffset = tzResolved.DstOffset;
+                calcGmt = tzResolved.GmtTime;
+            }
+
             int languageId = MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
             var connStr = ConnectionHelper.GetConnectionString(configuration, "HOROSCOPE", logger);
 
@@ -281,7 +322,6 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
                     URD_HouseSystem, URD_LNG_ID, URD_WCC_ID, URD_ManualCoordinate,
                     URD_EffectiveDate, URD_WheelMode, URD_Created_Date, URD_Modified_Date
                 )
-                OUTPUT INSERTED.URD_ID
                 VALUES
                 (
                     2, @ParentId, @CalcYear, @Gieles,
@@ -293,7 +333,8 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
                     @Tz, @IsDst, @DstOffset,
                     @HouseSys, @LngId, @WccId, @ManualCoord,
                     @EffectiveDate, @WheelMode, GETDATE(), GETDATE()
-                );";
+                );
+                SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
             int newUrdId;
             using (var insCmd = new SqlCommand(insertSql, connection))
@@ -307,22 +348,22 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
                 insCmd.Parameters.AddWithValue("@LastName", (object?)parentRadix.URD_LastName ?? DBNull.Value);
                 insCmd.Parameters.AddWithValue("@CalcDate", calculatedDate.Date);
                 insCmd.Parameters.AddWithValue("@CalcGmt", calcGmt);
-                insCmd.Parameters.AddWithValue("@BirthCity", (object?)parentRadix.URD_BirthCity ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@Country", (object?)parentRadix.URD_Country ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@Region", (object?)parentRadix.URD_Region ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@LatDms", (object?)parentRadix.URD_Latitude_DMS ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@LatNs", (object?)parentRadix.URD_Lat_NS ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@LonDms", (object?)parentRadix.URD_Longitude_DMS ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@LonEw", (object?)parentRadix.URD_Long_EW ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@LatDec", (object?)parentRadix.URD_Latitude_Decimal ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@LonDec", (object?)parentRadix.URD_Longitude_Decimal ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@Tz", (object?)parentRadix.URD_TimeZone ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@IsDst", parentRadix.URD_IsDST);
-                insCmd.Parameters.AddWithValue("@DstOffset", (object?)parentRadix.URD_DSTOffset ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@BirthCity", (object?)effCity ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@Country", (object?)effCountry ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@Region", (object?)effRegion ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@LatDms", (object?)effLatDms ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@LatNs", (object?)effLatNs ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@LonDms", (object?)effLonDms ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@LonEw", (object?)effLonEw ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@LatDec", (object?)effLatDec ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@LonDec", (object?)effLonDec ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@Tz", (object?)effTz ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@IsDst", effIsDst);
+                insCmd.Parameters.AddWithValue("@DstOffset", (object?)effDstOffset ?? DBNull.Value);
                 insCmd.Parameters.AddWithValue("@HouseSys", (object?)parentRadix.URD_HouseSystem ?? 1);
                 insCmd.Parameters.AddWithValue("@LngId", (object?)parentRadix.URD_LNG_ID ?? languageId);
-                insCmd.Parameters.AddWithValue("@WccId", (object?)parentRadix.URD_WCC_ID ?? DBNull.Value);
-                insCmd.Parameters.AddWithValue("@ManualCoord", parentRadix.URD_ManualCoordinate ? 1 : 0);
+                insCmd.Parameters.AddWithValue("@WccId", (object?)effWccId ?? DBNull.Value);
+                insCmd.Parameters.AddWithValue("@ManualCoord", effManualCoord ? 1 : 0);
                 int effDay = Math.Min(parentRadix.URD_BirthDay.Day, DateTime.DaysInMonth(calculateYear, parentRadix.URD_BirthDay.Month));
                 insCmd.Parameters.AddWithValue("@EffectiveDate", new DateTime(calculateYear, parentRadix.URD_BirthDay.Month, effDay));
                 insCmd.Parameters.AddWithValue("@WheelMode", parentRadix.URD_WheelMode > 0 ? parentRadix.URD_WheelMode : 1);
@@ -333,17 +374,17 @@ namespace MCA_HOROSCOPE_CS.Pages.CALENDAR
             DateTime calcGmtDateTime = calculatedDate.Date.Add(calcGmt);
 
             // 1. Calculate & save houses
-            if (parentRadix.URD_Latitude_Decimal.HasValue && parentRadix.URD_Longitude_Decimal.HasValue)
+            if (effLatDec.HasValue && effLonDec.HasValue)
             {
                 var freshRadix = await radixService.CalculateRadixAsync(new RadixRequest
                 {
                     BirthDateTime = calcGmtDateTime,
-                    CityName = parentRadix.URD_BirthCity ?? string.Empty,
+                    CityName = effCity ?? string.Empty,
                     HouseSystemType = parentRadix.URD_HouseSystem ?? 1,
                     LanguageId = languageId,
                     IsDST = false,
-                    LatitudeDecimal = parentRadix.URD_Latitude_Decimal,
-                    LongitudeDecimal = parentRadix.URD_Longitude_Decimal
+                    LatitudeDecimal = effLatDec,
+                    LongitudeDecimal = effLonDec
                 });
                 if (freshRadix?.Houses != null && freshRadix.Houses.Count > 0)
                 {

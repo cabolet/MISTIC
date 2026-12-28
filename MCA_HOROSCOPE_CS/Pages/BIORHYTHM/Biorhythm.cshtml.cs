@@ -34,6 +34,7 @@ namespace MCA_HOROSCOPE_CS.Pages.BIORHYTHM
         public List<UserRadixData> SavedRadixList { get; set; } = new();
         public UserRadixData? RadixData { get; set; }
         public DateTime TargetDate { get; set; } = DateTime.Today;
+        public DateTime TargetDateTime { get; set; } = DateTime.Today.AddHours(12);
         public int WindowDays { get; set; } = 31;
         public int HalfWindow { get; set; } = 15;
         public int DaysLived { get; set; }
@@ -50,7 +51,9 @@ namespace MCA_HOROSCOPE_CS.Pages.BIORHYTHM
         {
             var languageId = ResolveLanguageId();
             LcmLabels = await _lcmService.GetLabelsForFormAsync(1, 9, languageId);
-            TargetDate = (targetDate ?? DateTime.Today).Date;
+            var rawTarget = targetDate ?? DateTime.Today;
+            TargetDate = rawTarget.Date;
+            TargetDateTime = rawTarget.TimeOfDay != TimeSpan.Zero ? rawTarget : rawTarget.Date.AddHours(12);
             var w = Math.Clamp(windowDays ?? 31, 7, 91);
             if (w % 2 == 0) w++; // keep symmetric around TargetDate
             WindowDays = w;
@@ -192,7 +195,8 @@ namespace MCA_HOROSCOPE_CS.Pages.BIORHYTHM
                 {
                     var dt = TargetDate.AddDays(offset);
                     var dtNext = dt.AddDays(1);
-                    var dMid = (dt.AddHours(12) - birthDt).TotalDays;
+                    var sampleTime = (offset == 0) ? TargetDateTime : dt.AddHours(12);
+                    var dMid = (sampleTime - birthDt).TotalDays;
                     var dStart = (dt - birthDt).TotalDays;
                     var dEnd = (dtNext - birthDt).TotalDays;
 
