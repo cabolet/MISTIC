@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Primitives" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MCA_Shared\MCA_Shared.csproj" />
+  </ItemGroup>
+
+  <!-- POST-BUILD: Copy DLL to MCA_Shared bin for dynamic loading -->
+  <Target Name="CopyToSharedBin" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SolutionDir)MCA_Shared\bin\$(Configuration)\$(TargetFramework)\" OverwriteReadOnlyFiles="true" />
+    <Message Text="Copied $(TargetFileName) to MCA_Shared bin" Importance="high" />
+  </Target>
+
+</Project>

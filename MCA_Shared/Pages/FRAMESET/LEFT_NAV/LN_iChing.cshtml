@@ -1,13 +1,38 @@
-@* 
-    Date/Time: 26 November 2025, 18:30 CET
-    File: LN_iChing.cshtml
-    Location: /Pages/FRAMESET/LEFT_NAV
-    Purpose: LEFT_NAV filler content for iChing section
+﻿@*
+    Date/Time: 29 December 2026
+    File     : LN_iChing.cshtml
+    Version  : 01.01.141
+    Location : /Pages/FRAMESET/LEFT_NAV/LN_iChing.cshtml
+    Purpose  : Left navigation menu for the iChing section (LCM PRJ=3, FRM=301, CRD=301)
 *@
+@inject MCA_Shared.Services.LcmService LcmService
+@{
+    int lngId = MCA_Shared.Services.LcmService.ResolveLanguageId(Context);
+    var labels = await LcmService.GetLabelsForFormAsync(3, 301, lngId);
+    string GetLabel(int nr) => MCA_Shared.Services.LcmService.GetLabel(labels, 301, nr);
+    string activePage = ViewData["ActivePage"]?.ToString() ?? string.Empty;
+}
+<div class="admin-nav-container">
+    <div class="admin-nav-title">@GetLabel(1)</div>
 
-
-<div class="leftnav-container">
-    <h2>iChing left nav</h2>
-    <p>This is the iChing section navigation filler.</p>
+    <a asp-page="/ICHING/Consultation"
+       class="btn-LEFTNAV-side @(activePage == "Consultation" ? "active" : "")">
+        @GetLabel(2)
+    </a>
+    <a asp-page="/ICHING/Hexagrams"
+       class="btn-LEFTNAV-side @(activePage == "Hexagrams" ? "active" : "")">
+        @GetLabel(3)
+    </a>
+    <a asp-page="/ICHING/History"
+       class="btn-LEFTNAV-side @(activePage == "History" ? "active" : "")">
+        @GetLabel(4)
+    </a>
+    <a asp-page="/ICHING/Interpretation"
+       class="btn-LEFTNAV-side @(activePage == "Interpretation" ? "active" : "")">
+        @GetLabel(5)
+    </a>
+    <a asp-page="/ICHING/Method"
+       class="btn-LEFTNAV-side @(activePage == "Method" ? "active" : "")">
+        @GetLabel(6)
+    </a>
 </div>
-

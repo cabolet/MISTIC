@@ -1,6 +1,6 @@
 ﻿# LIVE PROJECT STATUS — MCA MISTIC (`MCA_HOROSCOPE_CS` / `MCA_Shared`)
 
-**Laatste update:** 2026-12-29 02:05 (v01.01.141 - zie ook DOC\OVERDRACHT_ASTRO_2026-12-29.md)
+**Laatste update:** 2026-12-30 17:56 (v01.01.200)
 **Actieve branch / repositories:**
 - Web/C#: `D:\GIT\GIT-PROJECTS\WEB\WWWROOT`
 - SQL: `D:\GIT\MISTIC_SQL` (`LCM_MISTIC`, `MCA_HOROSCOPE_CS`)
@@ -59,6 +59,18 @@
   - `Planets.cshtml` & `Aspects.cshtml`: alle kolommen sorteerbaar gemaakt (incl. numerieke sortering van huizen `101..112`, DMS-posities en tekens `1..12`), bold SVG-iconen zonder losse tekstnamen, en dubbele sticky tabelkop (`position: sticky` op `<th>` zonder `overflow-x: hidden`).
   - Huis-naar-huis aspecten (`>= 101` onderling) expliciet uitgesloten in `Aspects.cshtml.cs`, `AspectMatrix.cshtml.cs`, `Chart_Wrapper.cshtml` en `Chart_v5.cshtml`.
   - Release-bundel gepubliceerd naar `D:\PUBLISH\MISTIC_SHARED` en gestaged op `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle` voor uitrol met `Deploy-MCA-ASTRO.ps1`.
+
+- **iChing Module (`MCA_ICHING_CS`) — `Consultation` & `QuestionHistoryPopup` (v01.01.180):**
+  - Nieuw project `MCA_ICHING_CS` toegevoegd aan `MCA-ASTRO.sln` en dynamisch geladen via `MCA_Shared.csproj` & `Program.cs` (`ICHING` connectionstring in `appsettings.json` & `ConnectionHelper.cs`).
+  - `LN_iChing.cshtml` & `iChing.cshtml` omgezet naar `LCM_MISTIC` (`PRJ=3, FRM=301, CRD=301`) met 5 navigatieknoppen.
+  - `Consultation.cshtml(.cs)` (`FRM=302, CRD=302/304`): 3-regelig vraag-invoerveld gekoppeld aan gebruiker (`GUD_ID`) en actieve radix (`URD_ID`), compacte icon-buttons (`Save` rood/groen, `New`, `Clear`), 5-regelige scrollbare `History`-tabel (klik = vraag laden + cast reset, dubbelklik/klokje = History Popup, prullenbakje / vergrendeld slotje).
+  - 3 worp-modi (`All` met `Run`/`Reset`, `1-Line`, `Manual` met `6/7/8/9`) + `IChingCalculator.cs` (exacte 1–64 King Wen matrix & Toekomsthexagram) + opslag van worp & methode (`ALL`/`STEP`/`MANUAL`) in `[ICH].[tbl_ICH_IHS_UserHistory]` via `[ICH].[prc_ICH_ICQ_UserQuestions]`.
+  - `QuestionHistoryPopup.cshtml(.cs)` (`FRM=303, CRD=303`): sorteerbare historietabel, `ICQ_KeepHistory` vergrendeling, delete per uitkomstregel, en database-SVG (`HTG_SVG` in `[ICH].[tbl_ICH_HTG_Hextagram]`) uitgelijnd naast de opgeschoonde trigram-regels + keuze uit de 3 basisversies (`Richard Wilhelm EN`, `Frank Cabolet 1e DE`, `Frank Cabolet 2e NL`).
+  - Nieuwe Release-bundel (`v01.01.200`) gepubliceerd naar `D:\PUBLISH\MISTIC_SHARED` en gestaged op `\\win2022\MCA-DEPLOY\MCA-ASTRO\bundle` (inclusief `CopyChildProjectDLLsToPublish` in `MCA_Shared.csproj`).
+  - **Homepage & Globale Layout (`v01.01.200`):**
+    - `Homepage.cshtml(.cs)`: 5 compacte, klikbare eye-catcher tegels (Kaballa `MYSTIC`, gevulde Horoscoop-radix, random iChing DB-SVG, 3 random Kleine Arcana Tarotkaarten, full-width Bioritme) gecentreerd op de totale paginabreedte.
+    - `_Global_Layout.cshtml` & `Global_Layout.css`: `TOP_NAV` (gecentreerd) en `FOOTER_NAV` (`#0b1e36`, 34px) over volle 100% breedte; rustige zakelijke achtergrond (`#f1f5f9`) voor header, left-nav en content; `HideLeftNav` ondersteuning (iChing opent direct `/ICHING/Consultation` zonder `LEFT_NAV`); automatische `LEFT_NAV` verbreding bij verticale scrollbar.
+    - `QuestionHistoryPopup`: onthoudt positie via `MCA_IcqHistPos`-cookie (initieel gecentreerd, 3/4 schermhoogte), scrollable tekstvakken tot 5 mm boven onderrand, standaard `NL` geselecteerd (`NL` | `DE` | `Richard Wilhelm (Original EN)`), externe links (`Frank Cabolet`, `Richard Wilhelm`) openen nieuw venster, en 24 ontbrekende Richard Wilhelm hexagrammen aangevuld via `SEED_ICH_HXT_Wilhelm_Missing24.sql`.
 
 ---
 

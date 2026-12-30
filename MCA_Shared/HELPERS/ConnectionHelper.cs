@@ -50,5 +50,11 @@ namespace MCA_Shared.HELPERS
 
         public static string GetCountryConnectionString(IConfiguration configuration, ILogger? logger = null)
             => GetConnectionString(configuration, "COUNTRY", logger);
+
+        public static string GetIChingConnectionString(IConfiguration configuration, ILogger? logger = null)
+            => GetConnectionString(configuration, "ICHING", logger);
+
+        public static string GetSharedConnectionString(IConfiguration configuration, ILogger? logger = null)
+            => GetConnectionString(configuration, "SHARED", logger);
     }
 }

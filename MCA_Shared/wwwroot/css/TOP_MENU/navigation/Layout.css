@@ -18,10 +18,12 @@ html, body {
 /* Header (TOP_NAV / site-header) */
 header.TOP_NAV, .site-header {
     flex: 0 0 auto;
-    background: #ffffff;
-    border-bottom: 1px solid #ccc;
+    background: #f1f5f9 !important;
+    border-bottom: none !important;
     display: flex;
     align-items: center;
+    justify-content: center;
+    width: 100%;
     padding: 5px 20px; /* lets meer ruimte voor de buttons */
 }
 

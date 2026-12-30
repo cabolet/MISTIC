@@ -19,6 +19,7 @@ var mvcBuilder = builder.Services.AddRazorPages()
         var basePath = AppDomain.CurrentDomain.BaseDirectory;
         var horoscopeViewsPath = Path.Combine(basePath, "..", "..", "..", "..", "MCA_HOROSCOPE_CS", "Pages");
         var kaballaViewsPath = Path.Combine(basePath, "..", "..", "..", "..", "MCA_KABALLA_CS", "Pages");
+        var ichingViewsPath = Path.Combine(basePath, "..", "..", "..", "..", "MCA_ICHING_CS", "Pages");
 
         if (Directory.Exists(horoscopeViewsPath))
         {
@@ -31,6 +32,12 @@ var mvcBuilder = builder.Services.AddRazorPages()
             options.FileProviders.Add(new Microsoft.Extensions.FileProviders.PhysicalFileProvider(kaballaViewsPath));
             Console.WriteLine($"✓ Added MCA_KABALLA_CS views for runtime compilation: {kaballaViewsPath}");
         }
+
+        if (Directory.Exists(ichingViewsPath))
+        {
+            options.FileProviders.Add(new Microsoft.Extensions.FileProviders.PhysicalFileProvider(ichingViewsPath));
+            Console.WriteLine($"✓ Added MCA_ICHING_CS views for runtime compilation: {ichingViewsPath}");
+        }
     });
 
 // Enable Controllers for API endpoints
@@ -41,16 +48,19 @@ builder.Services.AddScoped<MCA_Shared.Services.OllamaService>();
 // Load ApplicationParts from current bin folder (copied by post-build event)
 Assembly? horoscopeAssembly = null;
 Assembly? kaballaAssembly = null;
+Assembly? ichingAssembly = null;
 
 try
 {
     var baseDir = AppDomain.CurrentDomain.BaseDirectory;
     var kaballaPath = Path.Combine(baseDir, "MCA_KABALL_CS.dll");
     var horoscopePath = Path.Combine(baseDir, "MCA_HOROSCOPE_CS.dll");
+    var ichingPath = Path.Combine(baseDir, "MCA_ICHING_CS.dll");
 
     Console.WriteLine($"[DEBUG] Base directory: {baseDir}");
     Console.WriteLine($"[DEBUG] Looking for: {kaballaPath}");
     Console.WriteLine($"[DEBUG] Looking for: {horoscopePath}");
+    Console.WriteLine($"[DEBUG] Looking for: {ichingPath}");
 
     if (File.Exists(kaballaPath))
     {
@@ -68,6 +78,18 @@ try
     else
     {
         Console.WriteLine($"✗ MCA_KABALL_CS.dll not found");
+    }
+
+    if (File.Exists(ichingPath))
+    {
+        ichingAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(ichingPath);
+        mvcBuilder.AddApplicationPart(ichingAssembly);
+        Console.WriteLine($"✓ Loaded MCA_ICHING_CS");
+        Console.WriteLine($"  Assembly: {ichingAssembly.FullName}");
+    }
+    else
+    {
+        Console.WriteLine($"✗ MCA_ICHING_CS.dll not found");
     }
 
     if (File.Exists(horoscopePath))

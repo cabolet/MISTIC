@@ -1,7 +1,19 @@
-@page "/frameset/content/iChing"
+﻿@page "/frameset/content/iChing"
+@*
+    Date/Time: 29 December 2026
+    File     : iChing.cshtml
+    Version  : 01.01.141
+    Location : /Pages/FRAMESET/CONTENT/iChing.cshtml
+    Purpose  : Entry page for the iChing section; loads LN_iChing via _Global_Layout (LCM PRJ=3, FRM=301)
+*@
 @model MCA_Shared.Pages.FRAMESET.CONTENT.iChingModel
+@inject MCA_Shared.Services.LcmService LcmService
 @{
+    int lngId = MCA_Shared.Services.LcmService.ResolveLanguageId(HttpContext);
+    var labels = await LcmService.GetLabelsForFormAsync(3, 301, lngId);
     Layout = "_Global_Layout";
-    ViewData["Title"] = "Welcome to the iChing Homepage";
-    ViewData["Section"] = "HOME";
+    ViewData["Title"] = MCA_Shared.Services.LcmService.GetLabel(labels, 301, 1);
+    ViewData["Section"] = "ICHING";
+    ViewData["HeaderActive"] = "iChing";
+    ViewData["LeftNavPath"] = "~/Pages/FRAMESET/LEFT_NAV/LN_iChing.cshtml";
 }

@@ -37,16 +37,37 @@
         <PropertyGroup>
             <KaballaOutputPath>$(MSBuildProjectDirectory)\..\MCA_Kaballa_CS\bin\$(Configuration)\$(TargetFramework)</KaballaOutputPath>
             <HoroscopeOutputPath>$(MSBuildProjectDirectory)\..\MCA_HOROSCOPE_CS\bin\$(Configuration)\$(TargetFramework)</HoroscopeOutputPath>
+            <IChingOutputPath>$(MSBuildProjectDirectory)\..\MCA_ICHING_CS\bin\$(Configuration)\$(TargetFramework)</IChingOutputPath>
         </PropertyGroup>
         <Message Text="Looking for Kaballa DLLs in: $(KaballaOutputPath)" Importance="high" />
         <Message Text="Looking for Horoscope DLLs in: $(HoroscopeOutputPath)" Importance="high" />
+        <Message Text="Looking for iChing DLLs in: $(IChingOutputPath)" Importance="high" />
         <ItemGroup>
             <KaballaFiles Include="$(KaballaOutputPath)\MCA_KABALL_CS.*" />
             <HoroscopeFiles Include="$(HoroscopeOutputPath)\MCA_HOROSCOPE_CS.*" />
+            <IChingFiles Include="$(IChingOutputPath)\MCA_ICHING_CS.*" />
         </ItemGroup>
         <Copy SourceFiles="@(KaballaFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" ContinueOnError="true" />
         <Copy SourceFiles="@(HoroscopeFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" ContinueOnError="true" />
-        <Message Text="Copied @(KaballaFiles-&gt;Count()) Kaballa files and @(HoroscopeFiles-&gt;Count()) Horoscope files to $(OutputPath)" Importance="high" />
+        <Copy SourceFiles="@(IChingFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" ContinueOnError="true" />
+        <Message Text="Copied @(KaballaFiles-&gt;Count()) Kaballa, @(HoroscopeFiles-&gt;Count()) Horoscope and @(IChingFiles-&gt;Count()) iChing files to $(OutputPath)" Importance="high" />
+    </Target>
+
+    <Target Name="CopyChildProjectDLLsToPublish" AfterTargets="Publish">
+        <PropertyGroup>
+            <KaballaOutputPath>$(MSBuildProjectDirectory)\..\MCA_Kaballa_CS\bin\$(Configuration)\$(TargetFramework)</KaballaOutputPath>
+            <HoroscopeOutputPath>$(MSBuildProjectDirectory)\..\MCA_HOROSCOPE_CS\bin\$(Configuration)\$(TargetFramework)</HoroscopeOutputPath>
+            <IChingOutputPath>$(MSBuildProjectDirectory)\..\MCA_ICHING_CS\bin\$(Configuration)\$(TargetFramework)</IChingOutputPath>
+        </PropertyGroup>
+        <ItemGroup>
+            <KaballaPubFiles Include="$(KaballaOutputPath)\MCA_KABALL_CS.*" />
+            <HoroscopePubFiles Include="$(HoroscopeOutputPath)\MCA_HOROSCOPE_CS.*" />
+            <IChingPubFiles Include="$(IChingOutputPath)\MCA_ICHING_CS.*" />
+        </ItemGroup>
+        <Copy SourceFiles="@(KaballaPubFiles)" DestinationFolder="$(PublishDir)" OverwriteReadOnlyFiles="true" ContinueOnError="true" />
+        <Copy SourceFiles="@(HoroscopePubFiles)" DestinationFolder="$(PublishDir)" OverwriteReadOnlyFiles="true" ContinueOnError="true" />
+        <Copy SourceFiles="@(IChingPubFiles)" DestinationFolder="$(PublishDir)" OverwriteReadOnlyFiles="true" ContinueOnError="true" />
+        <Message Text="Copied child module files to PublishDir: $(PublishDir)" Importance="high" />
     </Target>
 
     <Target Name="IncrementBuildVersion" BeforeTargets="CoreCompile">

@@ -86,8 +86,15 @@
     }
 
     <div class="page-layout">
+        <header class="TOP_NAV">
+            <partial name="_HeaderNav" />
+        </header>
 
-        <aside class="LEFT_NAV">
+        <div class="page-body">
+
+        @if (!(ViewData["HideLeftNav"] as bool? ?? false))
+        {
+        <aside class="LEFT_NAV" id="globalLeftNav">
             @if (isHoroscopeSection)
             {
                 <partial name="/Pages/FRAMESET/LEFT_NAV/LN_Horoscope.cshtml" />
@@ -110,12 +117,9 @@
                 <partial name="/Pages/FRAMESET/LEFT_NAV/LN_Homepage.cshtml" />
             }
         </aside>
+        }
 
         <div class="right-column">
-
-            <header class="TOP_NAV">
-                <partial name="_HeaderNav" />
-            </header>
 
             @if (isHoroscopeSection && ((ViewData["ShowHoroscopeTopBar"] as bool? ?? false) || horoTab is "Radix" or "ProgressYear" or "ProgressDay" or "Explanation"))
             {
@@ -155,6 +159,9 @@
                 @RenderBody()
             </main>
 
+        </div>
+    </div>
+
             <footer class="FOOTER_NAV @(ViewData["FooterError"] != null ? "footer-error" : "")">
                 @{
                     var _asmMeta = typeof(MCA_Shared.Services.LcmService).Assembly
@@ -192,7 +199,6 @@
                 </div>
             </footer>
 
-        </div>
     </div>
 
     <!-- Bootstrap JS Bundle (includes Popper) -->
@@ -201,6 +207,29 @@
     <!-- Custom Scripts -->
     <script src="~/js/Language_Selector.js"></script>
     <script src="~/js/mx_astro_bridge.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            function adjustLeftNavWidth() {
+                var nav = document.getElementById('globalLeftNav');
+                if (!nav) return;
+                nav.style.width = '';
+                nav.style.minWidth = '';
+                nav.style.maxWidth = '';
+                if (nav.scrollHeight > nav.clientHeight + 1) {
+                    var sbWidth = nav.offsetWidth - nav.clientWidth;
+                    if (sbWidth < 12) sbWidth = 17;
+                    var baseW = nav.offsetWidth;
+                    var targetW = (baseW + sbWidth) + 'px';
+                    nav.style.setProperty('width', targetW, 'important');
+                    nav.style.setProperty('min-width', targetW, 'important');
+                    nav.style.setProperty('max-width', targetW, 'important');
+                }
+            }
+            window.addEventListener('load', adjustLeftNavWidth);
+            window.addEventListener('resize', adjustLeftNavWidth);
+            adjustLeftNavWidth();
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

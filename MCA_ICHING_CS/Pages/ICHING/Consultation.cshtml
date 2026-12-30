@@ -1,0 +1,1015 @@
+﻿@page "/ICHING/Consultation"
+@*
+    Date/Time: 29 December 2026
+    File     : Consultation.cshtml
+    Version  : 01.01.141
+    Location : /Pages/ICHING/Consultation.cshtml
+    Purpose  : iChing consultation question input, 5-row scrollable history table,
+               and 3-mode hexagram casting (Throw All 6, Step-by-step 6x, Manual Input)
+*@
+@model MCA_ICHING_CS.Pages.ICHING.ConsultationModel
+@{
+    Layout = "_Global_Layout";
+}
+
+<style>
+    .icq-page-wrap {
+        width: 100%;
+        padding: 12px 16px;
+        box-sizing: border-box;
+    }
+
+    .icq-card {
+        background: var(--card-bg, #ffffff);
+        border: 1px solid var(--border-color, #d1d5db);
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .icq-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        resize: vertical;
+        padding: 8px 10px;
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 6px;
+        font-family: inherit;
+        font-size: 0.95rem;
+        line-height: 1.4;
+        background: var(--input-bg, #ffffff);
+        color: var(--text-color, #111827);
+    }
+
+    .icq-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .icq-btn-save {
+        color: #ffffff;
+        border: none;
+        border-radius: 5px;
+        width: 36px;
+        height: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .icq-btn-save.is-unsaved { background-color: #dc2626; }
+    .icq-btn-save.is-unsaved:hover { background-color: #b91c1c; }
+    .icq-btn-save.is-saved { background-color: #16a34a; }
+    .icq-btn-save.is-saved:hover { background-color: #15803d; }
+
+    .icq-btn-save-outcome {
+        background-color: #16a34a;
+        color: #ffffff;
+        border: none;
+        border-radius: 5px;
+        padding: 6px 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .icq-btn-save-outcome:hover { background-color: #15803d; }
+
+    .icq-btn-icon-sec {
+        background-color: transparent;
+        color: var(--text-color, #374151);
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 5px;
+        width: 36px;
+        height: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .icq-btn-icon-sec:hover {
+        background-color: rgba(148, 163, 184, 0.14);
+    }
+
+    .icq-btn-secondary {
+        background-color: transparent;
+        color: var(--text-color, #374151);
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 5px;
+        padding: 6px 12px;
+        cursor: pointer;
+    }
+
+    .icq-btn-secondary:hover {
+        background-color: rgba(148, 163, 184, 0.14);
+    }
+
+    .icq-history-header {
+        font-weight: 700;
+        font-size: 1rem;
+        margin-bottom: 8px;
+        color: var(--text-color, #1f2937);
+    }
+
+    .icq-table-scroll {
+        width: 100%;
+        max-height: 206px;
+        overflow-y: auto;
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 6px;
+    }
+
+    .icq-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 0.9rem;
+    }
+
+    .icq-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #0b1e36;
+        color: #ffffff;
+        height: 34px;
+        line-height: 34px;
+        padding: 0 10px;
+        font-weight: 600;
+        border-bottom: 1px solid var(--border-color, #cbd5e1);
+        white-space: nowrap;
+    }
+
+    .icq-table tbody tr {
+        height: 34px;
+        cursor: pointer;
+        border-bottom: 1px solid var(--border-color, #e5e7eb);
+    }
+
+    .icq-table tbody tr:hover { background-color: rgba(30, 64, 175, 0.08); }
+    .icq-table tbody tr.icq-selected { background-color: rgba(30, 64, 175, 0.16); }
+
+    .icq-table tbody td {
+        height: 34px;
+        line-height: 34px;
+        padding: 0 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .icq-col-question { width: auto; text-align: left; }
+    .icq-col-date { width: 145px; text-align: right; }
+    .icq-col-act { width: 72px; text-align: right; padding: 0 6px !important; }
+
+    .icq-icon-btn {
+        background: transparent;
+        border: none;
+        padding: 4px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        vertical-align: middle;
+    }
+
+    .icq-hist-btn { color: #2563eb; }
+    .icq-hist-btn:hover { background-color: rgba(37, 99, 235, 0.12); }
+    .icq-del-btn { color: #dc2626; }
+    .icq-del-btn:hover { background-color: rgba(220, 38, 38, 0.12); }
+    .icq-del-btn.is-locked { color: #9ca3af; cursor: not-allowed; }
+    .icq-del-btn.is-locked:hover { background-color: transparent; }
+
+    .icq-alert-err {
+        padding: 10px 14px;
+        border-radius: 6px;
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+        margin-bottom: 12px;
+    }
+
+    .icq-alert-ok {
+        padding: 8px 14px;
+        border-radius: 6px;
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+        margin-bottom: 10px;
+    }
+
+    /* Casting module */
+    .icq-cast-disabled {
+        opacity: 0.45;
+        pointer-events: none;
+        user-select: none;
+    }
+
+    .icq-mode-bar {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .icq-mode-tabs {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .icq-mode-tab {
+        padding: 6px 12px;
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text-color, #374151);
+        font-weight: 600;
+        font-size: 0.88rem;
+        cursor: pointer;
+    }
+
+    .icq-mode-tab.active {
+        background: #0b1e36;
+        color: #ffffff;
+        border-color: #0b1e36;
+    }
+
+    .icq-dice-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: linear-gradient(135deg, #1e40af, #2563eb);
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 16px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 2px 4px rgba(30, 64, 175, 0.25);
+    }
+
+    .icq-dice-btn:hover {
+        background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+    }
+
+    .icq-dice-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .icq-manual-grid {
+        display: grid;
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .icq-manual-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .icq-manual-lbl {
+        width: 68px;
+        font-weight: 600;
+        font-size: 0.88rem;
+    }
+
+    .icq-val-btn {
+        padding: 4px 10px;
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 5px;
+        background: transparent;
+        color: var(--text-color, #374151);
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+
+    .icq-val-btn.active {
+        background: #1e40af;
+        color: #ffffff;
+        border-color: #1e40af;
+        font-weight: 600;
+    }
+
+    .icq-coins-box {
+        display: inline-flex;
+        gap: 6px;
+        margin-left: 10px;
+        vertical-align: middle;
+    }
+
+    .icq-coin {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 0.8rem;
+        border: 2px solid #b45309;
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .icq-outcome-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-color, #e5e7eb);
+    }
+
+    .icq-hex-box {
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 6px;
+        padding: 10px 12px;
+        background: rgba(148, 163, 184, 0.05);
+    }
+
+    .icq-hex-title {
+        font-weight: 700;
+        font-size: 0.92rem;
+        margin-bottom: 4px;
+        color: #1e40af;
+    }
+
+    .icq-hex-num {
+        font-size: 1.3rem;
+        font-weight: 800;
+        margin-bottom: 6px;
+    }
+
+    .icq-hex-lines {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin: 8px 0;
+    }
+
+    .icq-line-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 16px;
+    }
+
+    .icq-line-num {
+        width: 16px;
+        font-size: 0.75rem;
+        color: #64748b;
+        text-align: right;
+    }
+
+    .icq-line-bar {
+        flex: 1;
+        height: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .icq-bar-solid {
+        width: 100%;
+        height: 8px;
+        background: #0f172a;
+        border-radius: 2px;
+    }
+
+    .icq-bar-broken {
+        width: 44%;
+        height: 8px;
+        background: #0f172a;
+        border-radius: 2px;
+    }
+
+    .icq-line-changing .icq-bar-solid,
+    .icq-line-changing .icq-bar-broken {
+        background: #d97706;
+    }
+
+    .icq-line-marker {
+        width: 22px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #d97706;
+        text-align: center;
+    }
+
+    .icq-trigram-meta {
+        font-size: 0.82rem;
+        color: #475569;
+        margin-top: 4px;
+    }
+
+    .ich-hex-svg {
+        width: 140px;
+        height: auto;
+        display: block;
+        color: #0f172a;
+    }
+</style>
+
+<div class="icq-page-wrap">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="icq-alert-err">@Model.ErrorMessage</div>
+    }
+    else
+    {
+        <div class="icq-card">
+            <form method="post" asp-page-handler="Save">
+                <input type="hidden" id="icqSelectedId" name="SelectedQuestionId" value="@Model.SelectedQuestionId" />
+                <textarea id="icqQuestionInput"
+                          name="QuestionText"
+                          class="icq-textarea"
+                          rows="3"
+                          placeholder="@Model.GetLabel(3)"
+                          oninput="icqMarkUnsaved()">@Model.QuestionText</textarea>
+
+                <div class="icq-actions">
+                    <button type="submit"
+                            id="icqSaveBtn"
+                            class="icq-btn-save @(Model.IsSaved ? "is-saved" : "is-unsaved")"
+                            title="@Model.GetLabel(4)"
+                            aria-label="@Model.GetLabel(4)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                    </button>
+                    <button type="button"
+                            class="icq-btn-icon-sec"
+                            title="@Model.GetLabel(14)"
+                            aria-label="@Model.GetLabel(14)"
+                            onclick="icqNewQuestion()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="12" y1="18" x2="12" y2="12"></line>
+                            <line x1="9" y1="15" x2="15" y2="15"></line>
+                        </svg>
+                    </button>
+                    <button type="button"
+                            class="icq-btn-icon-sec"
+                            title="@Model.GetLabel(5)"
+                            aria-label="@Model.GetLabel(5)"
+                            onclick="icqClearQuestion()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+                            <line x1="18" y1="9" x2="12" y2="15"></line>
+                            <line x1="12" y1="9" x2="18" y2="15"></line>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="icq-card">
+            <div class="icq-history-header">@Model.GetLabel(6)</div>
+
+            @if (Model.Questions.Count == 0)
+            {
+                <div>@Model.GetLabel(10)</div>
+            }
+            else
+            {
+                <form id="icqDeleteForm" method="post" asp-page-handler="Delete" style="display:none;">
+                    <input type="hidden" id="icqDeleteId" name="deleteId" value="0" />
+                </form>
+                <div class="icq-table-scroll">
+                    <table class="icq-table">
+                        <thead>
+                            <tr>
+                                <th class="icq-col-question">@Model.GetLabel(7)</th>
+                                <th class="icq-col-date">@Model.GetLabel(8)</th>
+                                <th class="icq-col-date">@Model.GetLabel(9)</th>
+                                <th class="icq-col-act"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var q in Model.Questions)
+                            {
+                                bool isSelected = Model.SelectedQuestionId == q.Id;
+                                <tr class="@(isSelected ? "icq-selected" : "")"
+                                    data-id="@q.Id"
+                                    data-question="@q.Question"
+                                    onclick="icqSelectQuestion(this)"
+                                    ondblclick="icqOpenHistory(event, @q.Id)">
+                                    <td class="icq-col-question" title="@q.Question">@q.Question</td>
+                                    <td class="icq-col-date">@q.FirstAsked.ToString("dd-MM-yyyy HH:mm")</td>
+                                    <td class="icq-col-date">@q.LastAsked.ToString("dd-MM-yyyy HH:mm")</td>
+                                    <td class="icq-col-act">
+                                        <button type="button"
+                                                class="icq-icon-btn icq-hist-btn"
+                                                title="@Model.GetLabel(16)"
+                                                onclick="icqOpenHistory(event, @q.Id)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <polyline points="12 6 12 12 16 14"></polyline>
+                                            </svg>
+                                        </button>
+                                        @if (q.KeepHistory)
+                                        {
+                                            <button type="button"
+                                                    class="icq-icon-btn icq-del-btn is-locked"
+                                                    title="@Model.GetLabel(17)"
+                                                    onclick="event.stopPropagation();"
+                                                    disabled>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                                </svg>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="icq-icon-btn icq-del-btn"
+                                                    title="@Model.GetLabel(15)"
+                                                    onclick="icqDeleteQuestion(event, @q.Id)">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                                    <path d="M10 11v6"></path>
+                                                    <path d="M14 11v6"></path>
+                                                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                                                </svg>
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div id="icqCastCard" class="icq-card @(string.IsNullOrWhiteSpace(Model.QuestionText) ? "icq-cast-disabled" : "")">
+            <div class="icq-history-header">@Model.GetCastLabel(1)</div>
+
+            @if (!string.IsNullOrEmpty(Model.OutcomeSavedMessage))
+            {
+                <div class="icq-alert-ok">@Model.OutcomeSavedMessage</div>
+            }
+
+            <div class="icq-mode-bar">
+                <div class="icq-mode-tabs">
+                    <button type="button" class="icq-mode-tab active" data-mode="all" onclick="icqSetMode('all')">@Model.GetCastLabel(2)</button>
+                    <button type="button" class="icq-mode-tab" data-mode="step" onclick="icqSetMode('step')">@Model.GetCastLabel(3)</button>
+                    <button type="button" class="icq-mode-tab" data-mode="manual" onclick="icqSetMode('manual')">@Model.GetCastLabel(4)</button>
+                </div>
+
+                <!-- Mode 1: Run + Reset directly to the right of Manual -->
+                <div id="icqModeAll" style="display:flex; gap:8px; align-items:center;">
+                    <button type="button" class="icq-dice-btn" onclick="icqThrowAll()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"></circle>
+                            <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"></circle>
+                            <circle cx="12" cy="12" r="1.3" fill="currentColor"></circle>
+                            <circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"></circle>
+                            <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"></circle>
+                        </svg>
+                        <span>@Model.GetCastLabel(5)</span>
+                    </button>
+                </div>
+
+                <!-- Mode 2: 1-Line Throw button -->
+                <div id="icqModeStep" style="display:none; gap:8px; align-items:center;">
+                    <button type="button" id="icqStepBtn" class="icq-dice-btn" onclick="icqThrowNextLine()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                            <circle cx="9" cy="9" r="1.4" fill="currentColor"></circle>
+                            <circle cx="15" cy="15" r="1.4" fill="currentColor"></circle>
+                        </svg>
+                        <span id="icqStepBtnText">@Model.GetCastLabel(6) (1/6)</span>
+                    </button>
+                    <span id="icqCoinsDisplay" class="icq-coins-box"></span>
+                </div>
+
+                <button type="button" class="icq-btn-secondary" onclick="icqResetCast()">@Model.GetCastLabel(7)</button>
+            </div>
+
+            <!-- Mode 3: Manual Input -->
+            <div id="icqModeManual" style="display:none;">
+                <div class="icq-manual-grid">
+                    @for (int lineIdx = 6; lineIdx >= 1; lineIdx--)
+                    {
+                        <div class="icq-manual-row" data-line="@lineIdx">
+                            <span class="icq-manual-lbl">@Model.GetCastLabel(9) @lineIdx</span>
+                            <button type="button" class="icq-val-btn" data-val="6" onclick="icqSetManualLine(@lineIdx, 6)">@Model.GetCastLabel(18)</button>
+                            <button type="button" class="icq-val-btn" data-val="7" onclick="icqSetManualLine(@lineIdx, 7)">@Model.GetCastLabel(19)</button>
+                            <button type="button" class="icq-val-btn" data-val="8" onclick="icqSetManualLine(@lineIdx, 8)">@Model.GetCastLabel(20)</button>
+                            <button type="button" class="icq-val-btn" data-val="9" onclick="icqSetManualLine(@lineIdx, 9)">@Model.GetCastLabel(21)</button>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Outcome Display & Save to History -->
+            <div id="icqOutcomeWrap" style="display:none;">
+                <div class="icq-outcome-grid">
+                    <div class="icq-hex-box">
+                        <div class="icq-hex-title">@Model.GetCastLabel(10)</div>
+                        <div id="icqPrimaryNum" class="icq-hex-num"></div>
+                        <div id="icqPrimaryLines" class="icq-hex-lines"></div>
+                        <div id="icqPrimaryTrigrams" class="icq-trigram-meta"></div>
+                    </div>
+                    <div class="icq-hex-box">
+                        <div class="icq-hex-title">@Model.GetCastLabel(11)</div>
+                        <div id="icqChangingInfo" style="margin-top:8px; font-weight:600;"></div>
+                    </div>
+                    <div id="icqFutureBox" class="icq-hex-box" style="display:none;">
+                        <div class="icq-hex-title">@Model.GetCastLabel(12)</div>
+                        <div id="icqFutureNum" class="icq-hex-num"></div>
+                        <div id="icqFutureLines" class="icq-hex-lines"></div>
+                        <div id="icqFutureTrigrams" class="icq-trigram-meta"></div>
+                    </div>
+                </div>
+
+                <form method="post" asp-page-handler="SaveOutcome" class="icq-actions" style="margin-top:12px;">
+                    <input type="hidden" id="icqOutcomeQuestionId" name="SelectedQuestionId" value="@Model.SelectedQuestionId" />
+                    <input type="hidden" id="icqOutcomeQuestionText" name="QuestionText" value="@Model.QuestionText" />
+                    <input type="hidden" id="icqCastLinesInput" name="CastLines" value="@Model.CastLines" />
+                    <input type="hidden" id="icqCastMethodInput" name="CastMethod" value="@Model.CastMethod" />
+                    <button type="submit" class="icq-btn-save-outcome">@Model.GetCastLabel(8)</button>
+                </form>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    var icqLines = []; // index 0 = line 1 (bottom) .. index 5 = line 6 (top)
+    var icqActiveMode = 'all';
+    var icqStepLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetCastLabel(6)));
+    var icqLineLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetCastLabel(9)));
+    var icqNoChangingLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetCastLabel(13)));
+    var icqLowerLbl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetCastLabel(14)));
+    var icqUpperLbl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GetCastLabel(15)));
+
+    var icqTrigrams = {
+        7: { sym: '☰', name: 'Qián' },
+        3: { sym: '☱', name: 'Duì' },
+        5: { sym: '☲', name: 'Lí' },
+        1: { sym: '☳', name: 'Zhèn' },
+        6: { sym: '☴', name: 'Xùn' },
+        2: { sym: '☵', name: 'Kǎn' },
+        4: { sym: '☶', name: 'Gèn' },
+        0: { sym: '☷', name: 'Kūn' }
+    };
+
+    var icqKingWen = [
+        [  2, 24,  7, 19, 15, 36, 46, 11 ],
+        [ 16, 51, 40, 54, 62, 55, 32, 34 ],
+        [  8,  3, 29, 60, 39, 63, 48,  5 ],
+        [ 45, 17, 47, 58, 31, 49, 28, 43 ],
+        [ 23, 27,  4, 41, 52, 22, 18, 26 ],
+        [ 35, 21, 64, 38, 56, 30, 50, 14 ],
+        [ 20, 42, 59, 61, 53, 37, 57,  9 ],
+        [ 12, 25,  6, 10, 33, 13, 44,  1 ]
+    ];
+
+    function icqSetSaveState(saved) {
+        var btn = document.getElementById('icqSaveBtn');
+        if (!btn) return;
+        btn.classList.toggle('is-saved', !!saved);
+        btn.classList.toggle('is-unsaved', !saved);
+    }
+
+    function icqUpdateCastAvailability() {
+        var input = document.getElementById('icqQuestionInput');
+        var card = document.getElementById('icqCastCard');
+        var outTxt = document.getElementById('icqOutcomeQuestionText');
+        if (!input || !card) return;
+        var hasText = (input.value || '').trim().length > 0;
+        card.classList.toggle('icq-cast-disabled', !hasText);
+        if (outTxt) outTxt.value = input.value || '';
+    }
+
+    function icqMarkUnsaved() {
+        icqSetSaveState(false);
+        icqUpdateCastAvailability();
+    }
+
+    function icqSyncOutcomeQuestionId(id) {
+        var outId = document.getElementById('icqOutcomeQuestionId');
+        if (outId) outId.value = id || '0';
+    }
+
+    function icqSelectQuestion(row) {
+        var input = document.getElementById('icqQuestionInput');
+        var idField = document.getElementById('icqSelectedId');
+        if (!input || !row) return;
+        var qId = row.getAttribute('data-id') || '0';
+        input.value = row.getAttribute('data-question') || '';
+        if (idField) idField.value = qId;
+        icqSyncOutcomeQuestionId(qId);
+        icqSetSaveState(true);
+        icqResetCast();
+        icqUpdateCastAvailability();
+        input.focus();
+        document.querySelectorAll('.icq-table tbody tr').forEach(function (tr) {
+            tr.classList.remove('icq-selected');
+        });
+        row.classList.add('icq-selected');
+    }
+
+    function icqNewQuestion() {
+        var input = document.getElementById('icqQuestionInput');
+        var idField = document.getElementById('icqSelectedId');
+        if (idField) idField.value = '0';
+        icqSyncOutcomeQuestionId('0');
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
+        icqSetSaveState(false);
+        icqUpdateCastAvailability();
+        document.querySelectorAll('.icq-table tbody tr').forEach(function (tr) {
+            tr.classList.remove('icq-selected');
+        });
+    }
+
+    function icqClearQuestion() {
+        var input = document.getElementById('icqQuestionInput');
+        if (!input) return;
+        input.value = '';
+        input.focus();
+        icqSetSaveState(false);
+        icqUpdateCastAvailability();
+    }
+
+    function icqGetCookie(name) {
+        var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+        return m ? decodeURIComponent(m[1]) : null;
+    }
+
+    function icqOpenHistory(evt, id) {
+        if (evt) evt.stopPropagation();
+        if (!id) return;
+        var w = Math.min(980, Math.round(screen.availWidth * 0.82));
+        var h = Math.round(screen.availHeight * 0.75);
+        var availL = typeof screen.availLeft === 'number' ? screen.availLeft : 0;
+        var availT = typeof screen.availTop === 'number' ? screen.availTop : 0;
+        var left = Math.round(availL + (screen.availWidth - w) / 2);
+        var top = Math.round(availT + (screen.availHeight - h) / 2);
+
+        var savedPos = icqGetCookie('MCA_IcqHistPos');
+        if (savedPos) {
+            var parts = savedPos.split(',');
+            var sx = parseInt(parts[0], 10);
+            var sy = parseInt(parts[1], 10);
+            if (!isNaN(sx) && !isNaN(sy)) {
+                left = sx;
+                top = sy;
+            }
+        }
+
+        var feat = 'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes';
+        window.open('/ICHING/QuestionHistoryPopup?icqId=' + id, 'icqHistoryPopup', feat);
+    }
+
+    function icqDeleteQuestion(evt, id) {
+        if (evt) evt.stopPropagation();
+        var form = document.getElementById('icqDeleteForm');
+        var idInput = document.getElementById('icqDeleteId');
+        if (!form || !idInput || !id) return;
+        idInput.value = id;
+        form.submit();
+    }
+
+    function icqSetMode(mode) {
+        icqActiveMode = mode;
+        document.querySelectorAll('.icq-mode-tab').forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+        });
+        document.getElementById('icqModeAll').style.display = mode === 'all' ? 'flex' : 'none';
+        document.getElementById('icqModeStep').style.display = mode === 'step' ? 'flex' : 'none';
+        document.getElementById('icqModeManual').style.display = mode === 'manual' ? 'block' : 'none';
+        var methodInput = document.getElementById('icqCastMethodInput');
+        if (methodInput) methodInput.value = (mode || 'all').toUpperCase();
+        if (mode === 'step' && icqLines.length === 6) {
+            icqResetCast();
+        } else {
+            icqUpdateStepUi();
+        }
+    }
+
+    function icqTossThreeCoins() {
+        var coins = [];
+        var sum = 0;
+        for (var i = 0; i < 3; i++) {
+            var v = Math.random() < 0.5 ? 2 : 3; // 3=Kop, 2=Munt
+            coins.push(v);
+            sum += v;
+        }
+        return { sum: sum, coins: coins };
+    }
+
+    function icqThrowAll() {
+        icqLines = [];
+        for (var i = 0; i < 6; i++) {
+            icqLines.push(icqTossThreeCoins().sum);
+        }
+        icqRenderOutcome();
+    }
+
+    function icqThrowNextLine() {
+        if (icqLines.length >= 6) {
+            icqResetCast();
+        }
+        var res = icqTossThreeCoins();
+        icqLines.push(res.sum);
+
+        var coinsBox = document.getElementById('icqCoinsDisplay');
+        if (coinsBox) {
+            coinsBox.innerHTML = res.coins.map(function (c) {
+                return '<span class="icq-coin">' + c + '</span>';
+            }).join('');
+        }
+        icqUpdateStepUi();
+        icqRenderOutcome();
+    }
+
+    function icqSetManualLine(lineNum, val) {
+        if (icqLines.length < 6) {
+            while (icqLines.length < 6) icqLines.push(0);
+        }
+        icqLines[lineNum - 1] = val;
+        var row = document.querySelector('.icq-manual-row[data-line="' + lineNum + '"]');
+        if (row) {
+            row.querySelectorAll('.icq-val-btn').forEach(function (b) {
+                b.classList.toggle('active', parseInt(b.getAttribute('data-val'), 10) === val);
+            });
+        }
+        icqRenderOutcome();
+    }
+
+    function icqResetCast() {
+        icqLines = [];
+        var coinsBox = document.getElementById('icqCoinsDisplay');
+        if (coinsBox) coinsBox.innerHTML = '';
+        document.querySelectorAll('.icq-val-btn').forEach(function (b) {
+            b.classList.remove('active');
+        });
+        icqUpdateStepUi();
+        document.getElementById('icqOutcomeWrap').style.display = 'none';
+    }
+
+    function icqUpdateStepUi() {
+        var btn = document.getElementById('icqStepBtn');
+        var txt = document.getElementById('icqStepBtnText');
+        if (!btn || !txt) return;
+        if (icqLines.length >= 6) {
+            btn.disabled = true;
+            txt.textContent = icqStepLabel + ' (6/6)';
+        } else {
+            btn.disabled = false;
+            txt.textContent = icqStepLabel + ' (' + (icqLines.length + 1) + '/6)';
+        }
+    }
+
+    function icqBuildLinesHtml(vals, isFuture) {
+        var html = '';
+        for (var idx = 5; idx >= 0; idx--) {
+            var v = idx < vals.length ? vals[idx] : 0;
+            if (v < 6 || v > 9) {
+                html += '<div class="icq-line-row"><span class="icq-line-num">' + (idx + 1) + '</span><div class="icq-line-bar" style="opacity:0.2;"><span class="icq-bar-solid"></span></div><span class="icq-line-marker"></span></div>';
+                continue;
+            }
+            var yang = isFuture ? (v === 6 || v === 7) : (v === 7 || v === 9);
+            var changing = !isFuture && (v === 6 || v === 9);
+            var marker = changing ? (v === 9 ? 'o' : '×') : '';
+            html += '<div class="icq-line-row ' + (changing ? 'icq-line-changing' : '') + '">';
+            html += '<span class="icq-line-num">' + (idx + 1) + '</span>';
+            html += '<div class="icq-line-bar">';
+            if (yang) {
+                html += '<span class="icq-bar-solid"></span>';
+            } else {
+                html += '<span class="icq-bar-broken"></span><span class="icq-bar-broken"></span>';
+            }
+            html += '</div>';
+            html += '<span class="icq-line-marker">' + marker + '</span>';
+            html += '</div>';
+        }
+        return html;
+    }
+
+    function icqRenderOutcome() {
+        var wrap = document.getElementById('icqOutcomeWrap');
+        var saveForm = wrap.querySelector('form');
+        var validCount = icqLines.filter(function (v) { return v >= 6 && v <= 9; }).length;
+        if (validCount === 0) {
+            wrap.style.display = 'none';
+            return;
+        }
+
+        wrap.style.display = 'block';
+        document.getElementById('icqPrimaryLines').innerHTML = icqBuildLinesHtml(icqLines, false);
+
+        if (icqLines.length !== 6 || validCount !== 6) {
+            document.getElementById('icqPrimaryNum').textContent = validCount + ' / 6';
+            document.getElementById('icqPrimaryTrigrams').textContent = '';
+            document.getElementById('icqChangingInfo').textContent = '...';
+            document.getElementById('icqFutureBox').style.display = 'none';
+            if (saveForm) saveForm.style.display = 'none';
+            return;
+        }
+
+        if (saveForm) saveForm.style.display = 'flex';
+
+        function toBit(v) { return (v === 7 || v === 9) ? 1 : 0; }
+        function toFutBit(v) { return (v === 6 || v === 7) ? 1 : 0; }
+
+        var lower = toBit(icqLines[0]) + (toBit(icqLines[1]) << 1) + (toBit(icqLines[2]) << 2);
+        var upper = toBit(icqLines[3]) + (toBit(icqLines[4]) << 1) + (toBit(icqLines[5]) << 2);
+        var primaryNum = icqKingWen[upper][lower];
+
+        document.getElementById('icqPrimaryNum').textContent = '#' + primaryNum;
+        document.getElementById('icqPrimaryLines').innerHTML = icqBuildLinesHtml(icqLines, false);
+        document.getElementById('icqPrimaryTrigrams').textContent =
+            icqUpperLbl + ': ' + icqTrigrams[upper].sym + ' ' + icqTrigrams[upper].name + ' | ' +
+            icqLowerLbl + ': ' + icqTrigrams[lower].sym + ' ' + icqTrigrams[lower].name;
+
+        var changing = [];
+        for (var i = 0; i < 6; i++) {
+            if (icqLines[i] === 6 || icqLines[i] === 9) changing.push(i + 1);
+        }
+
+        var futBox = document.getElementById('icqFutureBox');
+        if (changing.length > 0) {
+            document.getElementById('icqChangingInfo').textContent = changing.map(function (n) { return icqLineLabel + ' ' + n; }).join(', ');
+            var fLower = toFutBit(icqLines[0]) + (toFutBit(icqLines[1]) << 1) + (toFutBit(icqLines[2]) << 2);
+            var fUpper = toFutBit(icqLines[3]) + (toFutBit(icqLines[4]) << 1) + (toFutBit(icqLines[5]) << 2);
+            var futNum = icqKingWen[fUpper][fLower];
+            document.getElementById('icqFutureNum').textContent = '#' + futNum;
+            document.getElementById('icqFutureLines').innerHTML = icqBuildLinesHtml(icqLines, true);
+            document.getElementById('icqFutureTrigrams').textContent =
+                icqUpperLbl + ': ' + icqTrigrams[fUpper].sym + ' ' + icqTrigrams[fUpper].name + ' | ' +
+                icqLowerLbl + ': ' + icqTrigrams[fLower].sym + ' ' + icqTrigrams[fLower].name;
+            futBox.style.display = 'block';
+            icqFetchDbSvg('icqFutureLines', futNum, []);
+        } else {
+            document.getElementById('icqChangingInfo').textContent = icqNoChangingLabel;
+            futBox.style.display = 'none';
+        }
+
+        icqFetchDbSvg('icqPrimaryLines', primaryNum, changing);
+        document.getElementById('icqCastLinesInput').value = icqLines.join(',');
+        wrap.style.display = 'block';
+    }
+
+    function icqFetchDbSvg(containerId, hexNum, changingArr) {
+        fetch('/ICHING/Consultation?handler=HexagramSvg&hexNum=' + hexNum)
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d || !d.found || !d.svg) return;
+                var el = document.getElementById(containerId);
+                if (!el) return;
+                el.innerHTML = d.svg;
+                if (changingArr && changingArr.length) {
+                    changingArr.forEach(function (lineNo) {
+                        var grp = el.querySelector('g[data-line="' + lineNo + '"]');
+                        if (grp) {
+                            grp.querySelectorAll('rect').forEach(function (rect) {
+                                rect.setAttribute('fill', '#d97706');
+                            });
+                        }
+                    });
+                }
+            });
+    }
+
+    (function initExistingCast() {
+        icqUpdateCastAvailability();
+        var existing = '@Model.CastLines';
+        if (existing) {
+            var parts = existing.split(',').map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x >= 6 && x <= 9; });
+            if (parts.length === 6) {
+                icqLines = parts;
+                icqRenderOutcome();
+            }
+        }
+    })();
+</script>

@@ -23,14 +23,24 @@ html, body {
     font-family: 'Segoe UI', Tahoma, sans-serif;
     font-weight: 700;
     overflow: hidden;
-    background-color: white;
+    background-color: #f1f5f9;
 }
 
     html body .page-layout {
         display: flex !important;
-        flex-direction: row !important;
+        flex-direction: column !important;
         height: 100vh !important;
         width: 100vw !important;
+        overflow: hidden !important;
+    }
+
+    html body .page-body {
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        width: 100% !important;
+        overflow: hidden !important;
     }
 
     /* 2. SIDEBAR & VIDEO */
@@ -38,24 +48,26 @@ html, body {
         width: 250px !important;
         min-width: 250px !important;
         max-width: 250px !important;
-        height: 100vh !important;
+        height: 100% !important;
         flex-shrink: 0 !important;
-        background: #fff !important;
-        border-right: 1px solid var(--brand-border);
+        background: #f1f5f9 !important;
+        border-right: none !important;
         display: flex;
         flex-direction: column;
         overflow-x: hidden !important;
         overflow-y: auto !important;
+        scrollbar-gutter: stable;
     }
 
     html body .right-column {
         flex: 1 1 auto !important;
         min-width: 0 !important;
-        height: 100vh !important;
+        height: 100% !important;
         min-height: 0 !important;
         display: flex !important;
         flex-direction: column !important;
         overflow: hidden !important;
+        background-color: #f1f5f9 !important;
     }
 
 .sidebar-media {
@@ -79,20 +91,22 @@ html, body {
         height: 342px !important;
         object-fit: cover !important;
         aspect-ratio: 250 / 340 !important;
-        background-color: #fff !important;
+        background-color: #f1f5f9 !important;
         border: none !important;
     }
 
 /* 3. HEADER & COMBOBOX */
 html body .TOP_NAV {
+    width: 100% !important;
+    flex-shrink: 0 !important;
     min-height: 60px !important;
     height: auto !important;
-    background-color: white !important;
+    background-color: #f1f5f9 !important;
     color: #111 !important;
-    border-bottom: 1px solid var(--brand-border);
+    border-bottom: none !important;
     display: flex !important;
     align-items: center !important;
-    justify-content: space-between !important;
+    justify-content: center !important;
     padding: 6px 18px !important;
     flex-wrap: wrap !important;
 }
@@ -111,6 +125,7 @@ html body .CONTENT_NAV {
     overflow-y: auto !important;
     overflow-x: hidden !important;
     box-sizing: border-box !important;
+    background-color: #f1f5f9 !important;
 }
 
 /* 5. CONTAINERS (Kaballa & Logon) */
@@ -179,18 +194,20 @@ html body .CONTENT_NAV {
 
 /* 8. FOOTER - Geoptimaliseerd voor één regel */
 html body .FOOTER_NAV {
-    flex: 0 0 40px !important;
+    flex: 0 0 34px !important;
     flex-shrink: 0 !important;
     width: 100% !important;
-    height: 40px !important;
-    background-color: #0078d4 !important;
+    height: 34px !important;
+    background-color: #0b1e36 !important;
+    color: #e2e8f0 !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.25) !important;
+    font-size: 0.8rem !important;
     display: flex;
     align-items: center;
     justify-content: center;
-    /* Deze regels voorkomen het 'op een kluitje' effect: */
-    white-space: nowrap; /* Dwingt alles op 1 regel */
-    overflow: hidden; /* Voorkomt dat tekst buiten de balk lekt */
-    padding: 0 20px; /* Geeft wat ademruimte aan de zijkanten */
+    white-space: nowrap;
+    overflow: hidden;
+    padding: 0 12px;
     gap: 15px; /* Zorgt voor gelijke afstand tussen tekstdelen */
 }
 
